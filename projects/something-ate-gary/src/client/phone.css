@@ -445,8 +445,9 @@ body:has(.painted .room-art) { background: #1f1c22; }
 }
 @media (max-width: 340px) { .painted .mix { column-gap: 0.1rem; } .painted .mix-card { font-size: 0.85rem; } .painted .mix .face { max-width: 4rem; } }
 
-/* A card of the list, tapped: its monitor comes closer, from where it hangs. */
-.about { position: fixed; inset: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 24rem); place-content: center; padding: 0.9rem; visibility: hidden; opacity: 0; transition: opacity 130ms ease-out, visibility 0s 130ms; }
+/* A card of the list, tapped: its monitor comes closer, from where it hangs. It goes on catching fingers for a moment after
+   it has faded: the second half of a double tap would open the secret note under it, or stop everybody's clock. */
+.about { position: fixed; inset: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 24rem); place-content: center; padding: 0.9rem; visibility: hidden; opacity: 0; transition: opacity 130ms ease-out, visibility 0s 300ms; }
 .about.open { visibility: visible; opacity: 1; transition: opacity 160ms ease-out; }
 .about-shut { position: absolute; inset: 0; border: 0; background: rgb(10 7 16 / 0.78); cursor: pointer; }
 /* A tap on the monitor goes through to the button behind it: a tap anywhere closes. */
@@ -493,6 +494,10 @@ body:has(.painted.vote .locked) { background-size: calc(var(--pw) * 1.34) auto; 
 
 /* On its side the whole page scrolls, so nothing inside it may fold up to fit. */
 @media (max-height: 430px) {
+  /* A card of the list, tapped: wide and low, so all of it fits. */
+  .about { grid-template-columns: minmax(0, 40rem); }
+  .about-card { gap: 0.35rem; padding: 0.5rem 1rem; font-size: 1rem; line-height: 1.2; }
+  .about-who .face { width: 3rem; }
   .phone > main, .door-body { flex: none; overflow: visible; }
   .painted.lobby main, .painted.result main:not(.watch) { -webkit-mask-image: none; mask-image: none; }
   /* The first look must hold the words and the button, so the faces give way. */

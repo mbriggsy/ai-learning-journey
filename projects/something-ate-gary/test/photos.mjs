@@ -412,7 +412,7 @@ async function about(browser) {
     const r = el.getBoundingClientRect()
     return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
   })
-  for (const size of [...HAND, OLD, SE]) {
+  for (const size of [...HAND, OLD, SE, { width: 568, height: 232 }]) {
     await page.setViewportSize(size)
     show(1, 'crew') // a wire that stays silent counts as cut
     for (const [i, role] of roles.entries()) {
@@ -421,14 +421,29 @@ async function about(browser) {
       await sleep(260)
       if (await page.locator('.about h2').innerText() !== CARD[role].name) { cut++; console.log(`THE WRONG CARD ANSWERS for ${role}`) }
       if (!await fits()) { cut++; console.log(`THE CARD ${role} DOES NOT FIT at ${size.width}x${size.height}`) }
-      if (['copycat', 'pair', 'crew', 'monster'].includes(role)) await shoot(page, [size], `phone-about-${role}`)
-      // On the monitor itself, beside it, and with a key.
-      if (i % 3 === 2) await page.keyboard.press('Escape')
-      else await page.touchscreen.tap(size.width / 2, i % 3 ? size.height / 2 : 8)
+      // Held sideways, the page behind scrolls, and the photo check would call that cut.
+      if (size.height > 300 && ['copycat', 'pair', 'crew', 'monster'].includes(role)) await shoot(page, [size], `phone-about-${role}`)
+      // On the monitor itself, beside it, and with a key. Not before a double tap would be over.
+      if (size !== HAND[0] || i % 3 === 2) await page.keyboard.press('Escape')
+      else { await sleep(200); await page.touchscreen.tap(size.width / 2, i % 3 ? size.height / 2 : 8) }
       await page.waitForSelector('.about:not(.open)', { state: 'attached', timeout: 3000 })
-      await sleep(150)
     }
   }
+  // Two quick taps: on a card they open it, and on the open card they only shut it, whatever lies under the finger.
+  await page.setViewportSize(HAND[0])
+  await sleep(400)
+  const twice = async (spot) => { const r = await page.locator(spot).first().boundingBox(); for (let i = 0; i < 2; i++) { await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await sleep(90) } }
+  for (const under of ['.hold', '.clock-button']) {
+    await twice('.mix-card')
+    if (!await page.locator('.about.open').count()) { cut++; console.log('A DOUBLE TAP ON A CARD SHUTS IT AGAIN') }
+    await sleep(500)
+    await twice(under)
+    await sleep(100)
+    if (await page.locator('.about.open, .secret').count()) { cut++; console.log(`A DOUBLE TAP GOES THROUGH THE CARD to ${under}`) }
+    await sleep(400)
+  }
+  const sent = wire.said.filter((m) => /"type":"(pause|resume|claim|call-vote)"/.test(m))
+  if (sent.length) { cut++; console.log('A TAP ON THE CARD REACHED THE GAME:', sent) }
   // It goes by the public list alone: the same page for every card that this phone may have been dealt.
   const pages = new Set()
   for (const [i, dealt] of roles.entries()) {
@@ -445,11 +460,11 @@ async function about(browser) {
 
 /** Made-up rooms on a wire this script holds. `cut` drops it, for good or until the page comes back. */
 async function wired(page, address) {
-  const held = { wire: null, refuse: false }
-  await page.routeWebSocket(/parties/, (ws) => { if (held.refuse) ws.close(); else ws.onMessage(() => { held.wire = ws }) }) // it says hello first
+  const held = { wire: null, refuse: false }, said = []
+  await page.routeWebSocket(/parties/, (ws) => { if (held.refuse) ws.close(); else ws.onMessage((m) => { held.wire = ws; said.push(String(m)) }) }) // it says hello first
   await page.goto(address)
   while (!held.wire) await sleep(50)
-  return { send: (m) => held.wire.send(JSON.stringify(m)), cut: (forGood) => { held.refuse = forGood; const w = held.wire; held.wire = { send() {} }; w.close() } }
+  return { said, send: (m) => held.wire.send(JSON.stringify(m)), cut: (forGood) => { held.refuse = forGood; const w = held.wire; held.wire = { send() {} }; w.close() } }
 }
 /** Waits between tries pass 40 times faster, so "gave up" takes seconds. */
 const hurry = (page) => page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, ms > 300 ? ms / 40 : ms, ...a) })

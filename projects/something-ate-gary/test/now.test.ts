@@ -183,7 +183,7 @@ describe('in a round with the Copycat on the list', () => {
     expect(nowText('dragger', [], cat).goal).toBe(`If it is still The Safety Officer, you are on the Crew side. ${NONE} If you go out, so does whoever you vote for.`)
     expect(goalText('monster', catAndQuitter)).toBe('Don’t let a Monster go out of the airlock, or a Quitter.')
     expect(goalText('superfan', catAndQuitter)).toBe(`${CARD.superfan.goal} Don’t let a Quitter go out.`)
-    expect(goalText('copycat', catAndQuitter)).toBe('Win the way the card you copy wins.')
+    expect(goalText('copycat', catAndQuitter)).toBe('Win the way the copied card wins.')
     expect(nowText('superfan', [{ type: 'superfan-sees', monsters: [] }], cat).goal).toContain('If no Monster turns up, get somebody thrown out who isn’t a Superfan.')
     for (const fact of [{ type: 'thief-steals', target: 1, got: 'superfan' }, { type: 'guard-checks', saw: 'superfan' }] as const) {
       expect(nowText('guard', [fact], cat).goal).toContain('Protect the Monsters. If none is among you, get somebody thrown out who isn’t a Superfan.')

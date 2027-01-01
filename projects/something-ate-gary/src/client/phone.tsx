@@ -561,7 +561,10 @@ function MixCard({ role, count, ask }: { role: Role; count: number; ask: (asked:
 function AboutCard({ asked, open, mix, close }: { asked: Asked; open: boolean; mix: PhoneView['mix']; close: () => void }) {
   const { role, x, y } = asked
 
-  const tap = useTap(close)
+  const opened = useRef(0)
+  useEffect(() => { if (open) opened.current = Date.now() }, [open])
+  /** The second half of a double tap on the card doesn't shut it. */
+  const tap = useTap(() => { if (Date.now() - opened.current > 400) close() })
   useEffect(() => {
     if (!open) return
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
@@ -569,7 +572,7 @@ function AboutCard({ asked, open, mix, close }: { asked: Asked; open: boolean; m
     return () => window.removeEventListener('keydown', esc)
   }, [open, close])
   return (
-    <div className={`about ${open ? 'open' : ''}`} inert={!open} role="dialog" aria-label={cardName(role)}>
+    <div className={`about ${open ? 'open' : ''}`} role="dialog" aria-label={cardName(role)}>
       <button type="button" className="about-shut" aria-label="Close" {...tap} />
       <section className="about-card" style={{ transformOrigin: `calc(50% + ${x}px - 50vw) calc(50% + ${y}px - 50dvh)` }}>
         <div className="about-who"><Face role={role} /><div><h2>{cardName(role)}</h2><SideTag side={sideOf(role)} /></div></div>

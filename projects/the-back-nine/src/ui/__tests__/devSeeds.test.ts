@@ -3170,7 +3170,7 @@ describe('the year-by-year table’s widest household (the workbench’s U7)', (
 
   it('at its crowned stop, the steady future prints every column the table can draw, its largest figure at seven digits', () => {
     const outcome = {
-      kind: 'dates',
+      kind: 'dates', floor: { kind: 'confirmed-date' }, lifestyle: { kind: 'confirmed-date' },
       tier: 'final',
       windowTopYears: DATE_OFFSET_WINDOW_TOP,
       seed: 1,

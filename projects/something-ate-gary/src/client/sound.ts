@@ -35,10 +35,6 @@ export const clipOf = (line: Moment, view: Pick<PublicView, 'code' | 'phaseNo' |
 
 /** What the board says about its sound: the browser hasn't allowed it yet, somebody muted it, or it plays. */
 export type Heard = 'blocked' | 'muted' | 'on'
-/** Muted stays muted when the page is refreshed, and a new evening starts with sound. */
-const MUTED = 'gary-muted'
-const remembered = (): boolean => { try { return sessionStorage.getItem(MUTED) === 'yes' } catch { return false } }
-
 /** The three faders. The endings and the last ten seconds are music too, like what plays in the lobby and at night. */
 export type Fader = 'music' | 'voice' | 'effects'
 export type Levels = Record<Fader, number>
@@ -46,15 +42,21 @@ export type Levels = Record<Fader, number>
 const NORMAL = 70
 /** An ear hears this as even steps, all the way down to nothing. */
 const loudnessOf = (level: number): number => (level / NORMAL) ** 2
-/** Kept on this laptop for the next evening too. */
-const LEVELS = 'gary-levels'
-function savedLevels(): Levels {
+/** The faders and the mute, kept on this laptop from game to game (Briggsy, 2027-01-01). */
+const KEPT = 'gary-levels'
+function keptSound(): { levels: Levels; muted: boolean } {
   const levels: Levels = { music: NORMAL, voice: NORMAL, effects: NORMAL }
+  let muted = false
   try {
-    const saved = JSON.parse(localStorage.getItem(LEVELS) ?? '{}') as Partial<Levels>
+    // The every-seat page hands them over in the address: Chrome keeps what a board in a frame saved away from the same
+    // board in a window of its own. Taken once, or a refresh would bring back what has been changed since.
+    const given = new URLSearchParams(location.hash.slice(1)).get('sound')
+    if (given) { localStorage.setItem(KEPT, given); history.replaceState(history.state, '', location.pathname + location.search) }
+    const saved = JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Partial<Levels & { muted: boolean }>
     for (const f of Object.keys(levels) as Fader[]) { const v = saved[f]; if (typeof v === 'number' && v >= 0 && v <= 100) levels[f] = v }
+    muted = saved.muted === true
   } catch { /* then everything is as loud as it was made */ }
-  return levels
+  return { levels, muted }
 }
 /** What is heard when a fader is let go. The music's is the lobby's: see `tryMusic`. */
 const SAMPLE = { voice: 'line/pause-2', effects: 'effect/join' }
@@ -69,8 +71,9 @@ export class Sound {
   private out = new DynamicsCompressorNode(this.ctx, { threshold: -2, knee: 0, ratio: 20, attack: 0.002, release: 0.2 })
   /** The mute button turns only this. Everything plays on underneath, so the sound comes back where the game is. */
   private volume = new GainNode(this.ctx)
-  private muted = remembered()
-  readonly levels = savedLevels()
+  private kept = keptSound()
+  private muted = this.kept.muted
+  readonly levels = this.kept.levels
   private faders = { music: new GainNode(this.ctx), voice: new GainNode(this.ctx), effects: new GainNode(this.ctx) }
   private clips = new Map<string, AudioBuffer>()
   private played = new Set<string>()
@@ -94,6 +97,7 @@ export class Sound {
     this.ctx.onstatechange = () => { this.onChange(this.heard); if (this.on && this.last) this.setHum(this.last.view) }
     window.addEventListener('pointerdown', this.wake)
     window.addEventListener('keydown', this.key)
+    this.keep() // the every-seat page hears what was saved here before, too
     const lines = Object.entries(LINES).flatMap(([moment, list]) => list.map((_, i) => `line/${moment}-${i + 1}`))
     for (const name of [...EFFECTS.map((e) => `effect/${e}`), ...Object.keys(HUMS).map((h) => `hum/${h}`), ...lines]) void this.load(name)
   }
@@ -103,7 +107,7 @@ export class Sound {
 
   mute(muted: boolean): void {
     this.muted = muted
-    try { sessionStorage.setItem(MUTED, muted ? 'yes' : 'no') } catch { /* it is only forgotten on a refresh */ }
+    this.keep()
     const { gain } = this.volume, t = this.ctx.currentTime
     gain.cancelScheduledValues(t)
     gain.setValueAtTime(gain.value, t)
@@ -119,7 +123,15 @@ export class Sound {
     this.faders[fader].gain.setTargetAtTime(loudnessOf(level), this.ctx.currentTime, 0.03)
     if (this.muted) this.mute(false)
     if (fader === 'music') this.tryMusic()
-    try { localStorage.setItem(LEVELS, JSON.stringify(this.levels)) } catch { /* it is only forgotten on a refresh */ }
+    this.keep()
+  }
+
+  private keep(): void {
+    const sound = JSON.stringify({ ...this.levels, muted: this.muted })
+    try { localStorage.setItem(KEPT, sound) } catch { /* it is only forgotten on a refresh */ }
+    // Whoever opened this board, if it was the every-seat page, gives it to the next one.
+    const page = (window.opener ?? (window.parent === window ? null : window.parent)) as Window | null
+    page?.postMessage({ sound }, '*')
   }
 
   /** A fader was let go. Nothing is said over the narrator. */

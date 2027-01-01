@@ -335,7 +335,7 @@ class Mixed extends Table {
 async function clicks() {
   const browser = await chromium.launch(chrome())
   try {
-    const tv = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    const tv = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage()
     const heard = [] // the board writes each sound to the console, whether or not the clip is there
     tv.on('console', (m) => { if (m.text().startsWith('[sound]')) heard.push(m.text().split(' ')[2]) })
     await tv.goto(`${server.url}/tv`)
@@ -360,6 +360,12 @@ async function clicks() {
     await tv.reload()
     await tv.keyboard.press('m')
     await says('off') // a refresh keeps it muted
+    const nextGame = await tv.context().newPage() // and so does the next game, in a new window
+    await nextGame.goto(`${server.url}/tv`)
+    await nextGame.keyboard.press('m')
+    await nextGame.waitForSelector('.sound-key[aria-label="Sound is off"]', { timeout: 5000 })
+    assert.equal(await nextGame.getByLabel('Voice', { exact: true }).inputValue(), '30')
+    await nextGame.close()
     await tv.keyboard.press('m')
     await says('on')
     await tv.click('.sound-key')
@@ -470,9 +476,9 @@ async function clicks() {
     assert.equal(await tv.locator('.clock').innerText(), stopped)
     await phones[1].touchscreen.tap(...spot) // the same spot: it must not have moved from under the thumb
     await tv.waitForSelector('.paused-sign', { state: 'detached' })
-    await tv.click('.pause-key') // and the main board has a button of its own
+    await tv.click('.clock-button') // and so is the clock on the main board
     await tv.waitForSelector('.paused-sign')
-    await tv.click('.pause-key')
+    await tv.click('.clock-button')
     await tv.waitForSelector('.paused-sign', { state: 'detached' })
     await go(captain)
     await go(captain)
@@ -562,6 +568,8 @@ async function solo() {
     await tv.waitForSelector(`.spoken-line:has-text("${words}")`, { timeout: 90_000 })
     assert.equal(board.view.claims.filter((c) => board.view.players.find((p) => p.seat === c.by).name === 'Vic').length, 1, 'one tap, one claim')
     await board.until('an answer', (s) => s.view.claims.some((c) => c.says.some((x) => x.is === 'reply')))
+    // All four have told their story: until then one machine does all the talking, and its noise is the only one heard.
+    await board.until('every story', (s) => s.view.players.filter((p) => p.bot).every((p) => s.view.claims.some((c) => c.by === p.seat)))
     await sleep(600)
     const machineLines = board.view.claims.filter((c) => board.view.players.find((p) => p.seat === c.by).bot).length
     assert.equal(bubbles.length, machineLines, 'one sound for each line of a machine, and none for a person’s')

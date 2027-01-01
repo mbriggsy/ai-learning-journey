@@ -96,7 +96,6 @@ const findCut = () => {
   // What the room needs to read must be on top: no person, lamp or stamp in front of it.
   if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .out .counts, .out .side, .out .along, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .says p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
     const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
-    if (el.matches('.face') && top?.matches('.went .stamp')) continue // "Thrown out" lies across it on purpose
     if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
   }
   return bad

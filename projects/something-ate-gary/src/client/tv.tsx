@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useRef, useState, type CSSProperties, type React
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
 import { CARD, countsAs, MAX_PLAYERS, MIN_PLAYERS, type Role } from '../game/roles'
-import { ROOM_CODE, type FromScreen } from '../server/messages'
+import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { BOT_ART, CARD_ART, FACE_ART, helmet } from './art'
 import { Bubbles, claimOf, heardSoFar, LastWord, speakingIn } from './bubbles'
@@ -97,17 +97,18 @@ function App() {
   if (!view) return <div className="tv painted lost"><Scene of="corridor" /><section className="sign wall-screen panel"><h1>One moment</h1><p>Waking the station.</p></section></div>
   return (
     <>
-      <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} />
+      <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} tap={() => link.current?.send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
       {isPaused(view) && <PausedSign view={view} />}
       {sound && <Listen view={view} offset={offset} sound={sound} />}
       {sound && (heard === 'blocked' && view.phase === 'lobby' ? <SoundSign /> : <SoundBox sound={sound} heard={heard} />)}
-      {view.endsAt !== null && <PauseButton view={view} send={(m) => link.current?.send(m)} />}
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
 }
 
 interface Props { view: PublicView; offset: number }
+/** `tap` is for the clock: it stops everybody's, and starts it again. */
+interface Timed extends Props { tap: () => void }
 
 /**
  * Every picture the board can show, fetched while people are still joining and kept on the page, so no screen opens on a
@@ -119,14 +120,14 @@ const KEPT = [
   ...FILM_ART, ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Object.values(BOT_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
 ]
 
-function Screen({ view, offset, origin }: Props & { origin: string }) {
+function Screen({ view, offset, origin, tap }: Timed & { origin: string }) {
   switch (view.phase) {
     case 'lobby': return <Lobby view={view} origin={origin} />
-    case 'deal': return <DealScreen view={view} offset={offset} />
+    case 'deal': return <DealScreen view={view} offset={offset} tap={tap} />
     case 'copy':
-    case 'night': return <NightScreen view={view} offset={offset} />
-    case 'talk': return <TalkScreen view={view} offset={offset} />
-    case 'vote': return <VoteScreen view={view} offset={offset} />
+    case 'night': return <NightScreen view={view} offset={offset} tap={tap} />
+    case 'talk': return <TalkScreen view={view} offset={offset} tap={tap} />
+    case 'vote': return <VoteScreen view={view} offset={offset} tap={tap} />
     case 'result': return <ResultScreen view={view} offset={offset} />
   }
 }
@@ -182,15 +183,6 @@ function SoundBox({ sound, heard }: { sound: Sound; heard: Heard }) {
   )
 }
 
-/** Under the speaker, as long as a clock runs. It does what the clock on every phone does. */
-function PauseButton({ view, send }: { view: PublicView; send: (m: FromScreen) => void }) {
-  const paused = isPaused(view)
-  return (
-    <button type="button" className="pause-key" aria-label={paused ? 'Start the clock' : 'Stop the clock'} title={paused ? 'Go on' : 'Pause'}
-      onClick={() => send({ type: paused ? 'resume' : 'pause', phaseNo: view.phaseNo })}><PauseMark play={paused} /></button>
-  )
-}
-
 /** Hung over the painting. The clock, the names and the list of cards stay readable around it. */
 function PausedSign({ view }: { view: PublicView }) {
   return (
@@ -230,7 +222,8 @@ function Scene({ of, room = of, children }: { of: keyof typeof CROWD; room?: str
   )
 }
 
-const HangingClock = ({ view, offset }: Props) => <div className="hanging-clock"><Clock view={view} offset={offset} /></div>
+/** A button as a whole, like the clock on every phone, with the pause mark beside the time (Briggsy, 2027-01-01). */
+const HangingClock = ({ view, offset, tap }: Timed) => <div className="hanging-clock"><Clock view={view} offset={offset} tap={tap} /></div>
 
 function MixList({ view }: { view: PublicView }) {
   const mix = view.mix!
@@ -276,7 +269,7 @@ function Lobby({ view, origin }: { view: PublicView; origin: string }) {
   )
 }
 
-function DealScreen({ view, offset }: Props) {
+function DealScreen({ view, offset, tap }: Timed) {
   return (
     <div className="tv painted deal">
       <Scene of="gary-locker" />
@@ -285,19 +278,19 @@ function DealScreen({ view, offset }: Props) {
         <p>It is on your phone. Tap the bar to see it. Tap again to hide it.</p>
         <p>Don’t show anyone. Not even the person you came with.</p>
       </section>
-      <HangingClock view={view} offset={offset} />
+      <HangingClock view={view} offset={offset} tap={tap} />
       <MixList view={view} />
       <Crew view={view} />
     </div>
   )
 }
 
-function NightScreen({ view, offset }: Props) {
+function NightScreen({ view, offset, tap }: Timed) {
   const first = view.phase === 'copy'
   return (
     <div className={`tv painted night ${first ? 'copy' : ''}`}>
       <Scene of="corridor"><i className="lamp" /><i className="fog" /></Scene>
-      <HangingClock view={view} offset={offset} />
+      <HangingClock view={view} offset={offset} tap={tap} />
       <section className="sign wall-screen panel">
         <h1>{first ? 'Night. Everyone picks twice.' : copycatOn(view.mix) ? 'Question 2. Everyone picks again.' : 'Night. Everyone picks at once.'}</h1>
         <p>{first ? `${cardName('copycat')} is on the list. Tap the bar on your phone to read question 1, and lock in your answer. No talking until dawn.`
@@ -331,14 +324,14 @@ function Monitors({ view }: { view: PublicView }) {
   )
 }
 
-function TalkScreen({ view, offset }: Props) {
+function TalkScreen({ view, offset, tap }: Timed) {
   const now = useRoundNow(view, offset)
   const wake = secondsLeft(view.endsAt!, now) <= 10
   const morning = !wake && now - view.startedAt < MORNING
   return (
     <div className={`tv talk painted ${wake ? 'wake' : ''} ${morning ? 'morning' : ''}`}>
       {morning ? <Scene of="morning"><i className="spark" /></Scene> : <Scene of="talk"><i className="lamp" /></Scene>}
-      <HangingClock view={view} offset={offset} />
+      <HangingClock view={view} offset={offset} tap={tap} />
       <section className={`sign wall-screen panel ${copycatOn(view.mix) ? 'two-lines' : ''}`}>
         {wake ? <><h1>Wake your phones</h1><p>The vote is about to open.</p></>
           : morning ? <><h1>Morning, everyone</h1><p>You may be someone else now. Check your phones.</p></>
@@ -351,11 +344,11 @@ function TalkScreen({ view, offset }: Props) {
   )
 }
 
-function VoteScreen({ view, offset }: Props) {
+function VoteScreen({ view, offset, tap }: Timed) {
   return (
     <div className="tv painted vote">
       <Scene of="court" />
-      <HangingClock view={view} offset={offset} />
+      <HangingClock view={view} offset={offset} tap={tap} />
       <section className="sign wall-screen panel">
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>

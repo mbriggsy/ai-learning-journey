@@ -42,7 +42,10 @@
     history.replaceState(null, '', '#' + code)
   }
   document.getElementById('code').textContent = code
-  const tvUrl = `http://localhost:${port}/tv?room=${code}`
+  // The board in the frame and the board in a window of its own each remember their sound alone: Chrome keeps the two apart.
+  // So they tell this page, and it hands the newest to whichever opens next.
+  addEventListener('message', (e) => { if (e.origin === `http://localhost:${port}` && e.data?.sound) localStorage.setItem('sound', e.data.sound) })
+  const tvUrl = () => `http://localhost:${port}/tv?room=${code}${localStorage.getItem('sound') ? `#sound=${encodeURIComponent(localStorage.getItem('sound'))}` : ''}`
   document.getElementById('fresh').onclick = () => { history.replaceState(null, '', location.pathname + location.search); location.reload() }
 
   const TV = { w: 1366, h: 768 }, PHONE = { w: 360, h: 600 }
@@ -81,7 +84,7 @@
 
   // Only the TV makes a room, so it goes first.
   tv.addEventListener('load', () => setTimeout(() => phones.forEach((f, i) => { f.src = `http://player${i + 1}.localhost:${port}/?room=${code}` }), 800), { once: true })
-  tv.src = tvUrl
+  tv.src = tvUrl()
 
   // The TV in a window of its own takes the place of the one here. Two would both play the music, and the faders of one do
   // nothing to the other (Briggsy, 2027-01-01). It comes back when that window is closed.
@@ -90,7 +93,7 @@
   document.getElementById('big').onclick = (e) => {
     e.preventDefault()
     if (alone && !alone.closed) return alone.focus()
-    alone = open(tvUrl, '_blank')
+    alone = open(tvUrl(), '_blank')
     if (!alone) return
     const box = document.getElementById('tv')
     box.hidden = true
@@ -102,7 +105,7 @@
       clearInterval(closed)
       box.hidden = false
       document.body.classList.remove('alone')
-      tv.src = tvUrl
+      tv.src = tvUrl()
       fit()
     }, 500)
   }

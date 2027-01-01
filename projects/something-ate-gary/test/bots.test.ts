@@ -1,5 +1,5 @@
 // Whose turn it is, and when. Everything here must follow from what everybody can see.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { PACE, momentOf, nextLine, nothingToAdd } from '../src/bots/turns'
 import { talkIn, type Said } from '../src/game/claims'
 import { nextDeadline, step, type Room } from '../src/game/round'
@@ -9,6 +9,12 @@ import { movesDue, nextMove } from '../src/server/bots'
 import { publicView } from '../src/server/views'
 import { mixes, Table } from './helpers'
 import { mulberry } from './rng'
+
+// These rounds are about turns, so the thinking is short. What the machines think is in think.test.ts.
+vi.mock('../src/bots/think', async (original) => {
+  const real = await original<typeof import('../src/bots/think')>()
+  return { ...real, believe: (...[cards, tales, you, rng]: Parameters<typeof real.believe>) => real.believe(cards, tales, you, rng, 60) }
+})
 
 interface Tap { at: number; by: string; says: Said[] }
 /** Play the talk out on its own clock: the machines on time, and these taps. */

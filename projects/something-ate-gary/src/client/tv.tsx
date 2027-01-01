@@ -109,7 +109,7 @@ interface Props { view: PublicView; offset: number }
  */
 const KEPT = [
   ...Object.entries(CROWD).flatMap(([scene, who]) => [scene, ...Object.keys(who).map((w) => `${scene}-${w}`)]).map((name) => `/art/scene/${name}.webp`),
-  ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`),
+  ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`), '/art/scene/win-crew-safe.webp',
   ...FILM_ART, ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
 ]
 

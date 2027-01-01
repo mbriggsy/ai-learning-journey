@@ -57,6 +57,17 @@ describe('on random nights', () => {
     }
   })
 
+  it('raises the very cards the event is about', () => {
+    for (const { film } of rounds) for (const s of film.scenes) {
+      const e = s.event
+      if (!e || !s.raised.length) continue
+      const about = 'saw' in e ? [e.saw].flat() : e.type === 'tech-swaps' ? e.cards : e.type === 'thief-steals' || e.type === 'chief-swaps' ? [e.gave, e.got] : []
+      expect(s.raised.map((p) => film.dealt[s.before.cards[p]!])).toEqual(about)
+      // The mirror in the corridor has a Monster in it.
+      if (e.type === 'superfan-sees') expect(s.room === 'corridor').toBe(e.monsters.length > 0)
+    }
+  })
+
   it('agrees with the server about which cards were swapped, and which came home', () => {
     for (const { night, film } of rounds) {
       const { seats, vats } = whatMoved(night.events, night.seats.length, VATS)
@@ -150,12 +161,52 @@ describe('the words, on random nights', () => {
     expect(vats).toBeGreaterThan(20)
   })
 
-  it('always have a bubble, said by somebody on the board', () => {
-    for (const { film } of rounds) {
-      for (const s of film.scenes) for (const { place, text } of bubblesOf(s, chooser('LPFD', 3))) {
-        expect(text).toBeTruthy()
-        expect(place).toBeLessThan(film.players)
+  it('say who was looked at, which vat was opened, and who was voted out', () => {
+    for (const round of rounds) {
+      const lines = told(round), { film, night } = round
+      film.scenes.forEach((s, i) => {
+        const [line] = lines[i]!, e = s.event
+        if (s.shape === 'title') { if (film.stamped.length < 4) for (const seat of film.stamped) expect(line).toContain(name(seat)) }
+        if (e?.type === 'psychic-player') expect(line).toMatch(new RegExp(`${name(e.target)}’s card.$`))
+        if (e?.type === 'psychic-vats') expect(line).toMatch(new RegExp(`Vat ${e.vats[0] + 1} and Vat ${e.vats[1] + 1}.$`))
+        if (e?.type === 'monster-looks') expect(line).toMatch(new RegExp(`Vat ${e.vat + 1}.$`))
+        if (e?.type === 'pair-meets' && e.seats.length < 2) expect(lines[i]![1]).toBe(night.vats.dealt.includes('pair') ? 'The other one was dealt to a vat.' : 'And finds nobody.')
+      })
+    }
+  })
+
+  it('close on something that happened', () => {
+    const met = new Set<string>()
+    rounds.forEach((round, i) => {
+      const { film, played, votes, night } = round
+      const line = told(round, chooser('LPFD', i)).at(-1)!.join(' '), seat = NAMES.findIndex((n) => new RegExp(`\\b${n}\\b`).test(line))
+      const moved = whatMoved(played.events, film.players, VATS)
+      const dealt = played.dealt.seats[seat]!, final = played.final.seats[seat]!, monsterAt = (v: number | null) => v !== null && played.final.seats[v] === 'monster'
+      const rule = line.includes('for a while') ? 'visited' : line.startsWith('Not one of') ? 'all' : line.startsWith('Not one card') ? 'none' : line.startsWith('Only') ? 'only' : seat >= 0 && !line.startsWith('Every') ? 'woke' : 'other'
+      met.add(rule)
+      if (rule === 'visited') { expect([dealt, final]).not.toContain('monster'); expect(film.scenes.some((s) => film.dealt[s.after.cards[seat]!] === 'monster')).toBe(true) }
+      if (rule === 'all') expect(moved.seats.every((m) => m === 'swapped')).toBe(true)
+      if (rule === 'none') expect([...moved.seats, ...moved.vats].every((m) => m === 'stayed')).toBe(true)
+      if (rule === 'only') { expect(votes.flatMap((v, s) => (monsterAt(v) ? [s] : []))).toEqual([seat]); expect(night.seats.some((s, k) => s.out && monsterAt(k))).toBe(false) }
+      if (rule === 'woke') {
+        const card = (r: Role) => cardName(r).replace('The ', '')
+        expect(line).toContain(card(dealt)); expect(dealt).not.toBe(final)
+        if (line.includes('went to bed')) expect(line.indexOf(card(dealt))).toBeLessThan(line.lastIndexOf(card(final)))
       }
+    })
+    expect(met.size).toBe(6)
+  })
+
+  it('have one bubble in every scene of the night, two in a meeting, from the right mouth', () => {
+    const always = chooser('LPFD', 3)
+    for (const { film } of rounds) for (const s of film.scenes) {
+      const said = bubblesOf(s, always), e = s.event
+      expect(said.map((b) => b.text).every(Boolean)).toBe(true)
+      expect(said.length).toBe(!e ? 0 : s.shape === 'meet' ? 2 : 1)
+      for (const { place } of said) expect([...s.actors, ...(s.swap ? s.raised : [])].filter((p) => p < film.players)).toContain(place)
+      if (e?.type === 'thief-steals') expect(/bites|growled|return this/.test(said[0]!.text)).toBe(e.got === 'monster')
+      if (e?.type === 'guard-checks') expect(/not my card|Who is this|not me\./.test(said[0]!.text)).toBe(s.before.cards[e.seat] !== e.seat)
+      if (e?.type === 'monster-looks') expect(/There you are|handsome|one more/.test(said[0]!.text)).toBe(e.saw === 'monster')
     }
   })
 })
@@ -202,6 +253,11 @@ describe('single lines', () => {
     expect(line(['superfan', 'crew', 'crew'], [none, none, none])).toEqual(['Ann, the Superfan, looks for the Monsters.', 'None of you was dealt one. Sad.'])
     expect(line(['superfan', 'monster', 'crew'], [none, { kind: 'vat', vat: 0 }, none])).toEqual(['Ann, the Superfan, finds a Monster: Bo.', 'Bo never noticed.'])
     expect(line(['superfan', 'monster', 'monster'], [none, none, none])).toEqual(['Ann, the Superfan, finds the Monsters: Bo and Cy.', 'They never noticed.'])
+  })
+
+  it('a Monster that comes home to somebody who slept through all of it', () => {
+    const lines = tell(['tech', 'thief', 'crew', 'monster', 'crew'], ['chief', 'superfan', 'monster'], [{ kind: 'pair', seats: [1, 3] }, { kind: 'player', seat: 3 }, none, { kind: 'vat', vat: 0 }, none])
+    expect(lines.map(([, two]) => two)).toContain('Di has a Monster again. Di never knew it was gone.')
   })
 
   it('two cards that look the same', () => {

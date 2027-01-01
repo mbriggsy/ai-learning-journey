@@ -449,7 +449,7 @@ These are Briggsy's to change. U4 sends them to him with pictures, and the build
   8. A swap can now come before the Monsters wake, so every kind of scene needs its "still" form. A meeting's is "Ann and Bella were dealt Monsters, so they still meet in the dark.", and it has no line 2, because one of them may have lost the card. The Superfan's is "Ann, the Superfan, finds out that Bo and Cy were dealt Monsters.", whenever one of those named has lost the card.
   9. Check the merged mixes: today none has three Monsters and the Copycat, so three at a meeting is the most.
   10. Draw the plug on a computer player's helmet from the result's seats.
-  11. Claims (R22) come beside the result, as `view.claims`. When plan 008's `lastCard` for a seat isn't the card it was dealt, a second strip of tape says "Said: Regular Crew": 1.6 high letters, at most 16 wide, above the name on the actor's plate, and under the place's name in the closing. The closing also catches the Quitter, who sleeps and is never an actor. With no claims there is nothing to show.
+  11. Claims (R22) come beside the result, as `view.claims`. When plan 008's `lastCard` for a seat isn't the card it was dealt, a second strip of tape says it, in plan 008's own form (sag-9, 2026-12-31: a speech mark and the card's bare name, never "says ...", and "was Monster" for a machine that owned up): 1.6 high letters, at most 16 wide, above the name on the actor's plate, and under the place's name in the closing. The closing also catches the Quitter, who sleeps and is never an actor. With no claims there is nothing to show.
   12. Commit steps 1 to 3 together: typecheck is red until they are all in, as KTD3 intends.
 - **Test scenarios:**
   - The random nights of U1 with one Copycat in the mix: the same checks hold, for each card it can copy.
@@ -514,7 +514,7 @@ The browser checks need `GARY_CHROME`. After one `pnpm build`, `GARY_BUILT=1` le
 
 **News in a swap,** the first that is true, or nothing:
 1. Both cards alike: "Two Regular Crew cards. Nobody will ever know."
-2. A Monster lands at a player: "Bo has a Monster now." Then "Bo looked." if Bo took it as the Brain Thief in this scene, "Bo didn't look." if Bo swapped with a vat in this scene, "Nobody told Bo." for anybody else.
+2. A Monster lands at a player: "Bo has a Monster now." Then "Bo looked." if Bo took it as the Brain Thief in this scene, "Bo didn't look." if Bo swapped with a vat in this scene, "Nobody told Bo." for anybody else. If Bo was dealt that very kind of card, lost it earlier in the night and gets one back: "Bo has a Monster again. Bo never knew it was gone."
 3. A Monster goes from a player into a vat: "Di put a Monster in Vat 2. Di didn't look."
 4. The Quitter, the Superfan or the Safety Officer lands at a player, in that order: "Bo has the Quitter now.", with the second sentence of rule 2. From a player into a vat, as rule 3.
 

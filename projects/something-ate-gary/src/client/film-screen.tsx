@@ -1,6 +1,7 @@
 // Last night's film on the main board: a painting, whoever acts in front of it, and a shelf along the bottom with the
-// card that lies at every place. It is given one scene and the moment that scene began, and plays it from there. Every
-// time is in film.css, in seconds from the cut. Every size is in rem, on the board's grid of 96 by 54.
+// card that lies at every place. It is given one scene and the moment that scene began, and plays it from there. How
+// long a scene lasts is in beats.ts, when words come is in WHEN below, and every other time is in film.css, in seconds
+// from the cut. Every size is in rem, on the board's grid of 96 by 54.
 import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { NightEvent } from '../game/engine'
 import { MAX_PLAYERS, type Role } from '../game/roles'
@@ -93,7 +94,8 @@ const WHEN: Record<NightEvent['type'], { news: number; says: readonly number[] }
   'monster-looks': { news: 1.3, says: [1.3] }, 'psychic-player': { news: 1.3, says: [1.3] }, 'psychic-vats': { news: 1.3, says: [1.3] }, 'guard-checks': { news: 1.3, says: [1.8] },
   'thief-steals': { news: 4, says: [5] }, 'tech-swaps': { news: 4, says: [5] }, 'chief-swaps': { news: 4, says: [5] },
 }
-const whenIn = (e: NightEvent) => (e.type === 'pair-meets' && e.seats.length < 2 ? { news: 1.3, says: [2] } : WHEN[e.type])
+/** One Clone alone meets nobody: that is a look. */
+const whenIn = ({ shape }: Scene, e: NightEvent) => (e.type === 'pair-meets' && shape === 'look' ? { news: 1.3, says: [2] } : WHEN[e.type])
 
 /** Where a bubble hangs, how wide it may get, and where its mouth is: down to the left, down to the right, or above. */
 interface Hang extends Spot { most: number; mouth: 'left' | 'right' | 'above' }
@@ -106,7 +108,7 @@ function hangsAt(scene: Scene, place: number, no: number): Hang {
   if (e.type === 'thief-steals' && place !== e.seat) return right(64.5, 8.8, 22)
   if (e.type === 'monsters-meet') return e.seats.length > 2 ? left(no ? 54 : 23, 8.6, 14) : no ? right(60, 8.6, 14) : left(29, 8.6, 14)
   if (e.type === 'pair-meets' && e.seats.length > 1) return left(no ? 51 : 21, 9.5, 13)
-  if (e.type === 'monster-looks') return left(33.4, 11, 12.6)
+  if (e.type === 'monster-looks') return left(32.2, 11, 14)
   return left(26, 8.8, scene.room === 'vats' ? 19.5 : 30)
 }
 
@@ -172,8 +174,8 @@ const Arrow = ({ at }: { at: Spot }) => (
 )
 
 /** What somebody says. A bubble may take two lines. */
-const Bubble = ({ at, when, children }: { at: Hang; when: number; children: string }) => (
-  <div className={`says mouth-${at.mouth}`} style={{ ...box(at.x, at.y, at.most), ...vars({ '--at': `${when}s` }) }}>
+const Bubble = ({ at, when, whisper, children }: { at: Hang; when: number; whisper: boolean; children: string }) => (
+  <div className={`says mouth-${at.mouth} ${whisper ? 'whisper' : ''}`} style={{ ...box(at.x, at.y, at.most), ...vars({ '--at': `${when}s` }) }}>
     <p>{children}<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M2 0 L-12 27 L22 0" /></svg></p>
   </div>
 )
@@ -306,10 +308,10 @@ export function FilmScreen({ film, scene, seats, choose, began }: { film: Film; 
   const sleeper = sleeperOf(film, scene)
   const chairs = scene.room === 'machine' ? scene.raised : []
   const e = scene.event
-  const when = e && whenIn(e)
+  const when = e && whenIn(scene, e)
   const hung = scene.raised.map((place) => ({ place, at: raisedAt(film, scene, place) }))
   return (
-    <div ref={root} className={`tv painted film is-${scene.shape}`} data-scene={scene.no} data-shape={scene.shape}>
+    <div ref={root} className={`tv painted film is-${scene.shape}`} data-scene={scene.no} data-shape={scene.shape} style={vars({ '--long': `${scene.ms / 1000}s` })}>
       <Whole src={PAINTING[scene.room]} />
       {sleeper !== undefined && <><Whole src={PILLOW} /><span className="sleeper"><Head n={seats[sleeper]!.badge} /></span><Whole src={BLANKET} className="blanket" /></>}
       {chairs.map((place, i) => <span key={place} className="strapped" style={box([18.7, 46.6][i]!, 10)}><Head n={seats[place]!.badge} /></span>)}
@@ -329,7 +331,7 @@ export function FilmScreen({ film, scene, seats, choose, began }: { film: Film; 
       {scene.swap && <Arrow at={{ x: (hung[0]!.at.x + hung[1]!.at.x + WIDE) / 2 - 1.9, y: (hung[0]!.at.y + hung[1]!.at.y) / 2 + HIGH / 2 - 1.9 }} />}
       {scene.raised.map((place) => <Raised key={place} film={film} scene={scene} place={place} name={name} />)}
       {!closing && <Stamps film={film} />}
-      {bubblesOf(scene, choose).map(({ place, text }, no) => <Bubble key={no} at={hangsAt(scene, place, no)} when={when!.says[no]!}>{text}</Bubble>)}
+      {bubblesOf(scene, choose).map(({ place, text }, no) => <Bubble key={no} at={hangsAt(scene, place, no)} when={when!.says[no]!} whisper={e?.type === 'superfan-sees' && e.monsters.length > 0}>{text}</Bubble>)}
       <section className="cap">
         <p><Fit size={2.7} wide={86}>{line1}</Fit></p>
         {line2 && <p className="news" style={vars({ '--at': `${when?.news ?? 1.6}s` })}><Fit size={2.7} wide={86}>{line2}</Fit></p>}

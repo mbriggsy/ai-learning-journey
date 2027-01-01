@@ -18,8 +18,8 @@ export function beatsFor(r: { seats: readonly { out: boolean }[]; events: readon
 }
 
 // --- The film -----------------------------------------------------------------------------------
-// How long each scene lasts, and what kind of scene it is. The board, the phones, the sounds and the browser scripts all
-// read this table. Types only in this file, so that plain Node can load it.
+// How long each scene lasts, and what kind of scene it is. The board, its style sheet, the phones, the sounds and the
+// browser scripts all go by this table. Types only in this file, so that plain Node can load it.
 
 /** Meet: people face each other. Look: a card rises and turns over. Swap: two cards rise and change places. */
 export type Shape = 'meet' | 'look' | 'swap'

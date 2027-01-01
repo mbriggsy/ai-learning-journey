@@ -67,6 +67,8 @@ function newsOf(film: Film, s: Scene, e: Extract<NightEvent, { type: 'thief-stea
     if (place === null) continue
     const actor = name(e.seat)
     if (!isSeat(film, place)) return `${actor} put ${some(role)} in ${vat(place - film.players)}. ${actor} didn’t look.`
+    // Dealt one, lost it earlier in the night, and now one lands there again.
+    if (place !== e.seat && film.dealt[place] === role) return `${name(place)} has ${some(role)} again. ${name(place)} never knew it was gone.`
     const knows = place !== e.seat ? `Nobody told ${name(place)}.` : e.type === 'thief-steals' ? `${actor} looked.` : `${actor} didn’t look.`
     return `${name(place)} has ${some(role)} now. ${knows}`
   }

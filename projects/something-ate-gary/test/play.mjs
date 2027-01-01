@@ -5,7 +5,7 @@
 // To run both at once, or beside pnpm photos: pnpm build, then GARY_BUILT=1 and a port of its own for each.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { shapeOf } from '../src/client/beats.ts'
+import { beatsFor, shapeOf } from '../src/client/beats.ts'
 import { MIXES } from '../src/game/mixes.ts'
 import { ROLES as CARDS } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
@@ -366,11 +366,14 @@ async function clicks() {
     assert(!(await tv.locator('.votes').innerText()).includes('Did not vote'))
     // A second board in the same room, only to read what happened in the night: the film's sounds depend on it.
     const board = new Tv(server.url, code)
-    const { seats, events } = (await board.open().untilPhase('result')).view.result
+    const { startedAt, result } = (await board.open().untilPhase('result')).view
+    const { seats, events } = result
     board.close()
     await tv.waitForSelector('.film')
     await early()
     await tv.waitForSelector('.out:not(.nobody)', { timeout: 120_000 }) // everybody ticked the first name, so somebody goes
+    await early()
+    await sleep(startedAt + beatsFor(result).ending - 700 - Date.now()) // and right up to the winner
     await early()
     await tv.waitForSelector('.ending', { timeout: 120_000 })
     assert.equal(await tv.locator('.cards li').count(), 4)

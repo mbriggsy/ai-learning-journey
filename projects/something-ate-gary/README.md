@@ -38,7 +38,7 @@ Do this before the family sits down.
 2. Open the phone address in two tabs on the laptop: one normal, one private. Type the four letters from the TV and join with two more names. You now have three players.
 3. On the phone, tap **Start the round**. Tap the bar to see your card, and tap again to hide it. Then hold the bar and let go: the card must vanish at once. Nothing should get selected, and no menu should pop up.
 4. Tap **I have seen it** everywhere. At night, answer the question on the laptop tabs, but lock the real phone's screen for ten seconds. Unlock it: it should come back by itself, with the same card.
-5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, who went out, then who won.
+5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, then last night as a short cartoon (up to a minute), then who went out of the airlock, then who won. If nobody got two votes, it says so before the cartoon and skips the airlock.
 
 ## Try it alone
 

@@ -1,7 +1,9 @@
 # Puts the branch's newest version into the copy Briggsy plays (C:\wt\gary, port 8787) and brings his room back.
 #   powershell -ExecutionPolicy Bypass -File scripts\swap.ps1 -Room CTZD    his room, with its round, seats and cards
 #   powershell -ExecutionPolicy Bypass -File scripts\swap.ps1               a new room
-# Only on his "swap it". It stops nothing until it has found exactly one game window, and it copies the saved rooms first.
+#   ... -Phones 1                                                           one phone, for playing alone with the computer players
+# He always plays the latest: run it for every version that passed all its checks, without asking, once nobody is playing.
+# It stops nothing until it has found exactly one game window, and it copies the saved rooms first.
 param([ValidatePattern('^([BCDFGHJKLMNPQRSTVWXZ]{4})?$')][string]$Room = '', [int]$Phones = 4)
 $ErrorActionPreference = 'Stop'
 $repo = 'C:\wt\gary'

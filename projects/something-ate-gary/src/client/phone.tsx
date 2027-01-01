@@ -4,7 +4,7 @@ import { CARD, MIN_PLAYERS } from '../game/roles'
 import { answers, mostOf, type Pick, type Question } from '../game/questions'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
-import type { PhoneView } from '../server/views'
+import type { PhoneView, RoundResult } from '../server/views'
 import { CARD_ART, ENDS, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
 import { Link, type LinkState } from './link'
@@ -306,7 +306,7 @@ interface PhaseProps { view: PhoneView; send: Send; offset: number; sending: boo
 function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const me = view.players.find((p) => p.id === view.you.id)
   const now = useNow(offset, view.phase === 'result')
-  const watchTv = view.phase === 'result' && now < view.startedAt + beatsFor(view.result!.seats.length).ending
+  const watch = view.phase === 'result' ? nowShowing(view.result!, now - view.startedAt) : null
   const waiting = view.you.seat === null && view.phase !== 'lobby' && view.phase !== 'result'
   const props = { view, send, problem, offset, sending }
   return (
@@ -322,7 +322,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
             : view.phase === 'night' ? <NightPhase {...props} />
               : view.phase === 'talk' ? <TalkPhase {...props} />
                 : view.phase === 'vote' ? <VotePhase {...props} />
-                  : watchTv ? <WatchTv /> : <ResultPhase {...props} />}
+                  : watch ? <WatchTv line={watch} /> : <ResultPhase {...props} />}
     </div>
   )
 }
@@ -554,8 +554,13 @@ function VotePhase(props: PhaseProps) {
   )
 }
 
-function WatchTv() {
-  return <Airlock><h1>Check out the main board</h1><p>The votes are being read out.</p></Airlock>
+/** What the main board is doing, until it has named the winner. */
+function nowShowing(r: RoundResult, at: number): string | null {
+  const beats = beatsFor(r)
+  return at < beats.film ? 'The votes are being read out.' : at < beats.out ? 'The cameras saw everything.' : at < beats.ending ? 'Time for the airlock.' : null
+}
+function WatchTv({ line }: { line: string }) {
+  return <Airlock><h1>Check out the main board</h1><p>{line}</p></Airlock>
 }
 
 function ResultPhase({ view, send, problem, sending }: PhaseProps) {

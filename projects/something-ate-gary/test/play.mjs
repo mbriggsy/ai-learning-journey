@@ -5,6 +5,7 @@
 // To run both at once, or beside pnpm photos: pnpm build, then GARY_BUILT=1 and a port of its own for each.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { beatsFor, shapeOf } from '../src/client/beats.ts'
 import { MIXES } from '../src/game/mixes.ts'
 import { ROLES as CARDS } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep, Tv } from './kit.mjs'
@@ -363,9 +364,18 @@ async function clicks() {
     await early()
     await tv.waitForSelector('.votes.landed') // before that, nobody is said to have stayed silent
     assert(!(await tv.locator('.votes').innerText()).includes('Did not vote'))
-    await tv.waitForSelector('.out')
+    // A second board in the same room, only to read what happened in the night: the film's sounds depend on it.
+    const board = new Tv(server.url, code)
+    const { startedAt, result } = (await board.open().untilPhase('result')).view
+    const { seats, events } = result
+    board.close()
+    await tv.waitForSelector('.film')
     await early()
-    await tv.waitForSelector('.ending', { timeout: 60_000 })
+    await tv.waitForSelector('.out:not(.nobody)', { timeout: 120_000 }) // everybody ticked the first name, so somebody goes
+    await early()
+    await sleep(startedAt + beatsFor(result).ending - 700 - Date.now()) // and right up to the winner
+    await early()
+    await tv.waitForSelector('.ending', { timeout: 120_000 })
     assert.equal(await tv.locator('.cards li').count(), 4)
     await captain.waitForSelector('.verdict')
     await go(captain) // one tap must not wipe the ending
@@ -375,8 +385,10 @@ async function clicks() {
     await all('deal')
     await sleep(600)
     // Every public moment once and in order, through a refresh, two pauses and a phone that left and came back. Nothing else.
-    const said = heard.map((h) => h.replace(/^(some|no)body-out$/, 'out').replace(/^win-.*/, 'win'))
-    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', 'pause', 'resume', 'morning', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud', 'out', 'win', 'deal'])
+    const said = heard.map((h) => h.replace(/^win-.*/, 'win'))
+    assert(seats.some((s) => s.out))
+    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', 'pause', 'resume', 'morning', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud',
+      'film', ...events.map(shapeOf), 'morning', 'somebody-out', 'win', 'deal'])
   } finally { await browser.close() }
 }
 

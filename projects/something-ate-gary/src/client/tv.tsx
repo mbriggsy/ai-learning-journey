@@ -7,6 +7,9 @@ import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
 import { CROWD } from './crowd'
 import { beatsFor, voteLands } from './beats'
+import { filmOf, votedOut } from './film'
+import { FILM_ART, FilmScreen } from './film-screen'
+import { chooser } from './film-words'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
@@ -106,8 +109,8 @@ interface Props { view: PublicView; offset: number }
  */
 const KEPT = [
   ...Object.entries(CROWD).flatMap(([scene, who]) => [scene, ...Object.keys(who).map((w) => `${scene}-${w}`)]).map((name) => `/art/scene/${name}.webp`),
-  ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`),
-  ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
+  ...['screen', 'clock', 'monitor', 'window', 'title', 'bigbutton'].map((name) => `/art/prop/${name}.webp`), '/art/scene/win-crew-safe.webp',
+  ...FILM_ART, ...Object.values(CARD_ART), ...Object.values(FACE_ART), ...Array.from({ length: MAX_PLAYERS }, (_, i) => helmet(i + 1)),
 ]
 
 function Screen({ view, offset, origin }: Props & { origin: string }) {
@@ -308,19 +311,46 @@ function VoteScreen({ view, offset }: Props) {
   )
 }
 
-// --- The result, in three beats -----------------------------------------------------------------
+// --- The result: the votes, last night's film, the airlock, the winner --------------------------
+
+/**
+ * How long the phase has run, in ms. It ticks, and looks at the clock once more at the very start of the next part, or a
+ * cut would come up to a quarter second late. That timer only looks: it never moves the film on by itself.
+ */
+function useCuts(startedAt: number, offset: number, starts: readonly number[]): number {
+  const [now, setNow] = useState(() => Date.now() + offset)
+  const next = starts.find((s) => startedAt + s > now)
+  useEffect(() => {
+    const look = () => setNow(Date.now() + offset)
+    look()
+    const t = setInterval(look, 250)
+    return () => clearInterval(t)
+  }, [offset])
+  useEffect(() => {
+    if (next === undefined) return
+    const t = setTimeout(() => setNow(Date.now() + offset), startedAt + next - offset - Date.now())
+    return () => clearTimeout(t)
+  }, [now, next, startedAt, offset])
+  return now - startedAt
+}
 
 function ResultScreen({ view, offset }: Props) {
-  const now = useNow(offset)
-  const at = now - view.startedAt
   const r = view.result!
-  const beats = beatsFor(r.seats.length)
-  return at < beats.out ? <Votes r={r} at={at} /> : at < beats.ending ? <Out r={r} /> : <Ending view={view} r={r} />
+  const beats = beatsFor(r)
+  const film = filmOf(r)
+  const at = useCuts(view.startedAt, offset, [...film.scenes.map((s) => beats.film + s.at), beats.out, beats.ending])
+  if (at < beats.film) return <Votes r={r} at={at} />
+  if (at >= beats.ending) return <Ending view={view} r={r} />
+  if (at >= beats.out) return <Out r={r} />
+  const scene = film.scenes.findLast((s) => beats.film + s.at <= at)!
+  if (scene.shape === 'title' && film.stamped.length === 0) return <Nobody />
+  return (
+    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={chooser(view.code, Math.floor(view.phaseNo / 5))}
+      began={view.startedAt + beats.film + scene.at - offset} />
+  )
 }
 
 type SeatResult = RoundResult['seats'][number]
-/** Not somebody who was only taken along: they didn't lose the vote. The next screen says so. */
-const votedOut = (s: SeatResult) => s.out && s.takenBy === null
 const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
 
 /** The votes land one at a time, in seat order. Who goes out, and who never voted, shows once the last one is down. */
@@ -350,17 +380,19 @@ function Votes({ r, at }: { r: RoundResult; at: number }) {
   )
 }
 
+/** Opens the film when nobody goes out. */
+function Nobody() {
+  return (
+    <div className="tv painted out nobody">
+      <Scene of="nobody" />
+      <section className="sign wall-screen panel"><h1>Nobody goes out</h1><p>Nobody got two votes. The airlock is disappointed. Here is last night.</p></section>
+    </div>
+  )
+}
+
 /** Everyone thrown out, at a window of their own, on the wrong side of it. Then space takes them. */
 function Out({ r }: { r: RoundResult }) {
   const out = r.seats.filter((s) => s.out)
-  if (out.length === 0) {
-    return (
-      <div className="tv painted out nobody">
-        <Scene of="nobody" />
-        <section className="sign wall-screen panel"><h1>Nobody goes out</h1><p>Nobody got two votes. The airlock is disappointed.</p></section>
-      </div>
-    )
-  }
   return (
     <div className="tv painted out">
       <Scene of="airlock" />
@@ -375,7 +407,7 @@ function Out({ r }: { r: RoundResult }) {
           </li>
         ))}
       </ul>
-      <section className="sign wall-screen panel"><h1>Out of the airlock</h1></section>
+      <section className="sign wall-screen panel"><h1>Out of the airlock</h1><p>Wake your phones.</p></section>
     </div>
   )
 }
@@ -404,7 +436,7 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
             <Who s={s} />
             {s.moved === 'stayed' ? <Still card={s.final} /> : <Swap from={s.dealt} to={s.final} />}
             <span className="tags">
-              {s.moved !== 'stayed' && <b className="tag swapped">{s.moved === 'swapped' ? 'Swapped' : 'Swapped ×2'}</b>}
+              {s.moved !== 'stayed' && <b className="tag swapped">{s.moved === 'swapped' ? 'Swapped' : 'Came back'}</b>}
               {s.out && <b className="tag">Out</b>}
               {s.won && <b className="tag star">★ Won</b>}
             </span>

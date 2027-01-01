@@ -1,9 +1,11 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes] [word]   the third picks some of them; the word, for "phone", only cards with it in their name
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,film] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three or still
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { beatsFor, shapeOf } from '../src/client/beats.ts'
+import { filmOf } from '../src/client/film.ts'
 import { CARD } from '../src/game/roles.ts'
 import { chrome, GameServer, Phone, roomCode, sleep } from './kit.mjs'
 
@@ -45,7 +47,7 @@ const findCut = () => {
       for (let el = node.parentElement; el; el = el.parentElement) {
         const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
-        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper')) && el !== document.body) {
+        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper, .cap, .plate, .band, .says p') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
           const r = el.getBoundingClientRect()
           // A painted screen has a frame, and the note has torn edges. Words belong inside them, and inside any border.
           const frame = (el.matches('.wall-screen') ? 1.1 : el.matches('.note-paper') ? 0.7 : 0) * parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -65,7 +67,9 @@ const findCut = () => {
     if (a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1) bad.push(`${el.className} sticks out near "${el.closest('li, section')?.innerText.slice(0, 40)}"`)
   }
   const covered = document.querySelector('.secret')
-  const shown = seen.filter(({ node }) => !covered || covered.contains(node))
+  // In the film, a label waits unseen for its card to land. And "Last night" is one painting in two words.
+  const unseen = (el) => el && (getComputedStyle(el).opacity === '0' || el.matches('.last-night') || unseen(el.parentElement))
+  const shown = seen.filter(({ node }) => (!covered || covered.contains(node)) && !unseen(node.parentElement))
   // The paused sign hangs over the picture on purpose, at a tilt. The clock and everyone's name must stay in view.
   const sign = document.querySelector('.paused-sign')
   if (sign) for (const li of document.querySelectorAll('.crew li, .clock, .mix li')) {
@@ -77,7 +81,7 @@ const findCut = () => {
     if (a.node !== b.node && wide > 2 && tall > 8) bad.push(`"${a.text}" prints over "${b.text}"`)
   }))
   // What the room needs to read must be on top: no person, lamp or stamp in front of it.
-  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face')) {
+  if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .says p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
     const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
     if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
   }
@@ -241,9 +245,10 @@ async function table(browser, label, names) {
   await tv.waitForSelector('.votes.landed')
   await shoot(tv, TV, `tv-${label}-7-votes`)
   await shoot(last, PHONE, `phone-${label}-7-watch`)
-  await tv.waitForSelector('.out')
-  await shoot(tv, TV, `tv-${label}-7-out`)
-  await tv.waitForSelector('.ending')
+  // Only the film may have opened with a screen that says nobody goes. Then there is no airlock to wait for.
+  await tv.waitForSelector('.out:not(.nobody), .ending', { timeout: 90_000 })
+  if (await tv.locator('.out').count()) await shoot(tv, TV, `tv-${label}-7-out`)
+  await tv.waitForSelector('.ending', { timeout: 90_000 })
   await shoot(tv, TV, `tv-${label}-8-ending`)
   await captain.waitForSelector('.verdict')
   await last.waitForSelector('.verdict')
@@ -393,13 +398,26 @@ async function peeks(browser) {
   await tv.evaluate(async () => { for (let k = 0; k < 5; k++) { globalThis.gc(); await new Promise((r) => setTimeout(r, 100)) } })
   asked.length = 0
   const seats = players.map((p, i) => ({ ...p, dealt: 'crew', final: 'monster', moved: 'swapped', vote: (i + 1) % 3, out: i === 0, won: false, takenBy: null }))
-  const result = (winner) => ({ seats, vats: { dealt: ['monster', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['swapped', 'stayed', 'stayed'] }, events: [], winner, why: 'monster-out' })
-  for (const [i, [phase, at, end]] of [['lobby', 0], ['deal', 0], ['night', 0], ['talk', 0], ['talk', 60_000], ['vote', 0], ['result', 1_000, 'crew'], ['result', 8_000, 'crew'], ['result', 60_000, 'crew'], ['result', 60_000, 'monster'], ['result', 60_000, 'superfan'], ['result', 60_000, 'leaver'], ['result', 60_000, 'nobody']].entries()) {
+  const result = (winner, why = 'monster-out') => ({ seats, vats: { dealt: ['monster', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['swapped', 'stayed', 'stayed'] }, events: [], winner, why })
+  const { film, out, ending } = beatsFor(result('crew'))
+  // Every scene of a full night, so that every room, pose and helmet the film needs has to be there already.
+  const full = NIGHTS.filter((n) => n.name.startsWith('ten')).map(resultOf)
+  for (const [i, [phase, at, end]] of [['lobby', 0], ['deal', 0], ['night', 0], ['talk', 0], ['talk', 60_000], ['vote', 0], ['result', 1_000, 'crew'], ['result', film + 1_000, 'crew'], ['result', out + 1_000, 'crew'], ...['crew', 'monster', 'superfan', 'leaver', 'nobody'].map((winner) => ['result', ending + 1_000, winner])].entries()) {
     const now = Date.now()
     board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase, phaseNo: i + 2, startedAt: now - at, endsAt: phase === 'lobby' || phase === 'result' ? null : now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: end ? result(end) : null } })
-    await tv.waitForSelector(phase === 'result' ? (at < 2_000 ? '.votes' : at < 9_000 ? '.out' : `.won-by-${end}`) : `.${phase}`)
+    await tv.waitForSelector(phase === 'result' ? (at < film ? '.votes' : at < out ? '.film' : at < ending ? '.out' : `.won-by-${end}`) : `.${phase}`)
     await sleep(150)
   }
+  for (const [i, { scenes, result: r }] of full.entries()) for (const s of scenes) {
+    const now = Date.now()
+    board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: 100 + i * 20 + s.no, startedAt: now - beatsFor(r).film - s.at - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: r } })
+    await tv.waitForSelector(s.no === 0 && !r.seats.some((x) => x.out) ? '.nobody' : `.film[data-scene="${s.no}"]`)
+    await sleep(100)
+  }
+  // The crew can win without a Monster going out, and then nobody is outside the window: a room of its own.
+  board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: 200, startedAt: Date.now() - ending - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: result('crew', 'no-monster-nobody-out') } })
+  await tv.waitForSelector('.won-by-crew')
+  await sleep(150)
   const again = asked.filter((path) => path.startsWith('/art/'))
   if (again.length) { cut++; console.log('THE MAIN BOARD FETCHES ITS PICTURES AGAIN:', again) }
   await tv.close()
@@ -480,12 +498,21 @@ async function sizes(browser) {
     send('result', n, 3, { at: 1_100 + (n - 1) * 700, result })
     await page.waitForFunction((k) => document.querySelectorAll('.votes.landed li').length === k, n)
     await shoot(page, TV, `tv-size-votes-${n}`)
-    send('result', n, 3, { at: 60_000, result })
+    const { ending } = beatsFor(result)
+    send('result', n, 3, { at: ending + 1_000, result })
     await page.waitForFunction((k) => document.querySelectorAll('.ending .cards li').length === k, n)
     await shoot(page, TV, `tv-size-ending-${n}`)
+    // Nobody goes out: the closing is still up a second before the winner, and nothing comes between them.
+    if (n === 4) {
+      const safe = { ...result, seats: result.seats.map((s, i) => ({ ...s, vote: (i + 1) % n, out: false })), winner: 'monster', why: 'monster-safe' }
+      send('result', n, 3, { at: beatsFor(safe).ending - 1_000, result: safe })
+      await page.waitForSelector('.film[data-shape=closing]')
+      await page.waitForSelector('.film, .out', { state: 'detached', timeout: 5_000 })
+      await page.waitForSelector('.won-by-monster')
+    }
     // Everyone reads the story while their phones lock. And the crew won without a Monster: nobody is outside the window.
     if (n < 10) continue
-    send('result', n, 3, { at: 60_000, asleep: true, result: { ...result, winner: 'crew', why: 'no-monster-nobody-out' } })
+    send('result', n, 3, { at: ending + 1_000, asleep: true, result: { ...result, winner: 'crew', why: 'no-monster-nobody-out' } })
     await page.waitForSelector('.won-by-crew')
     await shoot(page, TV, 'tv-size-ending-asleep')
   }
@@ -522,16 +549,17 @@ async function longestTv(browser) {
       await shoot(page, TV, `tv-long-${phase}-${name}`)
     }
   }
-  /** `more` changes the result: `final` cards, `takenBy` for a seat, `winner`, `why`, `events`, and `n` seats instead of ten. */
-  const show = async (selector, sinceStart, vote, isOut, more = {}) => {
+  /** `at` is a time since the start, or a part of the result, one second in. `more` changes the result: `final` cards, `takenBy` for a seat, `winner`, `why`, `events`, and `n` seats instead of ten. */
+  let phaseNo = 9
+  const show = async (selector, at, vote, isOut, more = {}) => {
     const now = Date.now()
+    const result = {
+      seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null })),
+      vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
+    }
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-      code: 'WWWW', phase: 'result', phaseNo: 9, startedAt: now - sinceStart, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
-      players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })),
-      result: {
-        seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null })),
-        vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
-      },
+      code: 'WWWW', phase: 'result', phaseNo: phaseNo++, startedAt: now - (typeof at === 'number' ? at : beatsFor(result)[at] + 1_000), endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
+      players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })), result,
     } }))
     await page.waitForSelector(selector)
   }
@@ -546,16 +574,16 @@ async function longestTv(browser) {
     await shoot(page, TV, `tv-long-votes-of-${n}`)
   }
   for (const n of [0, 1, 2, 3, 4, 5]) {
-    await show('.out', 11_000, () => null, (i) => i < n, { final: Array(10).fill('dragger') }) // the longest name of a card
+    await show(n ? '.out:not(.nobody)' : '.nobody', n ? 'out' : 'film', () => null, (i) => i < n, { final: Array(10).fill('dragger') }) // the longest name of a card
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}`)
   }
-  await show('.ending', 60_000, () => null, () => true)
+  await show('.ending', 'ending', () => null, () => true)
   await shoot(page, TV, 'tv-long-ending')
 
   // The most that can happen in one night with eight kinds of card: the pair, and everybody who acts but the Night Guard.
   const pairMeets = { type: 'pair-meets', seats: [0, 1] }
-  await show('.ending', 60_000, () => null, () => true, { events: [events[0], events[1], pairMeets, ...events.slice(2, 6)] })
+  await show('.ending', 'ending', () => null, () => true, { events: [events[0], events[1], pairMeets, ...events.slice(2, 6)] })
   await shoot(page, TV, 'tv-long-ending-pair')
 
   // Somebody taken along, by whoever sits in the first seat. With the Quitter and the Safety Officer in, three others can act.
@@ -564,22 +592,176 @@ async function longestTv(browser) {
   await shoot(page, TV, 'tv-long-votes-along')
   if (await page.locator('.votes .leader').count() !== 1 || await page.locator('.votes .stamp').count() !== 1) { cut++; console.log('THE VOTES MARK THE WRONG PEOPLE AS OUT') }
   for (const n of [2, 3, 4, 5]) {
-    await show('.out', 11_000, () => null, (i) => i < n, along)
+    await show('.out', 'out', () => null, (i) => i < n, along)
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}-along`)
     if (await page.locator('.out .along').count() !== 1) { cut++; console.log('THE AIRLOCK DOES NOT SAY WHO WENT ALONG') }
   }
-  await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, events: events.slice(0, 5) })
+  await show('.ending', 'ending', () => null, (i) => i < 2, { ...along, events: events.slice(0, 5) })
   await shoot(page, TV, 'tv-long-ending-along')
-  await show('.ending', 60_000, () => null, (i) => i < 2, { ...along, final: [...along.final.slice(0, 9), 'monster'], winner: 'leaver', why: 'leaver-out', events: [pairMeets] })
+  await show('.ending', 'ending', () => null, (i) => i < 2, { ...along, final: [...along.final.slice(0, 9), 'monster'], winner: 'leaver', why: 'leaver-out', events: [pairMeets] })
   await shoot(page, TV, 'tv-long-ending-leaver')
   await page.close()
+}
+
+/**
+ * True nights that between them hold every kind of scene, at three, five and ten players. `out` is who the votes threw
+ * out. Where each card ends comes from the film's own last scene, which test/film.test.ts holds against the engine.
+ */
+const TEN = ['monster', 'monster', 'monster', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew']
+const NIGHTS = [
+  { name: 'ten-a', dealt: TEN, vats: ['crew', 'dragger', 'crew'], out: [7], events: [
+    { type: 'monsters-meet', seats: [0, 1, 2] }, { type: 'superfan-sees', seat: 3, monsters: [0, 1, 2] }, { type: 'psychic-player', seat: 4, target: 8, saw: 'guard' },
+    { type: 'thief-steals', seat: 5, target: 1, got: 'monster', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [0, 7], cards: ['monster', 'chief'] },
+    { type: 'chief-swaps', seat: 7, vat: 1, got: 'dragger', gave: 'monster' }, { type: 'guard-checks', seat: 8, saw: 'guard' }] },
+  { name: 'ten-b', dealt: ['pair', 'monster', 'pair', 'superfan', 'monster', 'psychic', 'thief', 'tech', 'guard', 'leaver'], vats: ['crew', 'crew', 'crew'], out: [1, 9], events: [
+    { type: 'monsters-meet', seats: [1, 4] }, { type: 'superfan-sees', seat: 3, monsters: [1, 4] }, { type: 'pair-meets', seats: [0, 2] }, { type: 'psychic-vats', seat: 5, vats: [0, 2], saw: ['crew', 'crew'] },
+    { type: 'thief-steals', seat: 6, target: 8, got: 'guard', gave: 'thief' }, { type: 'tech-swaps', seat: 7, targets: [8, 9], cards: ['thief', 'leaver'] }, { type: 'guard-checks', seat: 8, saw: 'leaver' }] },
+  { name: 'ten-c', dealt: ['pair', 'monster', 'crew', 'superfan', 'psychic', 'thief', 'tech', 'chief', 'crew', 'crew'], vats: ['monster', 'pair', 'crew'], out: [], events: [
+    { type: 'monster-looks', seat: 1, vat: 0, saw: 'monster' }, { type: 'superfan-sees', seat: 3, monsters: [1] }, { type: 'pair-meets', seats: [0] }, { type: 'psychic-vats', seat: 4, vats: [1, 2], saw: ['pair', 'crew'] },
+    { type: 'thief-steals', seat: 5, target: 2, got: 'crew', gave: 'thief' }, { type: 'tech-swaps', seat: 6, targets: [8, 9], cards: ['crew', 'crew'] }, { type: 'chief-swaps', seat: 7, vat: 2, got: 'crew', gave: 'chief' }] },
+  { name: 'five-a', dealt: ['monster', 'thief', 'tech', 'chief', 'guard'], vats: ['superfan', 'crew', 'monster'], out: [3], events: [ // the plan's worked night
+    { type: 'monster-looks', seat: 0, vat: 0, saw: 'superfan' }, { type: 'thief-steals', seat: 1, target: 0, got: 'monster', gave: 'thief' }, { type: 'tech-swaps', seat: 2, targets: [1, 3], cards: ['monster', 'chief'] },
+    { type: 'chief-swaps', seat: 3, vat: 1, got: 'crew', gave: 'monster' }, { type: 'guard-checks', seat: 4, saw: 'guard' }] },
+  { name: 'five-b', dealt: ['monster', 'monster', 'superfan', 'pair', 'pair'], vats: ['crew', 'tech', 'crew'], out: [0], events: [
+    { type: 'monsters-meet', seats: [0, 1] }, { type: 'superfan-sees', seat: 2, monsters: [0, 1] }, { type: 'pair-meets', seats: [3, 4] }] },
+  { name: 'five-c', dealt: ['crew', 'superfan', 'psychic', 'pair', 'thief'], vats: ['pair', 'monster', 'monster'], out: [0], events: [ // the card of the one who goes was never used
+    { type: 'superfan-sees', seat: 1, monsters: [] }, { type: 'pair-meets', seats: [3] }, { type: 'psychic-player', seat: 2, target: 4, saw: 'thief' }, { type: 'thief-steals', seat: 4, target: 3, got: 'pair', gave: 'thief' }], unused: 1 },
+  { name: 'seven', dealt: ['dragger', 'monster', 'thief', 'monster', 'tech', 'crew', 'guard'], vats: ['crew', 'chief', 'leaver'], out: [0], along: 1, events: [ // the Safety Officer takes seat 1 along, and nothing says so yet
+    { type: 'monsters-meet', seats: [1, 3] }, { type: 'thief-steals', seat: 2, target: 3, got: 'monster', gave: 'thief' }, { type: 'tech-swaps', seat: 4, targets: [2, 3], cards: ['monster', 'thief'] }, { type: 'guard-checks', seat: 6, saw: 'guard' }] },
+  { name: 'three-a', dealt: ['monster', 'tech', 'chief'], vats: ['monster', 'crew', 'crew'], out: [0], events: [
+    { type: 'monster-looks', seat: 0, vat: 1, saw: 'crew' }, { type: 'tech-swaps', seat: 1, targets: [0, 2], cards: ['monster', 'chief'] }, { type: 'chief-swaps', seat: 2, vat: 1, got: 'crew', gave: 'monster' }] },
+  { name: 'three-b', dealt: ['superfan', 'psychic', 'guard'], vats: ['monster', 'monster', 'crew'], out: [1], events: [
+    { type: 'superfan-sees', seat: 0, monsters: [] }, { type: 'psychic-vats', seat: 1, vats: [0, 1], saw: ['monster', 'monster'] }, { type: 'guard-checks', seat: 2, saw: 'guard' }] },
+  { name: 'three-c', dealt: ['pair', 'pair', 'thief'], vats: ['monster', 'monster', 'crew'], out: [2], events: [
+    { type: 'pair-meets', seats: [0, 1] }, { type: 'thief-steals', seat: 2, target: 0, got: 'pair', gave: 'thief' }] },
+]
+const NAMES = [['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'WMWMWMWMWMWM', 'Maximilian M', 'Uncle Joe'], ['WWWWWWWWWWWW', 'Bo', 'Christopher', 'Di', 'Ed', 'Maximiliano', 'WMWMWMWMWMWM', 'Theodora', 'Gus', 'MMMMMMMMMMMM'], ['Ann', 'Christopher', 'Cy', 'WWWWWWWWWWWW', 'Grandma Jean'], ['WWWWWWWWWWWW', 'Uncle Joe', 'Bartholomew']]
+function resultOf(night) {
+  const names = NAMES.find((list) => list.length === night.dealt.length)
+  const seats = night.dealt.map((dealt, i) => ({ id: `p${i}`, name: names[i], badge: i + 1, dealt, vote: night.out[0] ?? (i + 1) % names.length, out: night.out.includes(i) || night.along === i, won: false, takenBy: night.along === i ? 0 : null }))
+  const { scenes, dealt, moved } = filmOf({ seats, vats: { dealt: night.vats }, events: night.events })
+  const final = scenes.at(-1).after.cards.map((card) => dealt[card]), n = names.length
+  return { scenes, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out' } }
+}
+/** The moments worth a photo in each shape of scene, in seconds from its cut. */
+const MOMENTS = { title: [3], meet: [3.6], look: [2.6, 3.95], swap: [2.4, 5.6], closing: [3.5] }
+
+/** What the board must say at every place, worked out from the night and not from the screen. `k` is which moment of the scene. */
+function truthOf(night, result, s, k) {
+  const kinds = [...night.dealt, ...night.vats], n = night.dealt.length
+  const name = (place) => (place < n ? result.seats[place].name : `Vat ${place - n + 1}`)
+  const short = (card) => CARD[kinds[card]].name.replace('The ', '')
+  const over = s.shape === 'swap' ? k === 1 : true
+  const seen = s.shape === 'swap' && !over ? s.before : s.after
+  return {
+    closing: s.shape === 'closing', out: night.out.map(name), says: !s.event ? 0 : s.shape === 'meet' ? 2 : s.shape === 'swap' && !over ? 0 : 1,
+    places: seen.cards.map((card, place) => ({ name: name(place), card: s.after.up[card] ? short(card) : null, from: card === place ? null : `from ${name(card)}`, raised: s.raised.includes(place) })),
+    hung: s.shape === 'look' && k === 1 ? [] : [...s.raised].map((place) => ({ card: short(seen.cards[place]), from: seen.cards[place] === place ? null : `from ${name(seen.cards[place])}` })),
+  }
+}
+/** Reads the board back, place by place: the cards, the tapes, the tags, the stamps and the bubbles. */
+const misread = (truth) => {
+  const bad = [], text = (el) => (el && getComputedStyle(el).opacity !== '0' ? el.textContent.replaceAll('\u00a0', ' ').trim() : null)
+  const same = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`) }
+  const mid = (el) => { const b = el.getBoundingClientRect(); return b.x + b.width / 2 }
+  if (document.querySelector('.nobody')) return bad // that screen stands in for the title
+  if (truth.closing) {
+    same('wall', [...document.querySelectorAll('.wall li')].map((li) => [text(li.querySelector('.name')), text(li.querySelector('.band')), text(li.querySelector('.tape')), !!li.querySelector('.stamp')]),
+      truth.places.map((p) => [p.name, p.card, p.card && p.from, truth.out.includes(p.name)]))
+    return bad
+  }
+  const places = [...document.querySelectorAll('.shelf .place')]
+  same('shelf', places.map((li) => [text(li.querySelector('.name')), li.querySelector('.slot') ? 'raised' : text(li.querySelector('.what')), !li.querySelector('.slot') && !!li.querySelector('.tag')]),
+    truth.places.map((p) => [p.name, p.raised ? 'raised' : p.card, !p.raised && !!p.from]))
+  const nearest = (x) => places.reduce((a, b) => (Math.abs(mid(b) - x) < Math.abs(mid(a) - x) ? b : a))
+  same('stamps', [...document.querySelectorAll('.stamp.on-shelf')].map((el) => text(nearest(mid(el)).querySelector('.name'))), truth.out)
+  if (truth.hung.length) same('in the air', [...document.querySelectorAll('.raised')].sort((a, b) => mid(a) - mid(b)).map((el) => [text(el.querySelector('.band')), text(el.querySelector('.tape'))]), truth.hung.map((h) => [h.card, h.from]))
+  else {
+    // The cards have landed: nothing of the scene may hang on in the air, and the shelf has their names.
+    same('left over', [...document.querySelectorAll('.raised .tape, .raised .band, .beam')].filter((el) => getComputedStyle(el).opacity !== '0').map((el) => el.className.baseVal ?? el.className), [])
+    same('landed', places.filter((li) => li.querySelector('.slot')).map((li) => text(li.querySelector('.what.landed'))), truth.places.filter((p) => p.raised).map((p) => p.card))
+  }
+  same('bubbles', [...document.querySelectorAll('.says p')].filter((el) => getComputedStyle(el).opacity !== '0').length, truth.says)
+  return bad
+}
+
+/**
+ * The film, held still. The page's clock is fixed before it opens, each moment is picked by when the round is said to
+ * have begun, and everything that moves is stopped at that moment.
+ */
+async function film(browser) {
+  const only = process.argv[5] ?? ''
+  const open = async (options = {}) => {
+    const page = await browser.newPage({ viewport: TV[0], ...options })
+    const T = Date.now()
+    await page.clock.setFixedTime(T)
+    const wire = await wired(page, `${server.url}/tv?room=${roomCode()}`)
+    let phaseNo = 19 // the jokes go by the round: this one gives the first meeting its longest answer
+    /** Puts the board `age` seconds into a scene of a night. `freeze` off leaves the moving parts to the page. */
+    const show = async ({ scenes, result }, no, age, freeze = true) => {
+      const players = result.seats.map((s, seat) => ({ id: s.id, name: s.name, badge: s.badge, connected: true, seat }))
+      const at = beatsFor(result).film + scenes[no].at + age * 1000
+      wire.send({ type: 'tv-view', now: T, laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: phaseNo++, startedAt: T - at, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [], players, result } })
+      await page.waitForSelector(no === 0 && !result.seats.some((s) => s.out) ? '.nobody' : `.film[data-scene="${no}"]`)
+      await page.evaluate(async ({ ms, freeze }) => {
+        await document.fonts.ready
+        for (const a of document.getAnimations()) { a.pause(); if (freeze) a.currentTime = ms }
+        await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))
+      }, { ms: age * 1000, freeze })
+    }
+    const snap = async (name) => {
+      for (const size of TV) {
+        await page.setViewportSize(size)
+        await sleep(60)
+        await page.screenshot({ path: join(folder, `${name}-${size.width}.png`) })
+        const bad = await page.evaluate(findCut)
+        if (bad.length) { cut += bad.length; console.log(`CUT OFF in ${name} at ${size.width}:`, bad) }
+      }
+    }
+    return { page, show, snap }
+  }
+  const nights = only === 'still' ? [] : NIGHTS.filter((n) => n.name.includes(only))
+  await Promise.all(nights.map(async (night) => {
+    const { page, show, snap } = await open()
+    const { scenes, result } = resultOf(night)
+    for (const s of scenes) for (const [k, age] of MOMENTS[s.shape].entries()) {
+      await show({ scenes, result }, s.no, age)
+      await snap(`film-${night.name}-${s.no}-${s.event?.type ?? s.shape}${{ swap: ['-up', '-over'], look: ['', '-down'] }[s.shape]?.[k] ?? ''}`)
+      const wrong = await page.evaluate(misread, truthOf(night, result, s, k))
+      if (wrong.length) { cut += wrong.length; console.log(`THE BOARD SAYS SOMETHING ELSE in film-${night.name}-${s.no}:`, wrong) }
+      if (s.shape !== 'closing') continue
+      // Every card is up but the unused one of somebody the votes threw out: the airlock turns that one over.
+      const down = await page.locator('.wall li:not(:has(.front))').count(), want = night.unused ?? s.after.up.filter((up) => !up).length
+      if (down !== want) { cut++; console.log(`THE CLOSING of ${night.name} keeps ${down} cards face down, not ${want}`) }
+    }
+    await page.close()
+  }))
+  if (only && only !== 'still') return
+  const worked = resultOf(NIGHTS.find((n) => n.name === 'five-a'))
+  const swap = worked.scenes.find((s) => s.event && shapeOf(s.event) === 'swap')
+  const where = (page) => page.evaluate(() => [...document.querySelectorAll('.raised')].map((el) => Math.round(el.getBoundingClientRect().x * 96 / innerWidth)))
+  // With less motion, a scene is one still picture, and it tells everything.
+  const still = await open({ reducedMotion: 'reduce' })
+  await still.show(worked, swap.no, 0.1, false)
+  await still.snap('film-still-swap')
+  const seen = await still.page.evaluate(() => ['.news', '.arrow', '.raised .front', '.raised .band', '.raised .tape'].filter((sel) => { const el = document.querySelector(sel); return !el || getComputedStyle(el).opacity === '0' }))
+  if (seen.length) { cut++; console.log('WITH LESS MOTION A SWAP DOES NOT SHOW', seen) }
+  const rest = await where(still.page)
+  await still.show(worked, worked.scenes.at(-1).no, 0.1, false)
+  await still.snap('film-still-closing')
+  // A board refreshed four seconds in comes back with the cards already crossed. Here nobody sets the time but the page.
+  const late = await open()
+  await late.show(worked, swap.no, 4.1, false)
+  const crossed = await where(late.page)
+  if (String(crossed) !== String(rest)) { cut++; console.log(`A REFRESH IN A SWAP puts the cards at ${crossed}, not ${rest}`) }
+  await still.page.close(); await late.page.close()
 }
 
 const browser = await chromium.launch({ ...chrome(), args: ['--js-flags=--expose-gc'] })
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

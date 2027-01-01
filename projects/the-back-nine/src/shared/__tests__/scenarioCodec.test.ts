@@ -679,8 +679,8 @@ const V52_PAY = [{ fromYear: 2028, payReal: 95_000 }, { fromYear: 2030, payReal:
 const withPay = (plan: CurrentScenario, paySteps: unknown, at = 1): CurrentScenario => ({ ...plan, people: plan.people.map((p, i) => (i === at ? ({ ...p, paySteps } as typeof p) : p)) })
 const WITH_V52: CurrentScenario = withPay(WITH_V51, V52_PAY)
 /** Version 53: the one still working plans to stop at 64. Made up. */
-const withStopAge = (plan: CurrentScenario, plannedStopAge: unknown, at = 1): CurrentScenario => ({ ...plan, people: plan.people.map((p, i) => (i === at ? ({ ...p, plannedStopAge } as typeof p) : p)) })
-const WITH_V53: CurrentScenario = withStopAge(WITH_V52, 64)
+const withStop = (plan: CurrentScenario, plannedStop: unknown, at = 1): CurrentScenario => ({ ...plan, people: plan.people.map((p, i) => (i === at ? ({ ...p, plannedStop } as typeof p) : p)) })
+const WITH_V53: CurrentScenario = withStop(WITH_V52, { age: 64 })
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1788,30 +1788,53 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(decoded.scenario).toEqual(WITH_V52)
   })
 
-  // The schema-v53 bump's own literal (the age a person plans to stop). Under a reverted constant (52) every save fails its round trip.
-  it('THE ABSOLUTE PIN AT 53: a plan labeled with the literal 53 decodes as version 53, the planned age included', () => {
-    const decoded = decodeScenario(asVersion(WITH_V53, 53))
-    expect(decoded.ok, 'a version-53 save must open in this build and in every later one').toBe(true)
-    if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(53)
-    expect(decoded.droppedAtoms).toEqual([])
-    expect(decoded.scenario).toEqual(WITH_V53)
-  })
-
-  it('a planned age: a whole number from 1 to 120, and only for someone still working; one already passed still opens', () => {
-    for (const [age, words] of [[63.5, 'expected an integer'], [null, 'expected an integer'], ['64', 'expected an integer'], [0, 'from 1 to 120'], [121, 'from 1 to 120']] as const) {
-      expect(refusalOf(mutated(WITH_V52, (o) => { (o.people as Obj[])[1]!.plannedStopAge = age })), String(age)).toContain(words)
+  // The schema-v53 bump's own literal (when a person plans to stop). Under a reverted constant (52) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 53: a plan labeled with the literal 53 decodes as version 53, a stop planned either way included', () => {
+    for (const plan of [WITH_V53, withStop(WITH_V52, { year: 2030, month: 1 })]) {
+      const decoded = decodeScenario(asVersion(plan, 53))
+      expect(decoded.ok, 'a version-53 save must open in this build and in every later one').toBe(true)
+      if (!decoded.ok) return
+      expect(decoded.scenario.schemaVersion).toBe(53)
+      expect(decoded.droppedAtoms).toEqual([])
+      expect(decoded.scenario).toEqual(plan)
     }
-    expect(refusalOf(mutated(WITH_V52, (o) => { (o.people as Obj[])[0]!.plannedStopAge = 64 }))).toContain('people[0].plannedStopAge: only someone still working')
-    expect(decodeScenario(encodeScenario(withStopAge(WITH_V52, 30))).ok).toBe(true)
   })
 
-  it('a plan whose DISK label is 23, 45 or 52 and that holds a planned age is refused as a writer bug naming it (insight 152)', () => {
+  it('a planned stop: a whole age from 1 to 120, or a whole year and a month, and only for someone still working; one already passed still opens', () => {
+    const at = 'people[1].plannedStop'
+    for (const [stop, words] of [
+      [{ age: 63.5 }, `${at}.age: expected an integer`],
+      [{ age: null }, `${at}.age: expected an integer`],
+      [{ age: '64' }, `${at}.age: expected an integer`],
+      [{ age: 0 }, `${at}.age: expected an age from 1 to 120`],
+      [{ age: 121 }, `${at}.age: expected an age from 1 to 120`],
+      [{ age: 64, year: 2030, month: 1 }, `${at}: expected an age or a month and year, never both`],
+      [{ age: 64, month: 1 }, `${at}: expected an age or a month and year, never both`],
+      [{ year: 2030 }, `${at}.month: expected an integer`],
+      [{ month: 1 }, `${at}.year: expected an integer`],
+      [{ year: 2030.5, month: 1 }, `${at}.year: expected an integer`],
+      [{ year: 2030, month: 1.5 }, `${at}.month: expected an integer`],
+      [{ year: 2030, month: 0 }, `${at}.month: expected a month, 1 to 12`],
+      [{ year: 2030, month: 13 }, `${at}.month: expected a month, 1 to 12`],
+      [{}, `${at}: expected an age, or a month and year`],
+      [{ age: 64, day: 1 }, `${at}.day: a planned stop is an age, or a month and year, and nothing else`],
+      [64, `${at}: expected an object`],
+      [null, `${at}: expected an object`],
+    ] as const) {
+      expect(refusalOf(mutated(WITH_V52, (o) => { (o.people as Obj[])[1]!.plannedStop = stop })), JSON.stringify(stop)).toContain(words)
+    }
+    for (const stop of [{ age: 64 }, { year: 2030, month: 1 }]) {
+      expect(refusalOf(mutated(WITH_V52, (o) => { (o.people as Obj[])[0]!.plannedStop = stop }))).toContain('people[0].plannedStop: only someone still working')
+    }
+    for (const passed of [{ age: 30 }, { year: 2001, month: 12 }]) expect(decodeScenario(encodeScenario(withStop(WITH_V52, passed))).ok, JSON.stringify(passed)).toBe(true)
+  })
+
+  it('a plan whose DISK label is 23, 45 or 52 and that holds a planned stop is refused as a writer bug naming it (insight 152)', () => {
     for (const [label, plan] of [[52, WITH_V52], [45, WITH_V45], [23, WITH_V23]] as const) {
-      expect(decodeScenario(asVersion(withStopAge(plan, 64), label)), String(label)).toEqual({
+      expect(decodeScenario(asVersion(withStop(plan, { age: 64 }), label)), String(label)).toEqual({
         ok: false,
         reason: 'corrupt',
-        detail: `people[1].plannedStopAge: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+        detail: `people[1].plannedStop: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
       })
     }
   })
@@ -4128,8 +4151,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:2638`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:3938`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:2655`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:3955`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.

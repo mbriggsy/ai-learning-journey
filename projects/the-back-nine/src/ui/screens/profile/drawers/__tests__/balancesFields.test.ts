@@ -5,7 +5,7 @@ import { computedAskedFigure } from '@intake/inheritedIra'
 import { marketplaceFigures } from '@intake/marketplaceFigures'
 import { contributionCeilingFor } from '@intake/sanity'
 import type { ScenarioDraft } from '@store/memoryModel'
-import type { EnteredAccount, PurchaseRecord } from '@shared/model'
+import type { EnteredAccount, PlannedStop, PurchaseRecord } from '@shared/model'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy, slots } from '../../../../copy'
 import { movedChanges, movedToYear } from '../../../../planMove'
@@ -258,6 +258,14 @@ describe('a later year owes every balance before the plan moves', () => {
     const extra = (d: ScenarioDraft) => moveChecks(d, 2027).filter((s) => !moveChecks(plain, 2027).includes(s))
     expect(extra(until(2028))).toEqual([slots.balancesMoveCheckMix(2027)])
     for (const over of [2027, 2026]) expect(extra(until(over)), String(over)).toEqual([slots.balancesMoveTrips(copy.balancesMoveYourMix, slots.mixPathPassed(over, 2027))])
+  })
+
+  it('a stop typed for the plan’s first year has passed after the move: it names them, and a later one asks nothing', () => {
+    const asks = (plannedStop: PlannedStop) => moveChecks({ ...working, people: [{ ...working.people[0]!, plannedStop }, ...working.people.slice(1)] as unknown as ScenarioDraft['people'] }, 2027).filter((s) => !moveChecks(working, 2027).includes(s))
+    const passed = [slots.balancesMoveTrips('Alex', copy.errPlannedStopPassed)]
+    expect(asks({ year: 2026, month: 12 })).toEqual(passed)
+    expect(asks({ age: working.people[0]!.currentAge! }), 'typed by age').toEqual(passed)
+    expect(asks({ year: 2027, month: 1 })).toEqual([])
   })
 
   it('a purchase he was to pay for in a year the move passes: it asks whether he paid, once each; one still to come, or one every year, asks nothing', () => {

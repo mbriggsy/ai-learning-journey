@@ -75,9 +75,9 @@ export function buildPerson(
   if (changed(form, seed, 'sex')) p = { ...p, sex: form.sex }
   if (changed(form, seed, 'workStatus') && form.workStatus !== undefined) {
     // How the pay and the outside interest were shown goes with the figures this move clears (schema version 23), and so do the
-    // changes of that pay (schema version 52) and the age they planned to stop (schema version 53): someone who has stopped has
+    // changes of that pay (schema version 52) and the stop they planned (schema version 53): someone who has stopped has
     // none, and a new job starts with none.
-    const { payPeriod: _pay, workInvestPeriod: _interest, paySteps: _steps, plannedStopAge: _planned, ...bare } = p
+    const { payPeriod: _pay, workInvestPeriod: _interest, paySteps: _steps, plannedStop: _planned, ...bare } = p
     p =
       form.workStatus === 'working'
         ? { ...bare, workStatus: 'working', retirementAge: undefined, earnedIncomeReal: undefined }

@@ -122,6 +122,12 @@ function monthsCharged(people: readonly HealthStreamPerson[], coverEnds: number)
  * after it ({@link monthsCharged}). With COBRA, another plan or cover of their own in the household, every price starts that
  * January, for the whole year, which reads gloomy. One thing would read rosy there: someone with cover of their own who could have joined that plan gets the
  * discount only for the months after it ends (26 U.S.C. §36B(c)(2)(B)), so only those months' benchmark counts.
+ * And with cover of their own in the household, each one's benchmark that year is held at their own marketplace premium. The law
+ * caps the discount month by month (§36B(b)(2)(A)), and the worker has no marketplace cover before the stop. Without the hold,
+ * the worker's benchmark for those months, over a cheaper plan, would pay for the other one's.
+ * Where the one who could have joined that plan also turns 65 that year, the year has no discount. A year split by the month spreads its
+ * benchmark over the months by price (`healthOverlay.slidingScalePtcByStretch`), so the worker's would reach months the other one
+ * alone had a plan in, and the year would charge a few hundred dollars less than the law. It reads gloomy, by up to that year's discount.
  *
  * `coverEndsAhead`: the last cover at work ends at the start of that sim year (a tested date), not some time in the past. In
  * the past nobody says whose job the cover came from, so COBRA is charged alone in its first year only where everyone
@@ -133,6 +139,7 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
   const everyoneStopsTogether = people.every((p) => p.coverOffset === lastCoverEnds)
   // The latest month of that year any of it still ran.
   const lastCoverMonths = Math.max(0, ...people.map((p) => (p.coverOffset === lastCoverEnds ? (p.coverMonths ?? 0) : 0)))
+  const heldAtPremium = lastCoverMonths > 0 && cover.some((c) => c.own !== undefined)
   const plain = cover.every((c) => c.other === undefined && c.own === undefined)
   const firstYearMonths = plain ? monthsCharged(people, lastCoverEnds) : 12
   const inYear = (xs: readonly number[], t: number): number => (t === lastCoverEnds && firstYearMonths < 12 ? (xs[t]! * firstYearMonths) / 12 : xs[t]!)
@@ -144,6 +151,7 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
     let onMarketplace = 0
     let onOther = 0
     let benchmark = 0
+    let joinable65 = 0 // the price of a plan whose owner could have joined the one at work, and turns 65 in the year it ends
     cover.forEach((c, i) => {
       const person = people[i]!
       const from = c.own !== undefined ? person.coverOffset : lastCoverEnds
@@ -162,11 +170,16 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
       parts[i]!.marketplace[t] = marketplace
       onMarketplace += marketplace
       const needed = partYear ? c.monthsAt65! : 12
-      if (c.own === undefined || c.own.discount || t > lastCoverEnds || (t === lastCoverEnds && lastCoverMonths === 0)) benchmark += inYear(c.marketplaceBenchmark, t)
-      else if (t === lastCoverEnds) benchmark += (c.marketplaceBenchmark[t]! * Math.max(0, needed - lastCoverMonths)) / needed
+      const whole = inYear(c.marketplaceBenchmark, t)
+      const theirs = heldAtPremium && t === lastCoverEnds ? Math.min(whole, marketplace) : whole
+      if (c.own === undefined || c.own.discount || t > lastCoverEnds || (t === lastCoverEnds && lastCoverMonths === 0)) benchmark += theirs
+      else if (t === lastCoverEnds) {
+        benchmark += (theirs * Math.max(0, needed - lastCoverMonths)) / needed
+        if (partYear) joinable65 += marketplace
+      }
     })
     enrolledPremium[t] = onMarketplace + onOther
-    slcsp[t] = onOther > 0 ? Math.min(benchmark, onMarketplace) : benchmark
+    slcsp[t] = joinable65 > 0 && onMarketplace > joinable65 ? 0 : onOther > 0 ? Math.min(benchmark, onMarketplace) : benchmark
   }
   return { enrolledPremium, slcsp, preMedicareCover: parts }
 }

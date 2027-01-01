@@ -186,7 +186,7 @@
  *     named), then relabels to its LITERAL successor, 51, and reads version 50 forever.
  *   · 51 → 52 (a person's pay from a later year on, `paySteps`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 51
  *     and that carries one (a writer bug, named), then relabels to its LITERAL successor, 52, and reads version 51 forever.
- *   · 52 → 53 (the age a person plans to stop, `plannedStopAge`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 52
+ *   · 52 → 53 (when a person plans to stop, `plannedStop`), LABEL ONLY: it refuses first a plan whose disk label is 3 to 52
  *     and that carries one (a writer bug, named), then relabels to its LITERAL successor, 53, and reads version 52 forever.
  *   · {@link CURRENT_SCHEMA_VERSION} runs the field checks (`checkV3Fields` — they name the v3
  *     field GENERATION, which versions 4 to 53 carry, plus the fields versions 5 to 53 added).
@@ -438,7 +438,7 @@ function needUnitFraction(o: Obj, field: string, path: string): void {
 function needColaRate(o: Obj, field: string, path: string): void {
   needFinite(o, field, path)
   const n = o[field] as number
-  // Reuse the ONE shared predicate the two intake gates use (sanity.ts:713, incomeForm.ts:126)
+  // Reuse the ONE shared predicate the two intake gates use (sanity.ts:714, incomeForm.ts:126)
   // so all THREE gates run byte-identical range logic — the band's inclusivity can never silently
   // desync via a hand-copied comparison (insight 020). needFinite ran first (colaRateInRange assumes a
   // finite caller — a NaN passes every relational compare, insights 008/010).
@@ -578,18 +578,35 @@ function checkPersonV3(v: unknown, path: string): void {
     if (v.workStatus !== 'working') throw new Corrupt(`${path}.paySteps: only someone still working has pay that changes`)
     checkPaySteps(v.paySteps, `${path}.paySteps`)
   }
-  // The age they plan to stop (schema version 53). Never judged against the plan's first year: a saved plan is opened in later
-  // ones, and an age already passed is said over the pages (`sanity.ts`), never a reason not to open.
-  if (v.plannedStopAge !== undefined) {
-    if (v.workStatus !== 'working') throw new Corrupt(`${path}.plannedStopAge: only someone still working plans an age to stop`)
-    needInteger(v, 'plannedStopAge', path)
-    if (!((v.plannedStopAge as number) >= 1 && (v.plannedStopAge as number) <= 120)) throw new Corrupt(`${path}.plannedStopAge: expected an age from 1 to 120`)
+  if (v.plannedStop !== undefined) {
+    if (v.workStatus !== 'working') throw new Corrupt(`${path}.plannedStop: only someone still working plans a stop`)
+    checkPlannedStop(v.plannedStop, `${path}.plannedStop`)
   }
   needFinite(v, 'pia', path) // the live SS field (v3) — never socialSecurityReal
   needFinite(v, 'socialSecurityClaimAge', path)
   needString(v, 'name', path)
   needMonthOrAbsent(v, 'payPeriod', path)
   needMonthOrAbsent(v, 'workInvestPeriod', path)
+}
+
+/** When a person plans to stop (schema version 53): an age, or a month and year, never both and never a part of one. Never judged
+ *  against the plan's first year: a saved plan is opened in later ones, and a stop already passed is said over the pages
+ *  (`sanity.ts`), never a reason not to open. */
+function checkPlannedStop(v: unknown, path: string): void {
+  needObject(v, path)
+  const unknown = Object.keys(v).find((k) => k !== 'age' && k !== 'year' && k !== 'month')
+  if (unknown !== undefined) throw new Corrupt(`${path}.${unknown}: a planned stop is an age, or a month and year, and nothing else`)
+  const byMonth = v.year !== undefined || v.month !== undefined
+  if (v.age !== undefined) {
+    if (byMonth) throw new Corrupt(`${path}: expected an age or a month and year, never both`)
+    needInteger(v, 'age', path)
+    if ((v.age as number) < 1 || (v.age as number) > 120) throw new Corrupt(`${path}.age: expected an age from 1 to 120`)
+    return
+  }
+  if (!byMonth) throw new Corrupt(`${path}: expected an age, or a month and year (leave the stop out instead)`)
+  needInteger(v, 'year', path)
+  needInteger(v, 'month', path)
+  if ((v.month as number) < 1 || (v.month as number) > 12) throw new Corrupt(`${path}.month: expected a month, 1 to 12`)
 }
 
 /** A person's pay from a later year on (schema version 52): at least one change, their calendar years rising, each a whole figure
@@ -3122,12 +3139,12 @@ function versionFiftyTwoFieldIn(o: Obj): string | undefined {
   return i === -1 ? undefined : `people[${i}].paySteps`
 }
 
-/** The path of the first field only version 53 writes (the age a person plans to stop), or `undefined`. No kept what-if holds one.
+/** The path of the first field only version 53 writes (when a person plans to stop), or `undefined`. No kept what-if holds one.
  *  Read BEFORE any field is checked, so every access is guarded. */
 function versionFiftyThreeFieldIn(o: Obj): string | undefined {
   if (!Array.isArray(o.people)) return undefined
-  const i = o.people.findIndex((p: unknown) => isObj(p) && p.plannedStopAge !== undefined)
-  return i === -1 ? undefined : `people[${i}].plannedStopAge`
+  const i = o.people.findIndex((p: unknown) => isObj(p) && p.plannedStop !== undefined)
+  return i === -1 ? undefined : `people[${i}].plannedStop`
 }
 
 /** THE VERSION STEPS, 3 to the current version, one label at a time. A saved plan ({@link decodeScenario}) and a setup kept
@@ -3858,7 +3875,7 @@ function climbToCurrent(parsed: Obj, onDisk: number): { readonly version: number
     parsed.schemaVersion = 52
     version = 52
   }
-  // 52 → 53, LABEL ONLY (the age a person plans to stop): version 53 adds one optional number to a person, so a version-52 plan is
+  // 52 → 53, LABEL ONLY (when a person plans to stop): version 53 adds one optional field to a person, so a version-52 plan is
   // a version-53 plan that types none. Refused first where a plan labeled 3 to 52 carries one. The bump is owed by §7.3's rule
   // (a): a version-52 copy would search for its own year and never say the typed one is not read. The LITERAL successor again.
   // Read forever.

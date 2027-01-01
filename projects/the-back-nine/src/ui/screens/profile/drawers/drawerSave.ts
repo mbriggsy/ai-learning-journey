@@ -15,7 +15,8 @@
  *    it before (Continue refuses its own fields whatever came earlier);
  *  - a violation on another card's fact blocks Save only when this edit brought it in (a birth year that puts an
  *    account's deposits over the catch-up-less limit), and is named in the drawer's own words with the fact's place;
- *    one the draft already held is left to its own card (never a drawer that can't save anything).
+ *    one the draft already held is left to its own card (never a drawer that can't save anything). One rule never
+ *    refuses from another card: a planned stop now before the plan's first year (`RUNS_ANYWAY`), since the plan runs with it.
  * THE SPENDING PERIOD'S PROVENANCE. The one drawer that writes the spending figure and its unit, Retirement expenses, always
  * passes a `SpendPeriodSetup` keyed on the plan AT OPEN (milestone 3's review, X2 and round 2): `periodConfirmed` only where
  * the drawer opened over a one-figure amount no budget governs whose draft TRIPS the period gate under the bare probe
@@ -88,6 +89,11 @@ function touchedAll(d: ScenarioDraft, adjust: TouchedAdjust | undefined, period:
  *  passes none. */
 export type TouchedAdjust = (touched: Set<FieldPath>) => void
 
+/** A birth year corrected can put a stop typed by age before the plan's first year. The plan then runs as stopped on that January 1
+ *  (the typed ages' T6 and T7), so only the card that holds the stop may refuse it. A move to a new year still names it
+ *  (`problemsBroughtIn`). */
+const RUNS_ANYWAY = 'planned-stop-passed'
+
 const violationKey = (v: SanityViolation): string => `${v.rule}|${v.field}`
 
 /** Where a field lives, in the household's words ("Alex’s 401(k)", "Sam", "Sam’s pension"). */
@@ -124,7 +130,7 @@ export function checkEdit<K extends string>(
     const words = fieldErrorText(v)
     if (mine !== null) {
       if (fields[mine] === undefined) fields[mine] = words
-    } else if (!held.has(violationKey(v))) {
+    } else if (v.rule !== RUNS_ANYWAY && !held.has(violationKey(v))) {
       const sentence = slots.profileRefusedElsewhere(placeOf(after, v.field), words)
       if (!elsewhere.includes(sentence)) elsewhere.push(sentence)
     }

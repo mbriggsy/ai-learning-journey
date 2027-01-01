@@ -1267,7 +1267,7 @@ export const copy = {
   // The two CEILING errors are NOT here (F10): they quote the actual statutory limit dollar,
   // so they are slot templates — slots.errContributionCeiling / slots.errAdditionsCeiling,
   // addressed through the SlottedErrorKey channel below.
-  errPlannedStopPassed: 'This plan starts after that birthday. If they have stopped, change Work status. If not, enter a later age.',
+  errPlannedStopPassed: 'This plan starts after the month they planned to stop working. If they have stopped, change Work status. If not, enter a later stop.',
   errStopAgeInFuture: 'That age is later than their age today. Enter the age they stopped. If they still work, change Work status.',
   errSsCutRange: 'Enter a whole percent from 1 to 100, or leave it blank.',
   errSsClaimWindow: 'Social Security starts between ages 62 and 70. Enter an age in that range.',
@@ -2566,7 +2566,7 @@ export const copy = {
   // the gesture returns before `appModel.update` and before the write, so on BOTH routes nothing
   // reached the device. The obligation as originally filed — "we saved your plan, we could not save
   // the recommendation" — was drafted for a save-proceeds-then-drops-the-atom flow that
-  // scenarioCodec.ts:2080-2084 instructs S5 to make UNREACHABLE. Shipping that sentence would have
+  // scenarioCodec.ts:2097-2101 instructs S5 to make UNREACHABLE. Shipping that sentence would have
   // been the cardinal sin pointed the other way: a save reported that never happened.
   // R1 AND R2, both named BEFORE the tap. The no-vault route escalates a "keep this" tap into vault
   // setup, and the write is whole-plan either way (`session.save()` commits the entire scenario) —

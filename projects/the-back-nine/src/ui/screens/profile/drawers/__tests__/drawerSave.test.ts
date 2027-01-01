@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { accountField, personField, validateDraft } from '@intake/sanity'
 import { fieldErrorText } from '@intake/fieldErrors'
+import { typedStopsFor } from '@intake/laterStop'
 import { applyBundle } from '@intake/whatIf'
 import { draftIdentityKey, type ScenarioDraft } from '@store/memoryModel'
 import type { WhatIfLeverV6 } from '@shared/model'
@@ -151,6 +152,25 @@ describe('a refused Save reaches nothing', () => {
     expect(res.check.elsewhere).toHaveLength(1)
     expect(res.check.elsewhere[0]).toMatch(/^Not saved\. This change causes a problem with Alex’s 401\(k\)\. That is over the legal limit of \$/)
     expect(model.getSnapshot().draft).toBe(big)
+  })
+})
+
+describe('a stop they typed by age, on a birth year corrected', () => {
+  // Made up: both still work, and each typed an age. Sam's is 59, two years out on a plan that starts in 2026.
+  const seed = DEV_SEEDS.datetwostops
+  const typed: ScenarioDraft = { ...seed, people: seed.people.map((p, i) => ({ ...p, plannedStop: { age: p.currentAge! + [6, 2][i]! } })) as unknown as ScenarioDraft['people'] }
+  const born = (year: number) => {
+    const { model } = profileStore(typed)
+    const form = personFormFrom(typed, 1)
+    return { model, res: saveEdit(model, (d) => buildPerson(d, 1, form, { ...form, birthYear: year }), ownPersonField(1)) }
+  }
+
+  it('saves where the stop is now before the plan’s first year, and the plan runs as stopped that January (the typed ages’ T6 and T7)', () => {
+    const was = typed.people[1]!.birthYear!
+    const { model, res } = born(was - 4)
+    expect(res, JSON.stringify(res)).toEqual({ saved: true, moved: true })
+    expect(model.getSnapshot().draft.people[1]).toMatchObject({ birthYear: was - 4, plannedStop: typed.people[1]!.plannedStop })
+    expect(typedStopsFor(model.getSnapshot().draft)).toMatchObject({ firstStop: 0, passed: [1] })
   })
 })
 

@@ -5,12 +5,13 @@
  * The later stop is asked, shown and run only while BOTH people work: with one worker there is no first stop to work past.
  * A move to retired clears the saved answer (`familyFields.ts`), and this is the one read that decides whether it runs.
  *
- * And the ages they typed to stop at (`docs/plans/features/typed-stop-ages.md`): {@link typedStopsFor} alone turns ages into stops
- * and months. With both ages in, the ages say who works longer and by how much; the saved answer says the rest.
+ * And the stops they typed (`docs/plans/features/typed-stop-ages.md`), each an age or a month and year, and "the ages" below means
+ * either: {@link typedStopsFor} alone turns them into stop years and months. With both in, they say who works longer and by how
+ * much; the saved answer says the rest.
  */
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
-import type { LaterStop, LaterStopV23, WhatIfLeverV6 } from '@shared/model'
+import type { LaterStop, LaterStopV23, PersonInputsV3, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '@ui/copy'
 import { workingYearStateTaxReading } from './workingYearQuote'
@@ -18,7 +19,7 @@ import { workingYearStateTaxReading } from './workingYearQuote'
 export const bothWork = (d: Pick<ScenarioDraft, 'people' | 'passed'>): boolean =>
   d.passed === undefined && d.people.length === 2 && d.people.every((p) => p.workStatus === 'working')
 
-/** When each of them stops, off the ages they typed. */
+/** When each of them stops, off what they typed. */
 export interface TypedStops {
   /** Years from the plan's first year to the first stop: 0 or more. */
   readonly firstStop: number
@@ -26,39 +27,49 @@ export interface TypedStops {
   readonly monthsByPerson: readonly number[]
   /** Who stops last, and how many years after the first. Absent where they stop in one year, or one person works. */
   readonly later?: { readonly personIndex: 0 | 1; readonly years: number }
-  /** Who typed an age they reached before the plan's first year: it runs as stopped on that January 1. */
+  /** Who typed a stop in a year before the plan's first: it runs as stopped on that January 1. */
   readonly passed: readonly number[]
 }
 
-type StopAges = Pick<ScenarioDraft, 'people' | 'passed'>
+type StopAges = Pick<ScenarioDraft, 'people' | 'passed' | 'startCalendarYear'>
 
 /** The living people who still work: the ones who can type an age. */
-export const workingPeople = (d: StopAges): readonly number[] => d.people.flatMap((p, i) => (p.workStatus === 'working' && !(d.people.length === 2 && d.passed?.personIndex === i) ? [i] : []))
+export const workingPeople = (d: Pick<ScenarioDraft, 'people' | 'passed'>): readonly number[] => d.people.flatMap((p, i) => (p.workStatus === 'working' && !(d.people.length === 2 && d.passed?.personIndex === i) ? [i] : []))
 
 /** Someone typed an age and someone else who works did not: both, or neither. */
 export const stopAgeMissing = (d: StopAges): readonly number[] => {
   const working = workingPeople(d)
-  const blank = working.filter((i) => d.people[i]!.plannedStopAge === undefined)
+  const blank = working.filter((i) => d.people[i]!.plannedStop === undefined)
   return blank.length === working.length ? [] : blank
 }
 
+/** The calendar year a typed stop falls in: the one they typed, or the one they reach that age in. Undefined with no stop typed, or
+ *  an age and no birth year. */
+export function plannedStopYear(p: Partial<Pick<PersonInputsV3, 'plannedStop' | 'birthYear'>>): number | undefined {
+  if (p.plannedStop === undefined) return undefined
+  if ('year' in p.plannedStop) return p.plannedStop.year
+  return p.birthYear === undefined ? undefined : p.birthYear + p.plannedStop.age
+}
+
 /**
- * The stops the typed ages give, or undefined where none is typed, one is still blank, or an age today isn't known.
- * Work stops at the birthday, so the stop year is the one they reach that age in, and its months are the whole ones before the
- * birthday month (none with no birth month).
+ * The stops the typed ages give, or undefined where none is typed, one is still blank, or an age has no birth year to count from.
+ * Work stops at the start of the month they typed, or at the birthday. The months of that year are the whole ones before it: none
+ * for an age with no birth month. A stop typed by month reads nothing of the birth date.
  *
  * EACH STOP IS HELD TO THE PLAN'S FIRST YEAR BEFORE THE GAP IS TAKEN. Stops in 2031 and 2034 on a plan moved to 2033 are 0 and 1, so
  * the second is still 2034. The gap of the raw ages, 3, would move it to 2036: two more years of pay nobody typed.
  */
 export function typedStopsFor(d: StopAges): TypedStops | undefined {
   const working = workingPeople(d)
-  if (working.length === 0 || working.some((i) => d.people[i]!.plannedStopAge === undefined || d.people[i]!.currentAge === undefined)) return undefined
-  const raw = (i: number): number => d.people[i]!.plannedStopAge! - d.people[i]!.currentAge!
+  const years = d.people.map(plannedStopYear)
+  if (working.length === 0 || working.some((i) => years[i] === undefined)) return undefined
+  const raw = (i: number): number => years[i]! - d.startCalendarYear
   const passed = working.filter((i) => raw(i) < 0)
   const stops = working.map((i) => Math.max(0, raw(i)))
   const firstStop = Math.min(...stops)
   const last = Math.max(...stops)
-  const monthsByPerson = d.people.map((p, i) => (working.includes(i) && !passed.includes(i) ? (p.birthMonth ?? 1) - 1 : 0))
+  const firstMonthOff = (p: ScenarioDraft['people'][number]): number => (p.plannedStop !== undefined && 'month' in p.plannedStop ? p.plannedStop.month : (p.birthMonth ?? 1))
+  const monthsByPerson = d.people.map((p, i) => (working.includes(i) && !passed.includes(i) ? firstMonthOff(p) - 1 : 0))
   return { firstStop, monthsByPerson, ...(last > firstStop ? { later: { personIndex: working[stops.indexOf(last)] as 0 | 1, years: last - firstStop } } : {}), passed }
 }
 
@@ -89,7 +100,7 @@ export function laterStopSaved(d: StopAges & Pick<ScenarioDraft, 'laterStop'>): 
 /** The later stop this plan runs with, or undefined: they stop in the same year. How its pay is shown (`payPeriod`) is the
  *  card's alone, so it never reaches a run. Retirement expenses from the second stop is what an unanswered plan runs, so that
  *  answer is taken off too: the two runs are one, byte for byte. */
-export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>): LaterStop | undefined {
+export function laterStopFor(d: StopAges & Pick<ScenarioDraft, 'laterStop'>): LaterStop | undefined {
   const saved = laterStopSaved(d)
   if (saved === undefined) return undefined
   if (saved.payPeriod === undefined && saved.spendingStarts !== 'second-stop') return saved
@@ -99,11 +110,11 @@ export function laterStopFor(d: Pick<ScenarioDraft, 'people' | 'passed' | 'later
 
 /** Whether this plan's Retirement expenses start at the first of two stops (`LaterStop.spendingStarts`): the one read every
  *  sentence about which years they cover takes. */
-export const spendsFromFirstStop = (d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>): boolean => laterStopFor(d)?.spendingStarts === 'first-stop'
+export const spendsFromFirstStop = (d: StopAges & Pick<ScenarioDraft, 'laterStop'>): boolean => laterStopFor(d)?.spendingStarts === 'first-stop'
 
 /** The same read for a what-if's copy, by the rule its later-stop lever is applied with (`whatIf.ts`): a lever that says
  *  nothing of when Retirement expenses start leaves the plan's answer standing. No such lever: the plan's own. */
-export function spendsFromFirstStopUnder(d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>, levers: readonly WhatIfLeverV6[]): boolean {
+export function spendsFromFirstStopUnder(d: StopAges & Pick<ScenarioDraft, 'laterStop'>, levers: readonly WhatIfLeverV6[]): boolean {
   const lever = levers.find((l) => l.kind === 'later-stop')
   if (lever?.kind !== 'later-stop') return spendsFromFirstStop(d)
   if (lever.choice.kind === 'together' || !bothWork(d)) return false
@@ -112,7 +123,7 @@ export function spendsFromFirstStopUnder(d: Pick<ScenarioDraft, 'people' | 'pass
 
 /** Years from the first stop to the one a budget's own years count from: 0 where one stop, or spending from the first. For a
  *  page with only a draft; one with a run reads the run's own `retirementSpending`. */
-export function yearsToSpending(d: Pick<ScenarioDraft, 'people' | 'passed' | 'laterStop'>): number {
+export function yearsToSpending(d: StopAges & Pick<ScenarioDraft, 'laterStop'>): number {
   const later = laterStopFor(d)
   return later === undefined || later.spendingStarts === 'first-stop' ? 0 : later.years
 }

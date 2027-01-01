@@ -11,9 +11,10 @@ import { monthsWorkedIn, payByYearOf, payInYear, payShareBefore } from '@engine/
 import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { earningsTestSchedule, payOverExemptAt } from '@engine/earningsTest'
 import { composeCover, streamsForFuture } from '@engine/healthcareStreams'
-import { acaTableForCoverageYear, slidingScalePtc } from '@engine/healthOverlay'
+import { acaTableForCoverageYear, applicableContributionFraction, slidingScalePtc, slidingScalePtcByStretch } from '@engine/healthOverlay'
 import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@engine/simulate'
 import type { WorkingYearCashLines } from '@engine/taxOverlay'
+import { partYearsFor } from '@engine/turning65'
 import { workingYearLedger } from '@engine/workingYearLedger'
 import { priceShiftFor } from '@engine/priceIndex'
 import { validationMarket } from '@engine/reference/methodology'
@@ -295,6 +296,95 @@ describe('the discount of a spouse with cover of their own, who could have joine
     expect(composeCover(people, [cover(), cover({ discount: true })], true).slcsp.slice(0, 4)).toEqual([13_200, 13_200, 26_400, 26_400])
     const inputs = { people, entered: {}, parts: [cover(), cover({ discount: false })], splitByPerson: true, coverEndsAhead: true }
     expect(streamsForFuture(inputs, [2, H])!.slcsp!.slice(0, 4)).toEqual([0, 0, 13_200, 13_200])
+  })
+})
+
+describe('the worker’s benchmark never pays for the plan of a spouse with cover of their own (26 U.S.C. §36B(b)(2)(A))', () => {
+  // Each one's plan is $800 a month and each one's benchmark $1,100. At $78,000 their share of income is $7,972 a year, $664.33 a
+  // month. The worker stops after `months` months of year 2.
+  const SHARE = 7_972
+  const cover = (own?: PersonCoverInput['own']): PersonCoverInput => ({ marketplacePremium: flat(6, 9_600), marketplaceBenchmark: flat(6, 13_200), ...(own !== undefined ? { own } : {}) })
+  const composed = (months: number, own: PersonCoverInput['own']) =>
+    composeCover([{ currentAge: 58, retireOffset: 3, coverOffset: 2, ...(months > 0 ? { coverMonths: months } : {}) }, { currentAge: 58, retireOffset: 0, coverOffset: 0 }], [cover(), cover(own)], true)
+  const charged = (c: ReturnType<typeof composeCover>, t: number): number => c.enrolledPremium[t]! - Math.min(c.enrolledPremium[t]!, Math.max(0, c.slcsp[t]! - SHARE))
+  /** One month by the law: the plans held, less the lesser of their price and the benchmark over a twelfth of the share. */
+  const month = (plans: number, benchmark: number): number => plans - Math.min(plans, Math.max(0, benchmark - SHARE / 12))
+
+  it('a stop in November: 19,200 less 11,228 is 7,972, where the law’s months come to 3,772', () => {
+    const c = composed(10, { discount: true })
+    expect([c.enrolledPremium[2], c.slcsp[2], charged(c, 2)]).toEqual([19_200, 19_200, 7_972])
+    // 10 months of $364.33 for the spouse alone, then 2 of $64.33 for both.
+    expect(Math.round(10 * month(800, 1_100) + 2 * month(1_600, 2_200))).toBe(3_772)
+  })
+
+  it('one who could have joined the plan at work: the worker’s 9,600 and 2 of the spouse’s 12 months, 1,600', () => {
+    const c = composed(10, { discount: false })
+    expect([c.slcsp[2], charged(c, 2)]).toEqual([11_200, 15_972])
+  })
+
+  it('no month of the stop charges less than the law, whichever they answered', () => {
+    for (let months = 1; months <= 11; months++) {
+      const after = (12 - months) * month(1_600, 2_200)
+      expect(charged(composed(months, { discount: true }), 2), `${months} months`).toBeGreaterThanOrEqual(months * month(800, 1_100) + after)
+      expect(charged(composed(months, { discount: false }), 2), `${months} months, could join`).toBeGreaterThanOrEqual(months * 800 + after)
+    }
+  })
+
+  it('each one’s own plan is the cap: a $500 plan for the worker beside the spouse’s at $1,100', () => {
+    const priced = (premium: number, own?: PersonCoverInput['own']): PersonCoverInput => ({ ...cover(own), marketplacePremium: flat(6, 12 * premium) })
+    const c = composeCover([{ currentAge: 58, retireOffset: 3, coverOffset: 2, coverMonths: 10 }, { currentAge: 58, retireOffset: 0, coverOffset: 0 }], [priced(500), priced(1_100, { discount: true })], true)
+    // 6,000 of the worker’s 13,200 and all of the spouse’s. By the law: 10 months of $664.33, then 2 with both plans, $64.33.
+    expect([c.enrolledPremium[2], c.slcsp[2], charged(c, 2)]).toEqual([19_200, 19_200, 7_972])
+    expect(Math.round(10 * month(1_100, 1_100) + 2 * month(1_600, 2_200))).toBe(6_772)
+  })
+
+  it('only that year is held: a stop on January 1, and every other year, keep the whole benchmark', () => {
+    expect(composed(0, { discount: true }).slcsp.slice(0, 4)).toEqual([13_200, 13_200, 26_400, 26_400])
+    expect(composed(10, { discount: true }).slcsp.slice(0, 4)).toEqual([13_200, 13_200, 19_200, 26_400])
+  })
+})
+
+describe('the one who could have joined the plan at work turns 65 in the stop year', () => {
+  // A year split by the month spreads the benchmark over its months by price (`slidingScalePtcByStretch`), so the worker's would
+  // reach the spouse's own months. The worker, 47, is $620 a month and the spouse $1,180, plan and benchmark alike.
+  const people = (months: number) => [{ currentAge: 45, retireOffset: 3, coverOffset: 2, coverMonths: months }, { currentAge: 63, retireOffset: 0, coverOffset: 0 }]
+  const priced = (xs: readonly number[], more: Partial<PersonCoverInput> = {}): PersonCoverInput => ({ marketplacePremium: xs, marketplaceBenchmark: xs, ...more })
+  const WORKER = flat(6, 12 * 620)
+  const composed = (months: number, before65: number, worker = priced(WORKER)) =>
+    composeCover(people(months), [worker, priced([0, 0, 1_180 * before65, 0, 0, 0], { monthsAt65: before65, own: { discount: false } })], true)
+  const TABLE = acaTableForCoverageYear(false, 2027)
+  const charged = (c: ReturnType<typeof composeCover>, before65: number, income: number): number => {
+    const stretches = partYearsFor([{ currentAge: 45 }, { currentAge: 63, birthMonth: before65 + 1 }], undefined, undefined, c.preMedicareCover)![2]!.stretches
+    return c.enrolledPremium[2]! - slidingScalePtcByStretch(income, c.slcsp[2]!, c.enrolledPremium[2]!, 21_640, TABLE, stretches)
+  }
+
+  it('the year has no discount, and the years after it have the worker’s', () => {
+    // Both in February: 12 months of $620 and one of $1,180.
+    expect(composed(1, 1).enrolledPremium).toEqual([0, 0, 8_620, 7_440, 7_440, 7_440])
+    expect(composed(1, 1).slcsp).toEqual([0, 0, 0, 7_440, 7_440, 7_440])
+  })
+
+  it('no month of the stop or of the birthday charges less than the law’s own months', () => {
+    for (const income of [30_000, 50_000, 65_000, 75_000, 83_000]) {
+      const share = applicableContributionFraction(income / 21_640, TABLE) * income
+      for (let months = 1; months <= 11; months++)
+        for (let before65 = 1; before65 <= 11; before65++) {
+          // The spouse's months count only once the plan at work has ended (26 U.S.C. §36B(c)(2)(B)).
+          let law = 0
+          for (let m = 1; m <= 12; m++) {
+            const counted = m > months ? 620 + (m <= before65 ? 1_180 : 0) : 0
+            law += (m > months ? 620 : 0) + (m <= before65 ? 1_180 : 0) - Math.max(0, counted - share / 12)
+          }
+          expect(charged(composed(months, before65), before65, income), `${income}: ${months} months of work, ${before65} before 65`).toBeGreaterThanOrEqual(law - 0.005)
+        }
+    }
+  })
+
+  it('a spouse who has died by then, or a worker off the marketplace, leaves the other’s discount as it was', () => {
+    const inputs = { people: people(3), entered: {}, parts: [priced(WORKER), priced([0, 0, 1_180, 0, 0, 0], { monthsAt65: 1, own: { discount: false } })], splitByPerson: true, coverEndsAhead: true }
+    expect(streamsForFuture(inputs, [H, 1])!.slcsp!.slice(0, 4)).toEqual([0, 0, 7_440, 7_440])
+    // The worker's own plan is not on the marketplace: the spouse has 3 of their 6 months, as before.
+    expect(composed(3, 6, { ...priced(WORKER), other: { kind: 'whole', premium: flat(6, 6_000) } }).slcsp[2]).toBe(3 * 1_180)
   })
 })
 

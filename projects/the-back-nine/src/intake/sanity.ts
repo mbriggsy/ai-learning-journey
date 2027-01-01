@@ -55,6 +55,7 @@ import { cumulativePriceIndex, frameDollarsPer, priceFrameYear, priceShiftFor, t
 // Neither side reads the other's bindings at module top level — every use is inside a function or a
 // rule's `check` — and it must stay that way (the simulate/earningsTest cycle's rule).
 import { isDateRoute } from './intakeMap'
+import { plannedStopYear } from './laterStop'
 import { priceFrameOf } from './ownRates'
 import { isWorkingYearCostStale, workingYearCostGateMessage } from './workingYearQuote'
 
@@ -400,14 +401,14 @@ const RULES: readonly SanityRule[] = [
       ),
   },
   {
-    // An age they planned to stop at, reached before the plan's first year: a move to a new year brings it, and the plan then runs
-    // as stopped on that January 1, with no pay (the typed ages' T7).
-    id: 'planned-stop-age-passed',
-    target: (d) => d.people.map((_, i) => personField(i, 'plannedStopAge')),
+    // A planned stop in a year before the plan's first, typed either way: a move to a new year brings it, and the plan then runs as
+    // stopped on that January 1, with no pay (the typed ages' T7).
+    id: 'planned-stop-passed',
+    target: (d) => d.people.map((_, i) => personField(i, 'plannedStop')),
     check: (d) =>
       perPerson(d, (p, i) =>
-        p.workStatus === 'working' && p.plannedStopAge !== undefined && p.currentAge !== undefined && p.plannedStopAge < p.currentAge
-          ? { rule: 'planned-stop-age-passed', field: personField(i, 'plannedStopAge'), messageKey: 'errPlannedStopPassed' }
+        p.workStatus === 'working' && (plannedStopYear(p) ?? Infinity) < d.startCalendarYear
+          ? { rule: 'planned-stop-passed', field: personField(i, 'plannedStop'), messageKey: 'errPlannedStopPassed' }
           : null,
       ),
   },

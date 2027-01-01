@@ -4343,10 +4343,10 @@ export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'st
    *  list, means today's pay until the main job ends; legal only while they still work. Read it through
    *  `src/shared/paySteps.ts`. */
   readonly paySteps?: readonly PayStep[]
-  /** The age they plan to stop working, a whole number (schema version 53): work stops at that birthday. Legal only while they
-   *  still work. Absent: B9 finds the year. Never {@link retirementAge}, which a person still working never carries: that one is a
-   *  fact about the past, and this one is a plan. Read it through `src/intake/laterStop.ts`, which alone turns ages into stops. */
-  readonly plannedStopAge?: number
+  /** When they plan to stop working, the way they typed it (schema version 53). Legal only while they still work. Absent: B9 finds
+   *  the year. Never {@link retirementAge}, which a person still working never carries: that one is a fact about the past, and this
+   *  one is a plan. Read it through `src/intake/laterStop.ts`, which alone turns it into a stop. */
+  readonly plannedStop?: PlannedStop
   /** How this person's pay, and their interest and dividends outside B9 (`health.workingYearInvestmentByPerson`), are
    *  shown (schema version 23, his sit-down's note 37): by the month, or absent for by the year. Display only: both
    *  figures stay the year's, and `buildPeople` never copies these. */
@@ -4487,6 +4487,10 @@ export interface PayStep {
   readonly fromYear: number
   readonly payReal: number
 }
+
+/** When a person plans to stop working (schema version 53, {@link PersonInputsV3.plannedStop}), one way or the other: at a whole
+ *  age, on that birthday, or at the start of a month (1 to 12) of a calendar year. The month is the first one with no pay. */
+export type PlannedStop = { readonly age: number } | { readonly year: number; readonly month: number }
 
 /** One balance a newer one replaced (schema version 29, {@link EnteredAccount.pastBalances}). */
 export interface PastBalance {
@@ -5289,7 +5293,7 @@ export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
  *  his own growth and inflation rates at 48;
  *  which of the two has passed, and whether a kept what-if was made for one person, at 49;
  *  what investing costs a year, and whether a traditional IRA deposit is deducted, at 50;
- *  the home sale a purchase belongs to, at 51, a person's pay from a later year on, at 52, the age a person plans to stop, at 53 — and relabel at decode).
+ *  the home sale a purchase belongs to, at 51, a person's pay from a later year on, at 52, when a person plans to stop, at 53 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

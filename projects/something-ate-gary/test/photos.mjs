@@ -398,7 +398,7 @@ async function peeks(browser) {
   await tv.evaluate(async () => { for (let k = 0; k < 5; k++) { globalThis.gc(); await new Promise((r) => setTimeout(r, 100)) } })
   asked.length = 0
   const seats = players.map((p, i) => ({ ...p, dealt: 'crew', final: 'monster', moved: 'swapped', vote: (i + 1) % 3, out: i === 0, won: false, takenBy: null }))
-  const result = (winner) => ({ seats, vats: { dealt: ['monster', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['swapped', 'stayed', 'stayed'] }, events: [], winner, why: 'monster-out' })
+  const result = (winner, why = 'monster-out') => ({ seats, vats: { dealt: ['monster', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['swapped', 'stayed', 'stayed'] }, events: [], winner, why })
   const { film, out, ending } = beatsFor(result('crew'))
   // Every scene of a full night, so that every room, pose and helmet the film needs has to be there already.
   const full = NIGHTS.filter((n) => n.name.startsWith('ten')).map(resultOf)
@@ -414,6 +414,10 @@ async function peeks(browser) {
     await tv.waitForSelector(s.no === 0 && !r.seats.some((x) => x.out) ? '.nobody' : `.film[data-scene="${s.no}"]`)
     await sleep(100)
   }
+  // The crew can win without a Monster going out, and then nobody is outside the window: a room of its own.
+  board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: 200, startedAt: Date.now() - ending - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: result('crew', 'no-monster-nobody-out') } })
+  await tv.waitForSelector('.won-by-crew')
+  await sleep(150)
   const again = asked.filter((path) => path.startsWith('/art/'))
   if (again.length) { cut++; console.log('THE MAIN BOARD FETCHES ITS PICTURES AGAIN:', again) }
   await tv.close()
@@ -673,7 +677,11 @@ const misread = (truth) => {
   const nearest = (x) => places.reduce((a, b) => (Math.abs(mid(b) - x) < Math.abs(mid(a) - x) ? b : a))
   same('stamps', [...document.querySelectorAll('.stamp.on-shelf')].map((el) => text(nearest(mid(el)).querySelector('.name'))), truth.out)
   if (truth.hung.length) same('in the air', [...document.querySelectorAll('.raised')].sort((a, b) => mid(a) - mid(b)).map((el) => [text(el.querySelector('.band')), text(el.querySelector('.tape'))]), truth.hung.map((h) => [h.card, h.from]))
-  else same('tapes left over', [...document.querySelectorAll('.raised .tape')].map(text).filter(Boolean), [])
+  else {
+    // The cards have landed: nothing of the scene may hang on in the air, and the shelf has their names.
+    same('left over', [...document.querySelectorAll('.raised .tape, .raised .band, .beam')].filter((el) => getComputedStyle(el).opacity !== '0').map((el) => el.className.baseVal ?? el.className), [])
+    same('landed', places.filter((li) => li.querySelector('.slot')).map((li) => text(li.querySelector('.what.landed'))), truth.places.filter((p) => p.raised).map((p) => p.card))
+  }
   same('bubbles', [...document.querySelectorAll('.says p')].filter((el) => getComputedStyle(el).opacity !== '0').length, truth.says)
   return bad
 }

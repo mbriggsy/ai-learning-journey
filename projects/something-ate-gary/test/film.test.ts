@@ -60,11 +60,11 @@ describe('on random nights', () => {
   it('raises the very cards the event is about', () => {
     for (const { film } of rounds) for (const s of film.scenes) {
       const e = s.event
+      // The mirror in the corridor has a Monster in it.
+      if (e?.type === 'superfan-sees') expect(s.room === 'corridor').toBe(e.monsters.length > 0)
       if (!e || !s.raised.length) continue
       const about = 'saw' in e ? [e.saw].flat() : e.type === 'tech-swaps' ? e.cards : e.type === 'thief-steals' || e.type === 'chief-swaps' ? [e.gave, e.got] : []
       expect(s.raised.map((p) => film.dealt[s.before.cards[p]!])).toEqual(about)
-      // The mirror in the corridor has a Monster in it.
-      if (e.type === 'superfan-sees') expect(s.room === 'corridor').toBe(e.monsters.length > 0)
     }
   })
 
@@ -198,16 +198,23 @@ describe('the words, on random nights', () => {
   })
 
   it('have one bubble in every scene of the night, two in a meeting, from the right mouth', () => {
-    const always = chooser('LPFD', 3)
-    for (const { film } of rounds) for (const s of film.scenes) {
-      const said = bubblesOf(s, always), e = s.event
+    const heard = new Set<string>()
+    for (const [i, { film }] of rounds.entries()) for (const s of film.scenes) {
+      const said = bubblesOf(s, chooser('LPFD', i)), e = s.event
+      for (const b of said) heard.add(b.text)
       expect(said.map((b) => b.text).every(Boolean)).toBe(true)
       expect(said.length).toBe(!e ? 0 : s.shape === 'meet' ? 2 : 1)
-      for (const { place } of said) expect([...s.actors, ...(s.swap ? s.raised : [])].filter((p) => p < film.players)).toContain(place)
+      // Six lines belong to whoever it happens to: the sleeper, and the helmet in the chair.
+      if (s.shape === 'meet') expect(said.map((b) => b.place)).toEqual(s.actors.slice(0, 2))
+      else for (const { place, text } of said) {
+        if (/five more minutes|good brain|tuesday|turned me around|taller|tickles/i.test(text)) expect([s.raised.includes(place), s.actors.includes(place), place < film.players]).toEqual([true, false, true])
+        else expect(place).toBe(s.actors[0])
+      }
       if (e?.type === 'thief-steals') expect(/bites|growled|return this/.test(said[0]!.text)).toBe(e.got === 'monster')
       if (e?.type === 'guard-checks') expect(/not my card|Who is this|not me\./.test(said[0]!.text)).toBe(s.before.cards[e.seat] !== e.seat)
       if (e?.type === 'monster-looks') expect(/There you are|handsome|one more/.test(said[0]!.text)).toBe(e.saw === 'monster')
     }
+    expect(heard.size).toBe(88) // every line there is
   })
 })
 

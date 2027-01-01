@@ -37,3 +37,9 @@ The review of the painted version planted faults, and these checks stayed green:
 - **Nineteen wrong facts** ("Vat 1" for "Vat 3", the crew's win for the Monsters') passed, because the tests looked at the shape of a sentence and not at its fact.
 
 **Measure while the thing is on screen, at the edge where it is really cut, with the fullest data there can be.** Then plant one fault for each check and see it go red.
+
+## Extended (2026-12-31): words checked by their shape again
+
+The film's tests read its captions on 16,000 random nights, and a reviewer could still swap the two cards in "Bo went to bed as ... Bo woke up with ...", name the wrong vat, or drop one of two people voted out, all green. The tests only asked whether a line had "still" in it, or a name on the board. The test for the bubbles passed with no bubbles at all: it looped over the list, and the list was empty.
+
+**A loop over what the code gives back proves nothing when it gives back nothing.** Count first. And take each fact in a sentence from the engine's own record (`e.saw`, `e.target`, `whatMoved`), never from the object the sentence was made from.

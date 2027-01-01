@@ -2,7 +2,7 @@
 title: "A test that was moved, or that reads words off the screen, can stop testing and still pass"
 date: 2026-12-31
 modules: [test/round.test.ts, test/views.test.ts, test/play.mjs]
-tags: [testing, flaky, random-deal, wording, mutation, false-green, photos, cut-off, expected-value, seat]
+tags: [testing, flaky, random-deal, wording, mutation, false-green, photos, cut-off, expected-value, seat, alarm, ping, load, simulation, control-group]
 ---
 
 ## Problem
@@ -53,3 +53,13 @@ The Copycat's tests were all green, and about 270 planted faults found these hol
 The film's tests read its captions on 16,000 random nights, and a reviewer could still swap the two cards in "Bo went to bed as ... Bo woke up with ...", name the wrong vat, or drop one of two people voted out, all green. The tests only asked whether a line had "still" in it, or a name on the board. The test for the bubbles passed with no bubbles at all: it looped over the list, and the list was empty.
 
 **A loop over what the code gives back proves nothing when it gives back nothing.** Count first. And take each fact in a sentence from the engine's own record (`e.saw`, `e.target`, `whatMoved`), never from the object the sentence was made from.
+
+## Extended (2026-12-31): four more ways to measure nothing
+
+From the computer players:
+- **Something else did the job.** The test "an alarm that fails rings again" passed with the repair taken out, because the ping woke the room ten seconds later. Look at when a thing happened, and not only at whether it did.
+- **The page was read before its pictures were in.** "Every card's claim page is the same, letter for letter" failed on a busy laptop, with another card each time. A name is measured anew once the helmet beside it has loaded, and the check read it too early. It waits now, and prints the first difference: without that, a leak and a slow laptop look the same.
+- **The honest person never spoke.** The program that measures fairness compared "a person who is honest" with the machines. In 90 of 240 rounds that person's claim was refused by the game and nobody noticed, so the number was about somebody half silent. A refused claim stops the program now.
+- **The code changed in the middle of a ten-minute run.** Long measurements load their files as they go. Run them from a copy of `src` and `sim`.
+
+**Let a helper in a test fail loudly when it can't do its part.** A silent one turns the test into a different one.

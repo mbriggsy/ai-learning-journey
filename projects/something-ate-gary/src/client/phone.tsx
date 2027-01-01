@@ -306,7 +306,7 @@ interface PhaseProps { view: PhoneView; send: Send; offset: number; sending: boo
 function Game({ view, offset, send, problem, sending }: PhaseProps) {
   const me = view.players.find((p) => p.id === view.you.id)
   const now = useNow(offset, view.phase === 'result')
-  const watchTv = view.phase === 'result' && now < view.startedAt + beatsFor(view.result!.seats.length).ending
+  const watch = view.phase === 'result' ? nowShowing(view.result!, now - view.startedAt) : null
   const waiting = view.you.seat === null && view.phase !== 'lobby' && view.phase !== 'result'
   const props = { view, send, problem, offset, sending }
   return (
@@ -322,7 +322,7 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
             : view.phase === 'copy' || view.phase === 'night' ? <NightPhase {...props} />
               : view.phase === 'talk' ? <TalkPhase {...props} />
                 : view.phase === 'vote' ? <VotePhase {...props} />
-                  : watchTv ? <WatchTv /> : <ResultPhase {...props} />}
+                  : watch ? <WatchTv line={watch} /> : <ResultPhase {...props} />}
     </div>
   )
 }
@@ -573,8 +573,13 @@ function VotePhase(props: PhaseProps) {
   )
 }
 
-function WatchTv() {
-  return <Airlock><h1>Check out the main board</h1><p>The votes are being read out.</p></Airlock>
+/** What the main board is doing, until it has named the winner. */
+function nowShowing(r: RoundResult, at: number): string | null {
+  const beats = beatsFor(r)
+  return at < beats.film ? 'The votes are being read out.' : at < beats.out ? 'The cameras saw everything.' : at < beats.ending ? 'Time for the airlock.' : null
+}
+function WatchTv({ line }: { line: string }) {
+  return <Airlock><h1>Check out the main board</h1><p>{line}</p></Airlock>
 }
 
 const CountsAs = ({ card, r }: { card: Role; r: RoundResult }) => { const words = countsText(card, r); return words && <em className="counts">{words}</em> }

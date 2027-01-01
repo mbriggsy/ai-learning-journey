@@ -16,7 +16,7 @@ export const namer = (view: PublicView) => (seat: number): string =>
   view.players.find((p) => p.seat === seat)?.name ?? view.result?.seats[seat]?.name ?? 'Someone'
 
 /** In the middle of a sentence: "the Quitter". */
-const the = (r: Role): string => CARD[r].name.replace(/^The /, 'the ')
+export const the = (r: Role): string => CARD[r].name.replace(/^The /, 'the ')
 
 const has = (cards: PublicView['mix'], role: Role): boolean => cards?.some((c) => c.role === role) ?? false
 /**

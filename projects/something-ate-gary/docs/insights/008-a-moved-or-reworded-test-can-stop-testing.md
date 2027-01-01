@@ -47,3 +47,9 @@ The Copycat's tests were all green, and about 270 planted faults found these hol
 - **Sentences typed straight into a page** were read by nobody. `test/photos.mjs` now reads the board's signs as well as photographing them.
 
 **Write down the expected answer from the rules, never from the code.** Put the odd one out in the first and the last place, and pick the example in which only the new rule can give the right answer.
+
+## Extended (2026-12-31): words checked by their shape again
+
+The film's tests read its captions on 16,000 random nights, and a reviewer could still swap the two cards in "Bo went to bed as ... Bo woke up with ...", name the wrong vat, or drop one of two people voted out, all green. The tests only asked whether a line had "still" in it, or a name on the board. The test for the bubbles passed with no bubbles at all: it looped over the list, and the list was empty.
+
+**A loop over what the code gives back proves nothing when it gives back nothing.** Count first. And take each fact in a sentence from the engine's own record (`e.saw`, `e.target`, `whatMoved`), never from the object the sentence was made from.

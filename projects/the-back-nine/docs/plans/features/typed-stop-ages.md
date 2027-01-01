@@ -41,7 +41,7 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
    both, and when Retirement expenses start.
 3. **The card prints what B9 read, whichever way it was typed:** "Alex stops in May 2031, at 63. April is the last month of pay." For a January stop: "Alex
    stops in January 2030, at 61. December 2029 is the last month of pay." Goals' two retirement cards open the same drawer and show the same stop.
-4. **The top of the app:** "If you stop at these ages, your money lasts in 7 of 10 futures", with the outcome word ("Borderline"). The ring, the range,
+4. **The top of the app:** "If you stop when you plan to, your money lasts in 7 of 10 futures", with the outcome word ("Borderline"). The ring, the range,
    the run-out chart and the health pages are all drawn at those ages, however low the odds.
 5. **"Odds by stop year" and the what-ifs stay.** The chart's mark sits on the typed stop.
 
@@ -53,7 +53,8 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
   - **By age:** work stops at that birthday. Stop year = birth year + age, and the month is the birth month (May → 4 months). With no birth month it is
     0 months, and the card says adding the month counts that year's pay.
   - **By month and year:** the stop is what he typed. Jan 2030 → stop year 2030, 0 months. Dec 2030 → 11 months. It needs no birth month, and a later
-    edit of a birth date never moves it. The age printed beside it is the one they are in that month; with no birth month, the age they reach that year.
+    edit of a birth date never moves it. The age printed beside it is the one they are in that month. With no birth month, either way, the card
+    says "Alex stops in January 2030, the year Alex turns 62".
   - The engine is the same for both: it reads a stop year and months (U1, U2).
 - **T2. Both, or neither.** With two people working, the drawer refuses one stop alone. One by age and the other by month is fine. Searching one person's year while the other's is fixed is new
   engine work nobody asked for. Only living people who work are counted.
@@ -79,9 +80,11 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
   built. A birth-year edit moves a stop typed by age, and leaves one typed by month where it is. Never a default: "same job" and "covers both" are each the rosy guess.
 - **T7. A stop year before the plan's first year, after a move to a new one,** runs as stopped on January 1 of the plan's first year, with no pay. COBRA that year is charged at
   the dearer of it and the marketplace, since its 18 months may be over. A rule in `src/intake/sanity.ts` says so over the pages: mark them retired, or
-  type a later age.
+  enter a later stop. Its words name no birthday and no age, since he may have typed neither.
 - **T8. Trying ages never loses an answer.** The drawer writes `laterStop` only when it asked its questions, with the gap the ages give, and
-  `stopTogether` then goes (the codec refuses both). Where both stop in one year, the saved answers stay as they are, unread. When he clears the ages,
+  `stopTogether` then goes (the codec refuses both). Where both stop in one year, the saved answers stay as they are, unread. That can only help the
+  plan, so where they hold a smaller job or an early start of Retirement expenses, the card and the drawer say they are not counted: "You both stop in
+  2030. B9 counts Alex's main pay until December, not the smaller job." and "Your Retirement expenses start when the last of you stops, in December." When he clears the ages,
   the drawer shows the questions with what is saved, before he saves.
 
 **The answer**
@@ -133,12 +136,16 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
   - **One exception, in U1:** a spouse on their own marketplace plan who could have joined the plan at work gets the discount only for the months after
     the stop (26 U.S.C. 36B(c)(2)(B)). Charged whole from January, they would get it for the working months too, which is rosy.
   - Two people stopping in one year: cover ends at the **earlier** month, since B9 never asked whose plan it is.
+  - In that year, with cover of their own in the household, each person's benchmark is held at that person's own premium. Otherwise the worker's whole-year
+    benchmark, over a cheaper plan, pays for the other one's: $772 charged where the law's months come to $3,772.
 
 **The rest**
 
 - **T17. What-ifs write ages.** On a plan with ages typed, the stop-year and later-stop levers turn into stops through one function, for the copy and for
   Apply alike, each person's kept the way they typed it (by age: that year's birthday; by month: the same month of that year): first stop = the lever's year, else the plan's; who and gap = the later-stop lever's, else the plan's; "together" = both at the first stop;
   T3's limits hold. So Apply now saves a stop year on such a plan. On a plan with blank ages, Apply still refuses one.
+  **Only someone whose stop year the levers move, against the held stop (T5 step 1), gets a new stop.** Anyone else's is left as typed. So a stop already
+  passed stays passed, with 0 months: rewritten as December of the plan's first year, it would hand back 11 months of pay nobody typed.
 - **T18. The recommendation solves at the typed first stop**, read off the built input, so an age edit marks the old pick out of date at once. The second
   search that asks "does this strategy move your date?" is not sent, and its words are not shown.
 - **T19. No pricing-ledger row and no solver version.** No saved plan holds an age, so no saved answer can move.
@@ -167,7 +174,8 @@ Nothing shows until U5, and nothing reaches him until the promote. Paths are und
   years: every reader but the drawer asks this, never `d.laterStop`).
 - The input's keys: `typedFirstStop` (U4 reads the answer there), `stopYearMonthsByPerson`, `stopsPassed`.
 - **Still to do here, before U4:** `plannedStopAge` becomes `plannedStop` (T1, T4) in the codec, `laterStop.ts`, `familyFields.ts`, `sanity.ts`, `factRegistry.ts`,
-  the architecture's version-53 line and their tests. The run's input does not change.
+  the architecture's version-53 line and their tests, with `errPlannedStopPassed` in `ui/copy.ts`: "This plan starts after the month they planned to stop
+  working. If they have stopped, change Work status. If not, enter a later stop." The run's input does not change. And T16's benchmark hold, in `composeCover`.
 - **U5 must:** change `factRegistry.ts`'s `plannedStop` row from `notAFact` to `shown('later-stop')`; map `people.i.plannedStop` to its boxes, and not let a
   stop already passed that he didn't touch block its Save (rule `planned-stop-passed`; `checkEdit` refuses a drawer's own fields even where they were there before).
 
@@ -192,13 +200,19 @@ The pattern was the last shape step: `697a412e6`, then its floor commit `6218fc0
 **U5. The card and its drawer (1; T1 to T3, T8).**
 - Files: `profileView.ts`, `LaterStopDrawers.tsx`, `laterStopFields.ts`, `stepperView.ts` (`targetForField`, `checkStep`), `factRegistry.ts`, `blueprintView.ts`.
 - Tests it changes: `laterStopFields.test.tsx` (16 pin the old card), `profileView.test.ts` (the Income list), `factRegistry.test.tsx`, `walkLaws.test.tsx`.
-- The way of answering is a two-way choice per person. Switching it carries the stop over where it can (age 63 with a May birthday ↔ May 2031), and never
-  saves until Save.
+- The way of answering is a two-way choice per person. On a switch, the other way shows the same stop
+  only where it can say it exactly (63 with a May birthday ↔ May 2031). Otherwise its boxes open blank, never on the nearest age: January 2030 has no age for
+  a May birthday. Until he types in them, switching back shows what he typed. Nothing is saved until Save.
+- `familyFields.ts` (`birthYearMoves`): a birth year or month that moves a stop typed by age adds a line before Save, "With this birth date, Alex stops in May
+  2031, not May 2029." No line for a stop typed by month.
+- T8's two lines, where both stop in one year over a saved smaller job or early start.
 - Shown by: type, change, clear, each way and switching between them; both in one year and apart again; one worker; each refusal under its box; laptop and phone.
 
 **U6. The pages (1).** Every row of section 2 of `<records>/b9-sitdown-36/reports/map-screens.md`.
 - New strings beside the old ones, never a reworded one: about 30 test files quote "your date".
-- The lead has an arm for a stop already past. The chart's line from T9. The strip's line on who works longer stays.
+- The lead has an arm for a stop already past. The chart's line from T9. The strip's line on who works longer names the later stop,
+  never a count of years (December 2029 and January 2030 would read "1 more year"): "Alex works at the same job until January 2031." It keeps its pay and
+  Retirement expenses words, in both of its strings. Blank plans keep today's line.
 - One small code change: a pay or deposit change dated after the typed stop says on its row that it never happens.
 - Shown by: two new seeds (a couple with two ages and two stop years; one worker at low odds), each page read once plain, and the rows that change with a
   style or a what-if read with one.
@@ -207,7 +221,7 @@ The pattern was the last shape step: `697a412e6`, then its floor commit `6218fc0
 - Files: `intake/whatIf.ts`, `ui/workbench/whatIfRun.ts`, `ui/workbench/railChrome.ts`, `ui/screens/retirement/trayView.ts`, `ActionItemsTray.tsx`.
 - The tray's words (section 5 of the same map). `trayStopsNote`, `workbenchRailStopNote` and the Apply notes say Apply never saves the year, and B9 finds the date again.
   Both are false on a typed plan. A year picked there keeps each one's own month (by age: the birthday), and the row says so.
-- Shown by: both levers in either order give one result; a what-if kept from before the ages; after Apply, the plan reads the same as the copy did.
+- Shown by: one stop passed and only the other moved, with no pay back on the copy or after Apply; both levers in either order give one result; a what-if kept from before the ages; after Apply, the plan reads the same as the copy did.
 
 Then `/ultramode-code-review` once, `/distill`, CI on all six jobs, the walk with a version-52 plan crossing, the promote.
 
@@ -231,6 +245,7 @@ Then `/ultramode-code-review` once, `/distill`, CI on all six jobs, the walk wit
 | Cover and Medicare outside T16's plain case: the whole year | worse |
 | A discount in the stop year: a whole year's share of income comes off part of a year's benchmark | worse; $1,447 and $2,342 on two years worked by hand |
 | Life cover from a job pays nothing for a death in the stop year; an HSA pays no medical bills that year | worse |
+| Someone already collecting, birth month in, who stops in January of the plan's first year: last December's check is not held back | better, by one Social Security check, once (today's search has it too) |
 | A spending style starts the year after the stop | either, small |
 | Yearly bills inside the working-year cost count as months/12 | either, small |
 

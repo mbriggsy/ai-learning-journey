@@ -88,7 +88,8 @@ describe('no screen learns what it may not know', () => {
       const t = new Table(3 + (seed % 8), seed)
       for (const phase of SECRET_PHASES) {
         t.to(phase)
-        const { mix, ...rest } = publicView(t.room)
+        const { mix, claims, ...rest } = publicView(t.room)
+        expect(claims, 'nothing is claimed at a table of people').toEqual([])
         expect(mix!.reduce((sum, c) => sum + c.count, 0)).toBe(t.seats.length + 3)
         const roles = new Set<unknown>(ROLES)
         JSON.stringify(rest, (key, value: unknown) => {

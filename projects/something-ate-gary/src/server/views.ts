@@ -1,5 +1,6 @@
 // What each screen may know. Every message is built here, one field at a time.
 // Nothing copies the state and takes things away: a new secret stays secret until someone adds it here.
+import type { Claim } from '../game/claims'
 import type { NightEvent, Verdict } from '../game/engine'
 import type { Pick, Question } from '../game/questions'
 import { ROLES, type Role } from '../game/roles'
@@ -42,6 +43,8 @@ export interface PublicView {
   mix: { role: Role; count: number }[] | null
   /** Only once the round is over. */
   result: RoundResult | null
+  /** What was said for all to hear, oldest first. Empty at a table without a machine. */
+  claims: Claim[]
 }
 
 /** What one player found out in the night. Names what they may know; anything else is left out. */
@@ -93,6 +96,7 @@ export function publicView(room: Room): PublicView {
       return count ? [{ role, count }] : []
     }),
     result: resultOf(room),
+    claims: room.round?.claims ?? [],
   }
 }
 

@@ -1,0 +1,243 @@
+// What was said, what speaks against whom, and the sentences made from it. Nothing here may depend on a card.
+import { describe, expect, it } from 'vitest'
+import { claimProblem, lastCard, reasonAgainst, reasons, replyTo, type Claim, type Said, type Talk } from '../src/game/claims'
+import { readSaved, type Room } from '../src/game/round'
+import { goesUp, lineText, onBoard, READING, wordsOf } from '../src/game/said'
+import type { Role } from '../src/game/roles'
+import { parseMessage } from '../src/server/messages'
+import { phoneView, publicView, type Fact } from '../src/server/views'
+import { Table } from './helpers'
+
+const NAMES = ['Ann', 'Bo', 'Di', 'Vic', 'Decaf']
+const [ANN, BO, DI, VIC, DECAF] = [0, 1, 2, 3, 4] as const
+const CARDS: Role[] = ['monster', 'monster', 'pair', 'pair', 'psychic', 'thief', 'tech', 'chief', 'crew']
+type Line = [by: number, ...says: (Said | Fact | Role)[]]
+/** `[BO, 'psychic', { type: 'psychic-player', ... }]` reads: Bo says he was the Psychic, and what he saw. */
+const talk = (...lines: Line[]): Talk => ({
+  names: NAMES, cards: CARDS,
+  claims: lines.map(([by, ...says], i): Claim => ({ by, at: 20_000 + i * 10_000, joke: null,
+    says: says.map((s): Said => (typeof s === 'string' ? { is: 'dealt', role: s } : 'is' in s ? s : { is: 'night', fact: s })) })),
+})
+const looked = (target: number, saw: Role): Fact => ({ type: 'psychic-player', target, saw })
+const took = (target: number, got: Role): Fact => ({ type: 'thief-steals', target, got })
+const swapped = (a: number, b: number): Fact => ({ type: 'tech-swaps', targets: [a, b] })
+const types = (t: Talk, seat: number) => reasons(t, seat).map((w) => w.type)
+/** What a machine in this seat would answer to this person now. */
+const answer = (t: Talk, me: number, person: number) => wordsOf(t, me, [replyTo(t, person)!])
+/** What a machine in this seat would accuse this player with. */
+const accuse = (t: Talk, me: number, seat: number) => wordsOf(t, me, [{ is: 'suspect', seat, why: reasons(t, seat)[0] ?? null }])
+
+describe('the newest card somebody claims', () => {
+  it('is null, then the one, then the newest', () => {
+    expect(lastCard([], VIC)).toBeNull()
+    const t = talk([VIC, 'chief'], [BO, 'crew'], [VIC, 'psychic'], [VIC, { is: 'nobody' }])
+    expect([lastCard(t.claims.slice(0, 1), VIC), lastCard(t.claims, VIC), lastCard(t.claims, BO)]).toEqual(['chief', 'psychic', 'crew'])
+  })
+})
+
+describe('what speaks against a seat', () => {
+  it('follows a Monster through a claimed swap, and says who moved it', () => {
+    const saw = talk([BO, 'psychic', looked(VIC, 'monster')])
+    expect(reasonAgainst(saw, VIC)).toMatchObject({ type: 'saw-monster', by: [BO] })
+    const moved = talk([BO, 'psychic', looked(VIC, 'monster')], [DI, 'tech', swapped(VIC, ANN)])
+    expect(reasonAgainst(moved, VIC)).toBeNull()
+    expect(reasonAgainst(moved, ANN)).toMatchObject({ type: 'monster-moved', by: [BO, DI], at: VIC })
+    expect(accuse(moved, DECAF, ANN)).toBe('Ann, I think it’s you. Bo saw the Monster at Vic, and Di swapped it to you.')
+  })
+  it('never calls an honest story false because its card was swapped since', () => {
+    const t = talk([BO, 'psychic', looked(VIC, 'monster')], [DI, 'tech', swapped(VIC, ANN)], [ANN, 'crew'])
+    expect(replyTo(t, ANN)).toMatchObject({ fits: true })
+    expect(answer(t, DECAF, ANN)).toBe('Ann, that fits. But Bo saw the Monster at Vic, and Di swapped it to you.')
+  })
+  it('finds the Monster at a Brain Thief who says he took it, and at a Chief who swapped with its vat', () => {
+    const thief = talk([BO, 'thief', took(VIC, 'monster')])
+    expect([types(thief, BO), types(thief, VIC)]).toEqual([['monster-moved'], []])
+    expect(answer(thief, DECAF, BO)).toBe('Bo, that fits. But you said so yourself.')
+    const chief = talk([BO, 'psychic', { type: 'psychic-vats', vats: [0, 1], saw: ['crew', 'monster'] }], [VIC, 'chief', { type: 'chief-swaps', vat: 1 }])
+    expect(accuse(chief, DECAF, VIC)).toBe('Vic, I think it’s you. Bo saw the Monster in Vat 2, and you took it.')
+  })
+  it('uses an own-up: whoever the swap sent the Monster to has it now', () => {
+    const t = talk([DI, 'tech', swapped(DECAF, ANN)], [DECAF, 'crew'], [DECAF, 'monster', { is: 'taken', seat: DI, how: 'swapped' }])
+    expect(lineText(t, 2).text).toBe('I lied before. I was dealt the Monster. Di swapped my card away.')
+    expect(types(t, ANN)).toEqual(['monster-moved'])
+    expect(accuse(t, BO, ANN)).toBe('Ann, I think it’s you. Decaf was dealt the Monster, and Di swapped it to you.')
+    expect(reasonAgainst(t, DECAF)).toBeNull()
+  })
+  it('sees too many of one card, also when one of them was seen in a vat', () => {
+    const two = talk([DECAF, 'chief'], [VIC, 'chief'])
+    expect([types(two, DECAF), types(two, VIC)]).toEqual([['two-claims'], ['two-claims']])
+    expect(accuse(two, BO, VIC)).toBe('Vic, I think it’s you. Decaf says Chief too, and there is one.')
+    expect(accuse(two, DECAF, VIC)).toBe('Vic, I think it’s you. We both say Chief, and there is one.')
+    const vat = talk([BO, 'psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['crew', 'chief'] }], [VIC, 'chief'])
+    expect(answer(vat, DECAF, VIC)).toBe('Vic, that can’t be true if Bo is right. Bo says the Chief was in Vat 3, and there is one.')
+    expect(types(talk([DECAF, 'pair'], [VIC, 'pair']), VIC)).toEqual(['unbacked'])
+  })
+  it('puts a clash on both, each in words that are true of them', () => {
+    const t = talk([BO, 'psychic', looked(DECAF, 'chief')], [DECAF, 'crew'])
+    expect([types(t, BO), types(t, DECAF)]).toEqual([['stories-clash'], ['stories-clash']])
+    expect(accuse(t, ANN, DECAF)).toBe('Decaf, I think it’s you. Bo says you were the Chief.')
+    expect(accuse(t, ANN, BO)).toBe('Bo, I think it’s you. Decaf says Regular Crew.')
+    expect(accuse(t, DECAF, BO)).toBe('Bo, I think it’s you. I was dealt Regular Crew.')
+  })
+  it('never says that nobody backs up a story somebody backs up', () => {
+    expect(types(talk([VIC, 'chief']), VIC)).toEqual(['unbacked'])
+    expect(types(talk([VIC, 'chief'], [BO, 'psychic', looked(VIC, 'chief')]), VIC)).toEqual([])
+    expect(types(talk([VIC, 'chief'], [BO, 'thief', took(VIC, 'chief')]), VIC)).toEqual([])
+    const clones = talk([VIC, 'pair', { type: 'pair-meets', others: [BO] }], [BO, 'pair', { type: 'pair-meets', others: [VIC] }])
+    expect([types(clones, VIC), types(clones, BO)]).toEqual([[], []])
+    expect(types(talk([BO, 'crew']), VIC), 'and nothing against a seat that has said nothing').toEqual([])
+  })
+  it('knows that a Clone who is alone leaves no other Clone at the table', () => {
+    const t = talk([VIC, 'pair', { type: 'pair-meets', others: [] }], [DECAF, 'pair'])
+    expect([types(t, VIC), types(t, DECAF)]).toEqual([['two-claims'], ['two-claims']])
+    expect(answer(t, BO, VIC)).toBe('Vic, somebody is lying. Too many of us say Clone. There are two.')
+  })
+  it('drops what somebody took back, and is no clash with themselves', () => {
+    const t = talk([BO, 'psychic', looked(VIC, 'monster')], [BO, 'chief'])
+    expect([types(t, VIC), types(t, BO)]).toEqual([[], ['unbacked']])
+    const again = talk([BO, 'psychic', looked(VIC, 'monster')], [BO, 'psychic'])
+    expect(types(again, VIC), 'a bare card again takes nothing back').toEqual(['saw-monster'])
+  })
+  it('says the first reason there is, whoever speaks', () => {
+    const t = talk([DECAF, 'chief'], [BO, 'psychic', looked(VIC, 'monster')], [VIC, 'chief'])
+    expect(types(t, VIC)).toEqual(['two-claims', 'stories-clash', 'saw-monster'])
+  })
+})
+
+describe('an answer to a person', () => {
+  const thinks = (seat: number): Said => ({ is: 'suspect', seat, why: null })
+  it('about whom they suspect, from that one and from another', () => {
+    const t = talk([BO, 'psychic', looked(DECAF, 'monster')], [VIC, thinks(DECAF)])
+    expect(answer(t, DECAF, VIC)).toBe('Vic, I know. Bo saw the Monster there.')
+    expect(answer(t, ANN, VIC)).toBe('Vic, could be. Bo saw the Monster there.')
+    const none = talk([VIC, thinks(DECAF)])
+    expect([answer(none, DECAF, VIC), answer(none, ANN, VIC)]).toEqual(['Vic, nobody has said a thing against me.', 'Vic, I have nothing on Decaf.'])
+  })
+  it('about "it was nobody": one at the table, one that went into a vat, and none seen', () => {
+    const bo: Line = [BO, 'psychic', looked(DECAF, 'monster')], nobody: Line = [VIC, { is: 'nobody' }]
+    expect(answer(talk(nobody), ANN, VIC)).toBe('Vic, could be. Nobody has seen one.')
+    expect(answer(talk(bo, nobody), ANN, VIC)).toBe('Vic, Bo saw one at Decaf.')
+    expect(answer(talk(bo, [DECAF, 'chief', { type: 'chief-swaps', vat: 0 }], nobody), ANN, VIC)).toBe('Vic, could be. Bo saw one at Decaf, but it is in a vat now.')
+    expect(answer(talk(bo, [DI, 'tech', swapped(DECAF, ANN)], nobody), BO, VIC)).toBe('Vic, I saw one at Decaf, and it is still at this table.')
+  })
+  it('goes to the newest thing they said since the last answer', () => {
+    const t = talk([VIC, 'chief'], [VIC, thinks(BO)])
+    expect(replyTo(t, VIC)!.about).toBe('suspect')
+    const done = talk([VIC, 'chief'], [DECAF, replyTo(talk([VIC, 'chief']), VIC)!])
+    expect(replyTo(done, VIC)).toBeNull()
+  })
+})
+
+// ---
+
+/** Four in their talk, where the last seat is a machine. Claims go by the cards on the list, never by who holds them. */
+function inTalk(): Table {
+  const t = new Table(4, 3)
+  t.room.players.at(-1)!.bot = 'decaf'
+  t.to('talk').room.round!.mix = ['monster', 'monster', 'psychic', 'thief', 'tech', 'chief', 'crew']
+  return t
+}
+const say = (t: Table, by: string, says: Said[], at: number): Table => {
+  t.now = t.room.startedAt + at
+  return t.do({ type: 'say', by, phaseNo: t.room.phaseNo, says })
+}
+const dealt = (role: Role): Said[] => [{ is: 'dealt', role }]
+
+describe('saying it in the round', () => {
+  it('is written down with who and when, goes to everyone, lasts to the result, and is gone in the next round', () => {
+    const t = say(inTalk(), 'p1', dealt('crew'), 30_000)
+    const claim = { by: 1, at: 30_000, says: dealt('crew'), joke: null }
+    expect(publicView(t.room).claims).toEqual([claim])
+    expect(phoneView(t.room, 'p2').claims).toEqual([claim])
+    expect(t.to('vote').room.round!.claims).toEqual([claim])
+    expect(publicView(t.to('result').room).claims).toEqual([claim])
+    expect(publicView(t.to('deal').room).claims).toEqual([])
+    expect(publicView(new Table(3).room).claims).toEqual([])
+  })
+  it('is refused, with a sentence only when the phone can do better', () => {
+    const t = inTalk()
+    expect(say(t, 'p1', dealt('leaver'), 30_000).problem).toBe('The Quitter isn’t in this round.')
+    expect(say(t, 'p1', [{ is: 'suspect', seat: 1, why: null }], 31_000).problem).toBe('You can’t pick yourself.')
+    expect(t.room.round!.claims).toEqual([])
+    for (let i = 0; i < 10; i++) expect(say(t, 'p1', [{ is: 'nobody' }], 40_000 + i * 10_000).problem).toBeUndefined()
+    expect(say(t, 'p1', [{ is: 'nobody' }], 200_000).problem).toMatch(/ten things/)
+    expect(say(t, 'p2', [{ is: 'nobody' }], 201_000).problem).toBeUndefined()
+    const before = t.to('vote').room.round!.claims.length
+    expect(say(t, 'p2', [{ is: 'nobody' }], 1_000).problem).toBeUndefined()
+    expect(t.room.round!.claims).toHaveLength(before)
+    const people = new Table(4, 3).to('talk')
+    expect(say(people, 'p1', dealt('crew'), 30_000).problem).toBeUndefined()
+    expect(people.room.round!.claims, 'a table of people is as it was').toEqual([])
+  })
+  it('lets a newer claim take the place of one nobody has read yet', () => {
+    const t = inTalk()
+    say(t, 'p0', dealt('crew'), 30_000)
+    say(t, 'p1', dealt('crew'), 30_100)
+    say(t, 'p1', [{ is: 'nobody' }], 30_200) // the other button
+    say(t, 'p1', dealt('monster'), 31_000)
+    const talk = { claims: t.room.round!.claims, names: t.seats.map((s) => s.name), cards: t.room.round!.mix }
+    expect(talk.claims.map((c) => [c.by, c.says[0]!.is])).toEqual([[0, 'dealt'], [1, 'nobody'], [1, 'dealt']])
+    expect(lineText(talk, 2).text).toBe('I was dealt the Monster.')
+    const up = goesUp(talk)
+    expect(up[1]!.from).toBe(up[0]!.until)
+    // Once it has been on the board, changing your mind is a second story.
+    say(t, 'p1', dealt('crew'), 60_000)
+    const later = { ...talk, claims: t.room.round!.claims }
+    expect(lineText(later, 3).text).toBe('I lied before. I was dealt Regular Crew.')
+  })
+  it('shows one said in the morning from 0:20, for all of its time', () => {
+    const t = say(inTalk(), 'p1', dealt('crew'), 8_000)
+    const talk = { claims: t.room.round!.claims, names: t.seats.map((s) => s.name), cards: t.room.round!.mix }
+    expect(goesUp(talk)[0]).toEqual({ from: 20_000, until: 20_000 + READING.base + READING.letter * 'I was dealt Regular Crew.'.length })
+    expect([onBoard(talk, 19_999), onBoard(talk, 20_000), onBoard(talk, 200_000)]).toEqual([-1, 0, 0])
+  })
+  it('counts a claim made in a pause from the moment the clock stopped', () => {
+    const t = inTalk()
+    t.now = t.room.startedAt + 50_000
+    t.do({ type: 'pause', by: 'p0', phaseNo: t.room.phaseNo })
+    t.now += 600_000
+    t.do({ type: 'say', by: 'p1', phaseNo: t.room.phaseNo, says: dealt('crew') })
+    expect(t.room.round!.claims[0]!.at).toBe(50_000)
+  })
+  it('opens a round saved before there was a record', () => {
+    const old = structuredClone(inTalk().room) as Room
+    delete (old.round as Partial<NonNullable<Room['round']>>).claims
+    const room = readSaved(old, 5_000_000)
+    expect(publicView(room).claims).toEqual([])
+  })
+})
+
+describe('a claim from a phone', () => {
+  const send = (says: unknown, more: object = {}) => parseMessage(JSON.stringify({ type: 'say', phaseNo: 3, says, ...more }))
+  it('may hold everything a crew card’s player can be told, and comes through as it was', () => {
+    const facts: [Role, Fact][] = [
+      ['pair', { type: 'pair-meets', others: [] }], ['pair', { type: 'pair-meets', others: [BO] }],
+      ['psychic', looked(BO, 'monster')], ['psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['crew', 'monster'] }],
+      ['thief', took(BO, 'monster')], ['tech', swapped(ANN, BO)], ['chief', { type: 'chief-swaps', vat: 2 }], ['guard', { type: 'guard-checks', saw: 'guard' }],
+    ]
+    const t: Talk = { claims: [], names: NAMES, cards: [...CARDS, 'guard'] }
+    for (const [role, fact] of facts) {
+      const says: Said[] = [{ is: 'dealt', role }, { is: 'night', fact }]
+      expect(send(says)).toEqual({ type: 'say', phaseNo: 3, says })
+      expect(claimProblem(t, VIC, says), fact.type).toBeNull()
+    }
+    for (const role of t.cards) expect(claimProblem(t, VIC, dealt(role))).toBeNull()
+  })
+  it('is nothing at all when it holds what only a machine says', () => {
+    const why = { type: 'saw-monster', by: [1], role: 'monster', at: 2 }
+    for (const bad of [[{ is: 'suspect', seat: 1, why }], [{ is: 'reply', seat: 1, about: 'card', fits: true, why: null }], [{ is: 'ask', seat: null, about: 'card' }],
+      [{ is: 'taken', seat: 1, how: 'stole' }], [], [null], 'crew', [{ is: 'dealt', role: 'boss' }], [{ is: 'night', fact: { type: 'superfan-sees', monsters: [1] } }],
+      [{ is: 'dealt', role: 'chief' }, { is: 'night', fact: { type: 'chief-swaps', vat: 3 } }]]) expect(send(bad), JSON.stringify(bad)).toBeNull()
+    expect(send(dealt('crew'), { joke: 'ha' })).toBeNull()
+  })
+  it('must be a night that card could have, with cards this round has', () => {
+    const t: Talk = { claims: [], names: NAMES, cards: CARDS }
+    const night = (role: Role, fact: Fact) => claimProblem(t, VIC, [{ is: 'dealt', role }, { is: 'night', fact }])
+    expect(night('crew', looked(BO, 'chief'))).toMatch(/can’t follow/)
+    expect(night('psychic', looked(VIC, 'chief'))).toBe('You can’t pick yourself.')
+    expect(night('psychic', looked(9, 'chief'))).toMatch(/can’t follow/)
+    expect(night('psychic', looked(BO, 'psychic')), 'there is one, and it is theirs').toMatch(/aren’t that many/)
+    expect(night('psychic', looked(BO, 'guard'))).toMatch(/isn’t in this round/)
+    expect(night('tech', swapped(BO, BO))).toMatch(/can’t follow/)
+  })
+})

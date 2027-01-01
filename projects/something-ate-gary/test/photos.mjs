@@ -291,7 +291,7 @@ async function longest(browser) {
   const show = async (phase, you, pausedAt = null) => {
     const now = pausedAt ?? Date.now()
     wire.send(JSON.stringify({ type: 'phone-view', now, view: {
-      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players, captain: 'p0', mix, result: null,
+      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now, endsAt: now + 45_000, pausedAt, talkMinutes: 5, players, captain: 'p0', mix, result: null,
       you: { id: 'p9', seat: 9, dealt: null, question: null, pick: null, learned: null, vote: null, done: false, ...you },
     } }))
     await sleep(150) // the same phase twice looks alike, and a press on the old page is lost
@@ -373,7 +373,7 @@ async function peeks(browser) {
   for (const [i, phase] of ['deal', 'night', 'talk', 'vote'].entries()) {
     const now = Date.now()
     wire.send({ type: 'phone-view', now, view: {
-      code: 'WWWW', phase, phaseNo: i + 2, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: null,
+      code: 'WWWW', claims: [], phase, phaseNo: i + 2, startedAt: now, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: null,
       you: { id: 'p0', seat: 0, dealt: 'guard', question: { text: 'Pick one player.', takes: ['one-player'] }, pick: null, learned: i > 1 ? [{ type: 'guard-checks', saw: 'thief' }] : null, vote: null, done: false },
     } })
     await page.waitForSelector(`.${phase}`)
@@ -404,18 +404,18 @@ async function peeks(browser) {
   const full = NIGHTS.filter((n) => n.name.startsWith('ten')).map(resultOf)
   for (const [i, [phase, at, end]] of [['lobby', 0], ['deal', 0], ['night', 0], ['talk', 0], ['talk', 60_000], ['vote', 0], ['result', 1_000, 'crew'], ['result', film + 1_000, 'crew'], ['result', out + 1_000, 'crew'], ...['crew', 'monster', 'superfan', 'leaver', 'nobody'].map((winner) => ['result', ending + 1_000, winner])].entries()) {
     const now = Date.now()
-    board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase, phaseNo: i + 2, startedAt: now - at, endsAt: phase === 'lobby' || phase === 'result' ? null : now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: end ? result(end) : null } })
+    board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', claims: [], phase, phaseNo: i + 2, startedAt: now - at, endsAt: phase === 'lobby' || phase === 'result' ? null : now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [{ role: 'guard', count: 1 }, { role: 'crew', count: 5 }], result: end ? result(end) : null } })
     await tv.waitForSelector(phase === 'result' ? (at < film ? '.votes' : at < out ? '.film' : at < ending ? '.out' : `.won-by-${end}`) : `.${phase}`)
     await sleep(150)
   }
   for (const [i, { scenes, result: r }] of full.entries()) for (const s of scenes) {
     const now = Date.now()
-    board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: 100 + i * 20 + s.no, startedAt: now - beatsFor(r).film - s.at - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: r } })
+    board.send({ type: 'tv-view', now, laptop: null, view: { code: 'WWWW', claims: [], phase: 'result', phaseNo: 100 + i * 20 + s.no, startedAt: now - beatsFor(r).film - s.at - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: r } })
     await tv.waitForSelector(s.no === 0 && !r.seats.some((x) => x.out) ? '.nobody' : `.film[data-scene="${s.no}"]`)
     await sleep(100)
   }
   // The crew can win without a Monster going out, and then nobody is outside the window: a room of its own.
-  board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: 200, startedAt: Date.now() - ending - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: result('crew', 'no-monster-nobody-out') } })
+  board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { code: 'WWWW', claims: [], phase: 'result', phaseNo: 200, startedAt: Date.now() - ending - 1_000, endsAt: null, pausedAt: null, talkMinutes: 5, players, captain: 'p1', mix: [], result: result('crew', 'no-monster-nobody-out') } })
   await tv.waitForSelector('.won-by-crew')
   await sleep(150)
   const again = asked.filter((path) => path.startsWith('/art/'))
@@ -426,7 +426,7 @@ async function peeks(browser) {
 /** What a phone and the TV say when there is no round to show: sitting one out, dropped, given up, taken over. */
 async function states(browser) {
   const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i === 9 ? null : i }))
-  const room = (phase, now) => ({ code: 'WWWW', phase, phaseNo: 3, startedAt: now - 60_000, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix: [{ role: 'monster', count: 2 }, { role: 'crew', count: 11 }], result: null })
+  const room = (phase, now) => ({ code: 'WWWW', claims: [], phase, phaseNo: 3, startedAt: now - 60_000, endsAt: now + 45_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0', mix: [{ role: 'monster', count: 2 }, { role: 'crew', count: 11 }], result: null })
   for (const end of ['waiting', 'moved', 'lost']) {
     const page = await phonePage(browser, 'about:blank')
     if (end === 'lost') await hurry(page)
@@ -471,7 +471,7 @@ async function sizes(browser) {
   const send = (phase, n, kinds, more = {}) => {
     const now = Date.now()
     wire.send({ type: 'tv-view', now, laptop: null, view: {
-      code: 'WWWW', phase, phaseNo: ++phaseNo, startedAt: now - (more.at ?? 0), endsAt: phase === 'result' ? null : now + (more.left ?? 45_000), pausedAt: null, talkMinutes: 5, captain: 'p0', result: more.result ?? null,
+      code: 'WWWW', claims: [], phase, phaseNo: ++phaseNo, startedAt: now - (more.at ?? 0), endsAt: phase === 'result' ? null : now + (more.left ?? 45_000), pausedAt: null, talkMinutes: 5, captain: 'p0', result: more.result ?? null,
       mix: roles.slice(0, kinds).map((role) => ({ role, count: role === 'crew' || role === 'monster' ? 2 : 1 })), players: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: !more.asleep, seat: i })),
     } })
   }
@@ -542,7 +542,7 @@ async function longestTv(browser) {
     // The talk opens with the morning, so it is shot twice.
     for (const name of [...(phase === 'talk' ? ['morning', 'morning-paused'] : []), 'all', 'paused', 'newest', 'clones']) {
       wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-        code: 'WWWW', phase, phaseNo: 5, startedAt: phase === 'talk' && !name.startsWith('morning') ? now - 60_000 : now, endsAt: now + 45_000, pausedAt: name.endsWith('paused') ? now : null, talkMinutes: 5, captain: 'p0', mix: { newest, clones }[name] ?? mix, result: null,
+        code: 'WWWW', claims: [], phase, phaseNo: 5, startedAt: phase === 'talk' && !name.startsWith('morning') ? now - 60_000 : now, endsAt: now + 45_000, pausedAt: name.endsWith('paused') ? now : null, talkMinutes: 5, captain: 'p0', mix: { newest, clones }[name] ?? mix, result: null,
         players: WIDE.map((n, i) => ({ id: `p${i}`, name: n, badge: i + 1, connected: i !== 3, seat: i === 9 ? null : i })),
       } }))
       await page.waitForSelector(`.${phase}`)
@@ -558,7 +558,7 @@ async function longestTv(browser) {
       vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
     }
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
-      code: 'WWWW', phase: 'result', phaseNo: phaseNo++, startedAt: now - (typeof at === 'number' ? at : beatsFor(result)[at] + 1_000), endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
+      code: 'WWWW', claims: [], phase: 'result', phaseNo: phaseNo++, startedAt: now - (typeof at === 'number' ? at : beatsFor(result)[at] + 1_000), endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [],
       players: WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i })), result,
     } }))
     await page.waitForSelector(selector)
@@ -702,7 +702,7 @@ async function film(browser) {
     const show = async ({ scenes, result }, no, age, freeze = true) => {
       const players = result.seats.map((s, seat) => ({ id: s.id, name: s.name, badge: s.badge, connected: true, seat }))
       const at = beatsFor(result).film + scenes[no].at + age * 1000
-      wire.send({ type: 'tv-view', now: T, laptop: null, view: { code: 'WWWW', phase: 'result', phaseNo: phaseNo++, startedAt: T - at, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [], players, result } })
+      wire.send({ type: 'tv-view', now: T, laptop: null, view: { code: 'WWWW', claims: [], phase: 'result', phaseNo: phaseNo++, startedAt: T - at, endsAt: null, pausedAt: null, talkMinutes: 5, captain: 'p0', mix: [], players, result } })
       await page.waitForSelector(no === 0 && !result.seats.some((s) => s.out) ? '.nobody' : `.film[data-scene="${no}"]`)
       await page.evaluate(async ({ ms, freeze }) => {
         await document.fonts.ready

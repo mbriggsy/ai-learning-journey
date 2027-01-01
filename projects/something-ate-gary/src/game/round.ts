@@ -4,8 +4,10 @@ import {
   choiceNeeded, deal, judge, randomChoice, resolveNight,
   type Deal, type Night, type Rng, type Verdict,
 } from './engine'
+import { claimProblem, MOST_CLAIMS, type Claim, type Said, type Talk } from './claims'
 import { answers, questionFor, toChoice, type Pick, type Question } from './questions'
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
+import { goesUp } from './said'
 import type { Mix } from './mixes'
 
 const PHASES = ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const
@@ -35,10 +37,12 @@ export interface Player {
   badge: number
   /** When the last socket went away, or null while connected. */
   droppedAt: number | null
+  /** Which of the station's machines this is. Left out for a person. */
+  bot?: string
 }
 
 /** Players in a round are fixed when it starts, and copied, so removing someone can't break the result. */
-export interface Seat { id: string; name: string; badge: number }
+export interface Seat { id: string; name: string; badge: number; bot?: string }
 
 export interface Round {
   seats: Seat[]
@@ -53,6 +57,8 @@ export interface Round {
   done: boolean[]
   /** When the phase before this one began. Whoever was still here then gets this phase's whole clock. */
   lastPhaseAt: number
+  /** What was said for all to hear. Public, and only at a table with a machine. */
+  claims: Claim[]
 }
 
 export interface Room {
@@ -84,6 +90,8 @@ export type Event =
   | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready'; by: string; phaseNo: number }
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
+  /** Only at a table with a machine: machines can't hear the room. */
+  | { type: 'say'; by: string; phaseNo: number; says: Said[] }
   | { type: 'tick' }
   /** The laptop slept, or the server was down, so nobody could play while the clock ran. */
   | { type: 'was-away' }
@@ -105,6 +113,7 @@ export function newRoom(code: string, now: number): Room {
  */
 export function readSaved(saved: Room, now: number): Room {
   const room = { ...newRoom(saved.code, now), ...saved }
+  if (room.round) room.round = { ...room.round, claims: room.round.claims ?? [] }
   if (PHASES.includes(room.phase)) return room
   return { ...room, phase: 'lobby', phaseNo: room.phaseNo + 1, startedAt: now, endsAt: null, pausedAt: null, round: null }
 }
@@ -116,6 +125,11 @@ export const seatOf = (room: Room, id: string): number | null => {
   const i = room.round?.seats.findIndex((s) => s.id === id) ?? -1
   return i < 0 ? null : i
 }
+
+/** The talk so far, for whoever has to make sense of it. */
+export const talkOf = (round: Round): Talk => ({ claims: round.claims, names: round.seats.map((s) => s.name), cards: round.mix })
+/** How far into the phase we are, by the clock that stands still in a pause. */
+export const since = (room: Room, now: number): number => (room.pausedAt ?? now) - room.startedAt
 
 /**
  * The captain is the first connected player in join order, and during a round someone who is in it. A captain whose
@@ -288,6 +302,11 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       round.done[seat] = true
       return
     }
+    case 'say': {
+      const seat = seatOf(room, e.by)
+      if (seat === null || room.phase !== 'talk' || !room.round!.seats.some((s) => s.bot)) return
+      return say(room, seat, e.says, out.now)
+    }
     case 'was-away':
       if (isPaused(room)) return
       if (room.endsAt !== null && room.endsAt - out.now < EXCUSE_AFTER && room.restarted !== room.phaseNo) {
@@ -298,6 +317,20 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     case 'tick':
       return
   }
+}
+
+/** Write down what a person says. */
+function say(room: Room, seat: number, says: Said[], now: number): string | void {
+  const round = room.round!
+  const problem = claimProblem(talkOf(round), seat, says)
+  if (problem) return problem
+  const at = since(room, now)
+  // Changing your mind before anybody has read it is no second story, so the one still waiting goes.
+  const isCard = (s: readonly Said[]) => s[0]?.is === 'dealt'
+  const up = goesUp(talkOf(round))
+  const claims = round.claims.filter((c, i) => c.by !== seat || up[i]!.from <= at || isCard(c.says) !== isCard(says))
+  if (claims.filter((c) => c.by === seat).length >= MOST_CLAIMS) return 'The station has written down ten things from you. That will do.'
+  round.claims = [...claims, { by: seat, at, says, joke: null }]
 }
 
 /** The pause never happened, as far as any clock can tell: every time it is measured from moves on by its length. */
@@ -347,7 +380,7 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
   const mix = [...options[index]!.cards]
   const dealt = deal(mix, n, rng)
   room.round = {
-    seats: here.map(({ id, name, badge }) => ({ id, name, badge })),
+    seats: here.map(({ id, name, badge, bot }) => ({ id, name, badge, ...(bot ? { bot } : {}) })),
     mix, dealt,
     questions: here.map((_, i) => questionFor(dealt, i, rng)),
     picks: here.map(() => null),
@@ -356,6 +389,7 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
     verdict: null,
     done: [],
     lastPhaseAt: now,
+    claims: [],
   }
   enter(room, 'deal', now)
 }

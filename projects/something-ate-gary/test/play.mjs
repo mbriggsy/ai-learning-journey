@@ -21,7 +21,7 @@ const say = (...words) => console.log(`${(performance.now() / 1000).toFixed(0).p
 
 // --- What a screen may be told before the result -----------------------------------------------
 
-const PUBLIC = ['code', 'phase', 'phaseNo', 'startedAt', 'endsAt', 'pausedAt', 'talkMinutes', 'players', 'captain', 'mix', 'result']
+const PUBLIC = ['code', 'phase', 'phaseNo', 'startedAt', 'endsAt', 'pausedAt', 'talkMinutes', 'players', 'captain', 'mix', 'result', 'claims']
 const YOU = ['id', 'seat', 'dealt', 'question', 'pick', 'learned', 'vote', 'done']
 /** From the plan's table: what the event's own player may know. */
 const FACT = {

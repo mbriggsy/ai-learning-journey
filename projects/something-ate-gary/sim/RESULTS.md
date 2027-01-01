@@ -98,6 +98,34 @@ Every size from 3 to 10 has mixes that pass, so there are no exceptions. Each si
 | 10 | 2 Monsters, Superfan, Quitter, 2 Clones, Psychic, Brain Thief, Swap Tech, 4 Regular Crew | 51% | 45% | 32% | 39% | 14% |  | 0% | 4% | 0% |
 | 10 | 3 Monsters, Superfan, Psychic, Swap Tech, Chief, Safety Officer, 5 Regular Crew | 59% | 42% | 25% | 41% |  | 1% | 0% | 0% | 0% |
 
+## The Copycat: a rougher look (2026-12-31)
+**Take these numbers as 5 points either way.** The bots here are simpler about the Copycat than about any other card. It plays as the card it copied and talks as if it had been dealt that one. The table weighs every card it may have copied. Nobody says "I'm the Copycat, and I copied you", sets a trap with it, or asks whom it copied. A real table will, so the crew probably do a little better than this.
+
+Eighteen mixes written by hand, two or three for each size, got the long look: three trainings, then 50,000 games each way (20,000 at eight players and up). `node sim/run.mjs copycat` plays them again. Up to two that pass are dealt at each size: the best, and the best of the other kind (with or without the Quitter, the Clones or the Safety Officer). At ten players only one passes: in the other, the Quitter wins too rarely. There is none with three players. A mix with the Copycat counts twice when the next round is drawn.
+
+| Players | Mix | Crew win | Sloppy | Very sloppy | Monster side win | Quitter wins, holding it | No Monster at the table | |
+|---|---|---|---|---|---|---|---|---|
+| 4 | 2 Monsters, Copycat, Brain Thief, Chief, 2 Regular Crew | 53% | 46% | 38% | 41% |  | 6% | dealt |
+| 4 | 2 Monsters, Copycat, 2 Clones, Chief, Regular Crew | 56% | 48% | 38% | 38% |  | 6% | dealt |
+| 4 | 2 Monsters, Copycat, Swap Tech, Chief, Safety Officer, Regular Crew | 57% | 50% | 42% | 34% |  | 9% |  |
+| 5 | 2 Monsters, Copycat, Swap Tech, Chief, Night Guard, 2 Regular Crew | 49% | 44% | 34% | 45% |  | 7% | dealt |
+| 5 | 2 Monsters, Quitter, Copycat, 2 Clones, Psychic, Swap Tech | 58% | 50% | 36% | 25% | 23% | 11% |  |
+| 5 | 2 Monsters, Copycat, 2 Clones, Chief, Safety Officer, Regular Crew | 58% | 55% | 48% | 38% |  | 4% | dealt |
+| 6 | 2 Monsters, Superfan, Copycat, Psychic, Brain Thief, Chief, 2 Regular Crew | 54% | 42% | 30% | 46% |  | 3% | dealt |
+| 6 | 2 Monsters, Superfan, Copycat, 2 Clones, Brain Thief, Swap Tech, Chief | 57% | 47% | 35% | 43% |  | 5% | dealt |
+| 7 | 2 Monsters, Superfan, Copycat, Brain Thief, Swap Tech, Chief, Night Guard, 2 Regular Crew | 50% | 41% | 31% | 50% |  | 4% | dealt |
+| 7 | 2 Monsters, Superfan, Copycat, Psychic, Brain Thief, Swap Tech, Night Guard, 2 Regular Crew | 60% | 51% | 37% | 40% |  | 6% |  |
+| 7 | 2 Monsters, Superfan, Copycat, 2 Clones, Brain Thief, Swap Tech, Chief, Night Guard | 57% | 48% | 36% | 43% |  | 4% | dealt |
+| 8 | 2 Monsters, Superfan, Copycat, Psychic, Brain Thief, Swap Tech, Night Guard, 3 Regular Crew | 57% | 48% | 35% | 43% |  | 5% | dealt |
+| 8 | 2 Monsters, Quitter, Copycat, 2 Clones, Psychic, Brain Thief, Night Guard, 2 Regular Crew | 55% | 50% | 35% | 27% | 18% | 6% | dealt |
+| 9 | 2 Monsters, Quitter, Copycat, 2 Clones, Psychic, Brain Thief, Chief, 3 Regular Crew | 53% | 48% | 35% | 35% | 12% | 2% | dealt |
+| 9 | 2 Monsters, Superfan, Copycat, Psychic, Brain Thief, Swap Tech, Night Guard, 4 Regular Crew | 54% | 47% | 33% | 46% |  | 5% | dealt |
+| 9 | 2 Monsters, Superfan, Copycat, Brain Thief, Swap Tech, Night Guard, Safety Officer, 4 Regular Crew | 48% | 40% | 30% | 52% |  | 4% |  |
+| 10 | 2 Monsters, Superfan, Copycat, 2 Clones, Psychic, Brain Thief, Swap Tech, 4 Regular Crew | 54% | 46% | 33% | 46% |  | 4% | dealt |
+| 10 | 2 Monsters, Quitter, Copycat, 2 Clones, Psychic, Brain Thief, Swap Tech, 4 Regular Crew | 56% | 53% | 40% | 34% | 9% | 4% |  |
+
+`node sim/check.mjs rules` plays them through the real engine too. It skips one known difference: a lone Monster looking in the vat that a copied Chief has just used. The bots see that vat as it was dealt.
+
 ## What was checked first
 - **The same rules as the game.** 20,480 practice games (every size, old mixes and new, half with scrambled or missing votes) are replayed through `src/game/engine.ts`: same final cards, same things seen in the night, same players out and taken along, every winning seat the same. Every ending came up.
 - **Beliefs match reality:** when bots say 30%, it happens about 30% of the time (within 3 points, on six mixes, with random and learned lies), also for "I hold the Quitter" and "that player holds the Quitter". The true deal is never ruled out.
@@ -108,6 +136,7 @@ From the project folder, with nothing but node:
 ```
 node sim/check.mjs rules      # and: beliefs, old
 node sim/run.mjs search 5     # one table size at a time, into sim/results/5-new.json
+node sim/run.mjs copycat      # the eighteen with the Copycat, half an hour, into sim/results/copycat.json
 node sim/write-mixes.ts       # writes src/game/mixes.ts, prints the tables above
 node sim/run.mjs show 5 1 3 monster monster leaver dragger psychic thief crew crew
 ```

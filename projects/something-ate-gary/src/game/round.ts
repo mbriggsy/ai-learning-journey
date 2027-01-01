@@ -138,9 +138,9 @@ export interface Outside {
 }
 
 /** Only the mixes with this card, for tests and for an evening with the cat. A size that has none keeps its usual ones. */
-export const mixesWith = (card: string, mixes: Outside['mixes']): Outside['mixes'] =>
+export const mixesWith = (card: string, mixes: Outside['mixes'], plays: (cards: readonly Role[]) => boolean = () => true): Outside['mixes'] =>
   Object.fromEntries(Object.entries(mixes).map(([n, list]) => {
-    const some = list.filter((m) => m.cards.some((c) => c === card))
+    const some = list.filter((m) => m.cards.some((c) => c === card) && plays(m.cards))
     return [n, some.length ? some : list]
   }))
 /** `problem` is a sentence for the one phone that asked. Late taps have none: they are just ignored. */

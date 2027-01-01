@@ -2,8 +2,9 @@
 // Export only the class and the default handler: anything else crashes the runner at boot (BURNED insight 022).
 import { routePartykitRequest, Server, type Connection } from 'partyserver'
 import { MIXES } from '../game/mixes'
+import { canPlay } from '../bots/deck'
 import { MAX_PLAYERS } from '../game/roles'
-import { isConnected, mixesWith, newRoom, readSaved, nextDeadline, step, type Event, type Room } from '../game/round'
+import { isConnected, mixesWith, newRoom, readSaved, nextDeadline, step, type Event, type Move, type Room } from '../game/round'
 import { movesDue, nextMove } from './bots'
 import { parseMessage, ROOM_CODE, type FromScreen, type ToScreen } from './messages'
 import { phoneView, publicView } from './views'
@@ -92,14 +93,19 @@ export class GaryRoom extends Server<Env> {
   // ---
 
   private outside(now = Date.now()) {
-    return { now, rng: dice, mixes: this.env.GARY_CARD ? mixesWith(this.env.GARY_CARD, MIXES) : MIXES }
+    // Machines may not know that card. Then their table gets its usual mixes, or no round could start.
+    const plays = this.room?.players.some((p) => p.bot) ? canPlay : undefined
+    return { now, rng: dice, mixes: this.env.GARY_CARD ? mixesWith(this.env.GARY_CARD, MIXES, plays) : MIXES }
   }
 
   /** The clock is read once, before the machines think: that is when they moved, however long it took them. */
   private async ring(): Promise<void> {
     await this.noticeNap()
     const now = Date.now()
-    await this.run({ type: 'tick', moves: this.room ? movesDue(this.room, now, dice) : [] }, undefined, now)
+    let moves: Move[] = []
+    // Whatever goes wrong with the machines, the round's own clock goes on.
+    try { if (this.room) moves = movesDue(this.room, now, dice) } catch (err) { console.error('the machines are stuck:', err) }
+    await this.run({ type: 'tick', moves }, undefined, now)
   }
 
   private enqueue(work: () => Promise<void>): Promise<void> {

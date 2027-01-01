@@ -71,6 +71,9 @@ function moments(view: PublicView): Due[] {
   return view.phase === 'talk' ? [start, { at: long - TEN, cue: both('ten-left'), name: `ten-left-${long}` }] : [start]
 }
 
+/** Each effect at most once at a time: four players who sit down in one tap would be four times as loud. */
+export const once = (list: readonly Cue[]): Cue[] => list.filter((cue, i) => list.findIndex((o) => o.effect === cue.effect) === i)
+
 /** Everything the room should hear between two looks at the board. After a load there is no `last`, and nothing to hear. */
 export function cues(last: Seen | null, next: Seen): Cue[] {
   if (!last) return []

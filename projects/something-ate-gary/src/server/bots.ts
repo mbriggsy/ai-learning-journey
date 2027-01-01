@@ -1,6 +1,6 @@
 // The machines at the table, for the server: when the next one is due, and what the due ones do. Worked out from the saved
 // room each time, so a restart loses nothing. A line has been said when it is in the record.
-import { JOKE } from '../bots/crew'
+import { JOKES } from '../bots/jokes'
 import { choose, speak, vote } from '../bots/play'
 import { isSilent, momentOf, nextLine, type Turn } from '../bots/turns'
 import type { Said } from '../game/claims'
@@ -57,7 +57,7 @@ function withoutThinking(room: Room, seat: number, turn: Turn | null, rng: Rng):
     // It still answers and still asks, or the same person would stay next for ever. Otherwise it only jokes.
     const says: Said[] = turn.does === 'reply' ? [{ is: 'reply', seat: turn.to, about: turn.about, fits: turn.about !== 'suspect', why: null }]
       : turn.does === 'ask' ? [{ is: 'ask', seat: turn.to, about: turn.about }] : []
-    return { type: 'say', ...by(room, seat), says, joke: JOKE[round.seats[seat]!.bot!] ?? null, plain: true }
+    return { type: 'say', ...by(room, seat), says, joke: JOKES[round.seats[seat]!.bot!]?.open[0] ?? null, plain: true }
   }
   if (room.phase === 'vote') return { type: 'vote', ...by(room, seat), seat: other(0) }
   if (room.phase === 'deal') return { type: 'ready', ...by(room, seat) }

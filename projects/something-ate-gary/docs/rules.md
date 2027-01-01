@@ -85,4 +85,4 @@ The first eight cards were checked against the publisher's rulebook on 2026-12-3
 - The box's own starter deck (two Monsters, Psychic, Brain Thief, Swap Tech, Regular Crew) is never dealt: the crew won about 70% to 79% of its practice games.
 
 ## Computer players
-A computer player is a player like any other. It is dealt a card, gets the same question at night, talks, votes, can go out, and wins or loses by every rule above. It knows only what a phone in its seat would show. It is never the captain, and no part of the game ends early because a computer player has finished.
+A computer player is a player like any other. It is dealt a card, gets the same question at night, talks, votes, can go out, and wins or loses by every rule above. It knows only what a phone in its seat would show. It is never the captain, and no part of the game ends early because a computer player has finished. At a table with a computer player the Copycat is never dealt: the machines don't know it yet.

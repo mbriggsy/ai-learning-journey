@@ -171,7 +171,7 @@ export type Said =
   | { is: 'taken'; seat: number; how: 'stole' | 'swapped' }           // Vic took my card. / Di swapped my card away.
   | { is: 'reply'; seat: number; about: 'card' | 'suspect' | 'nobody'; fits: boolean; why: Why | null }   // Vic, that fits so far.
 export interface Why {
-  type: 'two-claims' | 'stories-clash' | 'saw-monster' | 'monster-moved' | 'unbacked'
+  type: 'two-claims' | 'stories-clash' | 'guard-kept' | 'saw-monster' | 'monster-moved' | 'unbacked'
   by: number[]        // the seats whose claims it rests on, the one who says it first. Empty for `unbacked`
   role: Role | null   // the card by[0] puts somewhere
   at: number | null   // where by[0] says that card was dealt: seats, then vats, as `whatMoved` counts. by[0] itself for its own card, null for a Clone's "in a vat"
@@ -191,21 +191,22 @@ export interface Claim { by: number; at: number; says: Said[]; joke: string | nu
 
 | Reason | Against a seat when | Said as |
 |---|---|---|
-| `two-claims` | Its story places a card, and all stories together place that card in more spots than the round has | "Toner says Chief, and there is one." / "Bo says the Chief was in Vat 2, and there is one." |
-| `stories-clash` | Its story and another one place two different cards in the same spot. It stands against both seats | To the one described: "Bo says you were the Chief." To the one who looked: "Decaf says Psychic, and you say Chief." |
+| `two-claims` | Its story places a card, and all stories together place that card in more spots than the round has | "Toner says Chief, and there is one." / "Bo says the Chief was in Vat 2, and there is one." With two or more of the card: "Three of you say Clone, and there are two." only when that many say so, or else whose look makes it too many: "Bo says Ann was the Clone. That makes three, and there are two." |
+| `stories-clash` | Its story and another one place two different cards in the same spot. It stands against both seats | To the one described: "Bo says you were the Chief." To the one who looked: "Decaf says Psychic, and you say Decaf was the Chief." |
+| `guard-kept` | A Night Guard says they still had that card at dawn, and by somebody's swap they didn't. It stands against both | "Bo swapped your card, and you say it was still there at dawn." / "Vic still had the Night Guard at dawn, and you say you swapped it." |
 | `saw-monster` | A story places a Monster there, and no claimed swap has moved it | "Bo saw the Monster there." / for somebody who said so themselves: "Vic said so." |
 | `monster-moved` | A story places a Monster somewhere, and claimed swaps bring it there | "Bo saw it at Vic, and Di swapped it to you." / after an own-up: "Decaf was dealt it, and you took it." |
 | `unbacked` | None of the others, the seat has claimed a card, and no other story places that card there | "Nobody can back up your story." |
 
 - **The Monster is followed through every claimed swap** in the night order of `docs/rules.md`, from a vat too: a Chief who swaps with the vat where Bo saw it now holds it. The swap of a seat that claims the Copycat comes first. An own-up is a story like any other, "I was dealt the Monster", so the best evidence of the round is used.
-- **The first two say that a story is false. The next two say who holds a Monster now,** which doesn't make anybody's story false. CLAUDE.md rule 3 is at stake: an honest person whose card was swapped must not hear that they lie.
+- **The first three say that a story is false. The next two say who holds a Monster now,** which doesn't make anybody's story false. CLAUDE.md rule 3 is at stake: an honest person whose card was swapped must not hear that they lie.
 - **You, I, and names.** Whoever is spoken to is "you", and whoever speaks is "I" or "we". An accusation speaks to its player: "Vic, I think it's you. Bo says you were the Chief." No pronoun for a person anywhere else, only names.
 - **A reply says what it answers.** `about` is the kind of the person's newest unanswered claim, and `fits` and `why` come from the record alone (R10).
 
 | About | `fits` is | Said as |
 |---|---|---|
-| `card` | False when `two-claims` or `stories-clash` stands against them, and that is the `why`. Otherwise true, with a `why` when `saw-monster` or `monster-moved` stands against them | "Vic, that can't be true if Decaf is right. Decaf says Chief, and there is one." / "Vic, that fits so far." / "Ann, that fits. But Bo saw the Monster at Vic, and Di swapped it to you." |
-| `suspect` | True when one of the first four reasons stands against the player they named | From the accused: "Vic, I know. Bo saw the Monster there." / "Vic, nobody has said a thing against me." From another: "Vic, could be. Bo saw the Monster there." / "Vic, I have nothing on Toner." |
+| `card` | False when `two-claims`, `stories-clash` or `guard-kept` stands against them, and that is the `why`. Otherwise true, with a `why` when `saw-monster` or `monster-moved` stands against them | "Vic, that can't be true if Decaf is right. Decaf says Chief, and there is one." / "Vic, that fits so far." / "Ann, that fits. But Bo saw the Monster at Vic, and Di swapped it to you." / "Vic, that fits. Then the Monster is you.", when the story itself puts it there |
+| `suspect` | True when one of the first five reasons stands against the player they named | From the accused: "Vic, I know. Bo saw the Monster there." / "Vic, no story puts a Monster on me." From another: "Vic, could be. Bo saw the Monster there." / "Vic, no story puts a Monster on Toner." / "Vic, I think so too.", when it has said the same |
 | `nobody` | False when a placed Monster is at the table now. True otherwise, with a `why` when one was placed and is in a vat now | "Vic, Bo saw one at Toner." / "Vic, could be. Nobody has seen one." / "Vic, could be. Bo saw one, but it is in a vat now." |
 
 ### How it runs
@@ -518,7 +519,7 @@ Before any server test, `netstat -ano | grep -E ":(8787|8796) .*ESTAB"` must pri
 | Each kind of opening heard at least 100 times: share dealt a Monster, share dealt the Superfan, and share dealt the Quitter, against the share dealt overall. Openings that name the other Clone are left out of both sides. The kinds: a card by itself; the Psychic by two vats, or one player with a crew card, or with a Monster; the Night Guard by still or changed | 0.5 to 1.5 times. A miss is more than three standard errors outside, here and in the next two rows | 3,600 | No miss at any size |
 | "I saw the Superfan" and "I saw the Quitter", each over all sizes together because they are rare: share dealt a Monster, a Superfan or the Quitter | 0.5 to 1.5 times | all of them | 0.8 (742 cases) and 0.6 (267 cases) |
 | When exactly two openings claim a card the round has once: the first, and the second, were dealt a Monster, a Superfan or the Quitter | Each in 40% to 65% of cases | 3,600 | 55% to 62%, and 42% to 52% |
-| Accusations with a reason (the first four), and those without one while the record holds one against somebody else: share that holds a Monster-side card now, and share that holds the Quitter, against all accusations | 0.5 to 1.5 times | 3,600 | 0.8 to 1.6, the highest on 155 cases |
+| Accusations with a reason (the first five), and those without one while the record holds one against somebody else: share that holds a Monster-side card now, and share that holds the Quitter, against all accusations | 0.5 to 1.5 times | 3,600 | 0.8 to 1.6, the highest on 155 cases |
 | A person dealt a crew card who tells the truth goes out, against a machine dealt one | At most 1.3 times as often, 1.5 at three seats | 3,000 | 0.4 to 1.2 |
 | A person dealt a crew card who says nothing goes out, against the same | At most 1.3 times as often, 1.5 at three seats | 3,000 | 0.5 to 1.3 |
 | Somebody who has told one machine a false story about its card tells the next a different one: that machine, dealt a Monster, owns up, from four seats up | At most 10% of cases | 1,500 | 0% to 8% |
@@ -529,7 +530,7 @@ Before any server test, `netstat -ano | grep -E ":(8787|8796) .*ESTAB"` must pri
 - All but one of the crew voting alike (54% to 65% from eight seats).
 - Owning up to one false story where it can be told at all (32% to 78%).
 - Monsters voting for a Quitter at the table.
-- Accusations without one of the first four reasons, and "it was nobody" by who says it.
+- Accusations without one of the first five reasons, and "it was nobody" by who says it.
 - How often a person's "I suspect" changes a machine's vote.
 - Crew wins with one silent person in the round (37% at three seats to 52% at ten) and with one honest one (47% to 62%). These are the tables Briggsy will really sit at.
 
@@ -577,11 +578,11 @@ It works out before each line, and before the vote, which side it believes it is
 | Superfan, without | Little on itself, and somebody else thrown out |
 | Quitter | More suspicion than most, never the worst of the ten, so it doesn't stand out |
 
-**Which kind it draws.** A Monster that was alone and saw a crew card in a vat claims that card, except a Clone when somebody has already claimed the Clone. Every other liar draws by how many of that card the round has, with three exceptions:
+**Which kind it draws.** A Monster that was alone and saw a crew card in a vat claims that card, except a Clone when a Clone has named the other one. Every other liar draws by how many of that card the round has, with three exceptions:
 
 - A Monster never draws a card another Monster has claimed, unless the round has three or more of it (the Regular Crew at large tables).
 - A card already claimed as often as the round has it is passed over one time in three. More often than that, and the first of two players with the same card is nearly always the liar.
-- The Clone is claimed only as "the other one was in a vat". That draw is kept 3 times in (players + 2), and never once anybody has claimed the Clone, because only one Clone can have the other in a vat.
+- The Clone is claimed only as "the other one was in a vat". That draw is kept 3 times in (players + 2), and never once a Clone has named the other one. After somebody else's "in a vat" it is passed over one time in three, like any card claimed too often: if nobody ever said it second, the first would always be the liar (the review, 2026-12-31).
 
 **What a made-up Psychic saw.** Any card the round still has, by its count, the Superfan and the Quitter too, or that story would clear its teller. Two limits: never a Monster-side card or the Quitter at another Monster's seat, and a machine dealt the Quitter never says it saw the Quitter.
 
@@ -600,7 +601,7 @@ It works out before each line, and before the vote, which side it believes it is
 
 Three things hold for all of them:
 
-- A seat the record holds one of the first four reasons against gets 0.1 on top.
+- A seat the record holds one of the first five reasons against gets 0.1 on top.
 - Half of the time, a machine on the Monster side or a Quitter chooses only among the players the record holds a reason against, if there is one it may accuse. Otherwise a machine that names somebody out of the blue is on the Monster side more than half the time at large tables.
 - When the record alone says that nobody should go, a machine on the Monster side says "nobody" too.
 
@@ -638,7 +639,7 @@ One person, Vic, and four machines.
 > **Chirp:** Vic, that can't be true if Decaf is right. Decaf says Chief, and there is one.
 > **Moldy:** I was dealt the Psychic. I looked at Chirp's card: the Regular Crew. *I keep things. Mostly grudges.*
 > **Vic** (from the phone): I think it's Toner.
-> **Toner:** Vic, nobody has said a thing against me. *I have a tray for complaints. It jams.*
+> **Toner:** Vic, no story puts a Monster on me. *I have a tray for complaints. It jams.*
 > **Decaf:** Vic, I think it's you. We both say Chief, and there is one. *Even decaf is stronger than that.*
 
 ### E. Calls that are Briggsy's, with the default this is built on
@@ -659,3 +660,4 @@ They harm nothing. Look here when you start the unit.
 - **U5:** the opening marks were measured with an older, narrower set of reasons. The wider one may move the accusation rows.
 - **U5:** machines at eight to ten seats who name somebody first, without a reason, hold the Quitter about twice as often as others. Nobody at a family table will notice. Say it in the handover; don't build for it.
 - **All:** plain `pnpm play` and `pnpm photos` use sag-7's ports. Use the commands of the Verification Contract.
+- **Measured in the review, left as it is:** once a machine owns up, a machine that names anybody but the new holder is on the Monster side about 8 times in 10. It comes up in 5% to 16% of rounds. Making liars name the holder costs the Monster side more than it hides, and it tells a voter nothing: voting for the holder is right anyway.

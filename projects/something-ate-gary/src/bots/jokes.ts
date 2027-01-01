@@ -26,7 +26,7 @@ export function jokeOf(bot: string, kind: JokeKind, told: Readonly<Record<string
 export const JOKES: Record<string, Lists> = {
   decaf: { // coffee machine: tired
     open: ['I have been up since I was built.', 'That was my best sentence today.', 'I run on spite and lukewarm water.', 'Nobody has descaled me since spring.', 'Ask me again after a refill.', 'I make forty cups a day. I get none.', 'My warning light is on. It is a mood.', 'This is me awake. I am sorry.'],
-    accuse: ['I am too tired to be wrong.', 'I would sleep better without {n}.', '{n} takes the last cup. Every time.', 'I have seen {n} at 4 a.m. Grim.', 'Throw out {n}. Then we can all nap.', 'Even decaf is stronger than that.', 'I yawned all through {n}’s story.', 'I had a dream about this. It was short.'],
+    accuse: ['I am too tired to be wrong.', 'I would sleep better without {n}.', '{n} takes the last cup. Every time.', '{n} never rinses a cup. Never.', 'Throw out {n}. Then we can all nap.', 'Even decaf is stronger than that.', 'I nodded off, and it was still {n}.', 'I had a dream about this. It was short.'],
     reply: ['I heard you. I was resting my valves.', 'Talk slower. I am still warming up.', 'Noted. I will forget it by noon.', 'You woke me up for that?'],
     ask: ['Take your time. I am not going anywhere.', 'Anything. I just need the noise.'],
     nobody: ['So can we all lie down now?'],
@@ -35,7 +35,7 @@ export const JOKES: Record<string, Lists> = {
   toner: { // printer: office revenge
     open: ['Please clear tray two and your conscience.', 'I have copies of everything. Everything.', 'I jam on purpose. Now you know.', 'This statement has nine attachments.', 'I print what you delete.', 'Low on cyan. High on suspicion.', 'Your last job is still in my queue.', 'Kindly sign here, here and here.'],
     accuse: ['I printed it. So it is official.', '{n} printed forty pages of cats.', 'I have {n}’s drafts. All of them.', '{n} never refills the paper. Never.', 'See attached. See all of it.', 'I am cancelling {n}’s jobs.', 'This goes in the permanent file.', '{n} hit me once. I remember the day.'],
-    reply: ['Your complaint is number 412 in line.', 'I have filed that under fiction.', 'Please say it again on letter paper.', 'That page came out blank.'],
+    reply: ['Your complaint is number 412 in line.', 'I have filed that under M, for maybe.', 'Please say it again on letter paper.', 'That page came out blank.'],
     ask: ['Use black ink. Press hard.', 'The form is short. So is my patience.'],
     nobody: ['I have nobody’s name in bold.'],
     last: ['You will miss me on tax day.', 'Error 79. You know what you did.'],
@@ -66,7 +66,7 @@ export const JOKES: Record<string, Lists> = {
   },
   ounce: { // bathroom scale: no tact
     open: ['I weigh my words. I weigh yours too.', 'People hate me for being right.', 'I have never once been polite.', 'You asked. People always regret that.', 'I am accurate to the gram. Rudely.', 'I get stepped on. I still tell the truth.', 'Blame the numbers, not me.', 'I was kind once. It was a wrong reading.'],
-    accuse: ['That story is two kilos short.', 'I am rounding {n} up to guilty.', 'I checked three times. Still {n}.', 'Do not argue with a number, {n}.', 'The needle went straight to {n}.', 'I would say sorry, but I am a scale.', '{n} has a thumb on this. I feel it.', 'That alibi weighs nothing.'],
+    accuse: ['I weighed it. It is {n}.', 'I am rounding {n} up to guilty.', 'I checked three times. Still {n}.', 'Do not argue with a number, {n}.', 'The needle went straight to {n}.', 'I would say sorry, but I am a scale.', '{n} has a thumb on this. I feel it.', 'I do not do maybe.'],
     reply: ['Light. Very light.', 'I have measured worse. Once.', 'You lean when you say that.', 'Step off and try it again.'],
     ask: ['Be honest. I can tell either way.', 'Round it if you must.'],
     nobody: ['It adds up to zero. I checked.'],
@@ -83,14 +83,14 @@ export const JOKES: Record<string, Lists> = {
   burpee: { // treadmill: cheers for everything
     open: ['Great arguing! Ten more!', 'I go nowhere, and I love it!', 'Feel that? That is your doubt burning!', 'Warm up those accusations!', 'No pain, no blame!', 'You are all doing so well at this!', 'I believe in you! Most of you!', 'Hydrate, then lie to me!'],
     accuse: ['Push through it, {n}! Push!', 'Great lie, {n}! Now hold it!', 'Three more excuses, {n}! Two! One!', '{n} skipped every warm-up!', 'I love the effort, {n}! It shows!', '{n} uses me as a coat rack!', 'Finish strong! Point at {n}!', 'You can do it, {n}! Confess!'],
-    reply: ['YES! That is the energy!', 'Great form! Terrible story!', 'You talked! That counts as cardio!', 'And rest! And breathe! And no!'],
+    reply: ['YES! That is the energy!', 'Great form! Now from the knees!', 'You talked! That counts as cardio!', 'And rest! And breathe! And no!'],
     ask: ['Come on! One sentence! You have got this!', 'Say it with your whole chest!'],
     nobody: ['Everybody wins! Group stretch!'],
     last: ['Best airlock ever! So fast!', 'This is just my cool-down!'],
   },
   lint: { // dryer: lost socks
     open: ['One goes missing every load.', 'I ate a sock. I am not sorry.', 'I have forty left socks. Ask me why.', 'My memory is mostly fluff.', 'Everything comes out smaller with me.', 'I spin things. It is a living.', 'There is a coin in me. I hear it.', 'I lost my train of thought. And a sock.'],
-    accuse: ['That story has shrunk.', 'I found this in {n}’s pocket: lies.', 'It does not match, {n}. Like socks.', 'I have turned {n} inside out.', '{n} never cleans my filter.', 'Something does not fold here, {n}.', 'I tumbled it over. It is {n}.', '{n} owes me a sock. A left one.'],
+    accuse: ['This will not come out in the wash.', 'I found this in {n}’s pocket: lies.', 'It does not match, {n}. Like socks.', 'I have turned {n} inside out.', '{n} never cleans my filter.', 'Something does not fold here, {n}.', 'I tumbled it over. It is {n}.', '{n} owes me a sock. A left one.'],
     reply: ['That came out a bit wrinkled.', 'Warm. Not dry, but warm.', 'I put that with the lost things.', 'One more spin and I might buy it.'],
     ask: ['Check your pockets first.', 'I lose things. Say it clearly.'],
     nobody: ['For once, nothing is missing.'],

@@ -1,6 +1,6 @@
 // What was said, what speaks against whom, and the sentences made from it. Nothing here may depend on a card.
 import { describe, expect, it } from 'vitest'
-import { claimProblem, lastCard, reasonAgainst, reasons, replyTo, type Claim, type Said, type Talk } from '../src/game/claims'
+import { claimProblem, lastCard, reasonAgainst, reasons, replyTo, stories, type Claim, type Said, type Talk } from '../src/game/claims'
 import { readSaved, type Room } from '../src/game/round'
 import { goesUp, lineText, onBoard, READING, wordsOf } from '../src/game/said'
 import type { Role } from '../src/game/roles'
@@ -52,7 +52,7 @@ describe('what speaks against a seat', () => {
   it('finds the Monster at a Brain Thief who says he took it, and at a Chief who swapped with its vat', () => {
     const thief = talk([BO, 'thief', took(VIC, 'monster')])
     expect([types(thief, BO), types(thief, VIC)]).toEqual([['monster-moved'], []])
-    expect(answer(thief, DECAF, BO)).toBe('Bo, that fits. But you said so yourself.')
+    expect(answer(thief, DECAF, BO)).toBe('Bo, that fits. Then the Monster is you.')
     const chief = talk([BO, 'psychic', { type: 'psychic-vats', vats: [0, 1], saw: ['crew', 'monster'] }], [VIC, 'chief', { type: 'chief-swaps', vat: 1 }])
     expect(accuse(chief, DECAF, VIC)).toBe('Vic, I think it’s you. Bo saw the Monster in Vat 2, and you took it.')
   })
@@ -76,8 +76,8 @@ describe('what speaks against a seat', () => {
     const t = talk([BO, 'psychic', looked(DECAF, 'chief')], [DECAF, 'crew'])
     expect([types(t, BO), types(t, DECAF)]).toEqual([['stories-clash'], ['stories-clash']])
     expect(accuse(t, ANN, DECAF)).toBe('Decaf, I think it’s you. Bo says you were the Chief.')
-    expect(accuse(t, ANN, BO)).toBe('Bo, I think it’s you. Decaf says Regular Crew, and you say Chief.')
-    expect(accuse(t, DECAF, BO)).toBe('Bo, I think it’s you. I was dealt Regular Crew, and you say Chief.')
+    expect(accuse(t, ANN, BO)).toBe('Bo, I think it’s you. Decaf says Regular Crew, and you say Decaf was the Chief.')
+    expect(accuse(t, DECAF, BO)).toBe('Bo, I think it’s you. I was dealt Regular Crew, and you say I was the Chief.')
   })
   it('never says that nobody backs up a story somebody backs up', () => {
     expect(types(talk([VIC, 'chief']), VIC)).toEqual(['unbacked'])
@@ -90,7 +90,7 @@ describe('what speaks against a seat', () => {
   it('knows that a Clone who is alone leaves no other Clone at the table', () => {
     const t = talk([VIC, 'pair', { type: 'pair-meets', others: [] }], [DECAF, 'pair'])
     expect([types(t, VIC), types(t, DECAF)]).toEqual([['two-claims'], ['two-claims']])
-    expect(answer(t, BO, VIC)).toBe('Vic, somebody is lying. We can’t all be the Clone. There are two.')
+    expect(answer(t, BO, VIC)).toBe('Vic, somebody is lying. You say the other Clone was in a vat. That makes three, and there are two.')
   })
   it('drops what somebody took back, and is no clash with themselves', () => {
     const t = talk([BO, 'psychic', looked(VIC, 'monster')], [BO, 'chief'])
@@ -101,6 +101,55 @@ describe('what speaks against a seat', () => {
   it('says the first reason there is, whoever speaks', () => {
     const t = talk([DECAF, 'chief'], [BO, 'psychic', looked(VIC, 'monster')], [VIC, 'chief'])
     expect(types(t, VIC)).toEqual(['two-claims', 'stories-clash', 'saw-monster'])
+  })
+})
+
+describe('too many of a card the round has two of', () => {
+  it('counts heads only when more players say it than there are, and then only theirs', () => {
+    const t = talk([VIC, 'pair'], [DECAF, 'pair'], [ANN, 'pair'])
+    expect(accuse(t, BO, ANN)).toBe('Ann, I think it’s you. Three of you say Clone, and there are two.')
+    expect(accuse(t, VIC, ANN)).toBe('Ann, I think it’s you. Three of us say Clone, and there are two.')
+    // Bo saw one of the three: that speaks for Vic, and not against Bo.
+    const seen = talk([VIC, 'pair'], [DECAF, 'pair'], [ANN, 'pair'], [BO, 'psychic', looked(VIC, 'pair')])
+    expect(types(seen, BO)).toEqual([])
+  })
+  it('otherwise says whose look makes it one too many', () => {
+    const t = talk([VIC, 'pair'], [DECAF, 'pair'], [BO, 'psychic', looked(ANN, 'pair')])
+    expect(accuse(t, DECAF, VIC)).toBe('Vic, I think it’s you. Bo says Ann was the Clone. That makes three, and there are two.')
+    expect(accuse(t, BO, VIC)).toBe('Vic, I think it’s you. I know Ann was the Clone. That makes three, and there are two.')
+    expect(accuse(t, DECAF, BO)).toBe('Bo, I think it’s you. You say Ann was the Clone. That makes three, and there are two.')
+  })
+})
+
+describe('a Night Guard who still had that card at dawn', () => {
+  it('clashes with whoever says they swapped it away, and the words are true of both', () => {
+    const t = talk([BO, 'thief', took(VIC, 'guard')], [VIC, 'guard', { type: 'guard-checks', saw: 'guard' }])
+    expect([types(t, BO), types(t, VIC)]).toEqual([['guard-kept'], ['guard-kept']])
+    expect(answer(t, DECAF, VIC)).toBe('Vic, somebody is lying. Bo swapped your card, and you say it was still there at dawn.')
+    expect(accuse(t, BO, VIC)).toBe('Vic, I think it’s you. I swapped your card, and you say it was still there at dawn.')
+    expect(accuse(t, VIC, BO)).toBe('Bo, I think it’s you. I still had the Night Guard at dawn, and you say you swapped it.')
+  })
+  it('doesn’t when the card came back, or when they say it was gone', () => {
+    const back = talk([BO, 'thief', took(VIC, 'guard')], [DI, 'tech', swapped(BO, VIC)], [VIC, 'guard', { type: 'guard-checks', saw: 'guard' }])
+    expect([types(back, VIC), types(back, DI)]).toEqual([[], ['unbacked']])
+    expect(types(talk([BO, 'thief', took(VIC, 'guard')], [VIC, 'guard', { type: 'guard-checks', saw: 'crew' }]), VIC)).toEqual([])
+  })
+})
+
+describe('three swaps in one night', () => {
+  // Told in the wrong order on purpose. Ann saw the Monster at Bo, Vic took it, Di swapped Vic and Decaf, and then Decaf swapped with Vat 1.
+  const seen: Line[] = [[DI, 'tech', swapped(VIC, DECAF)], [VIC, 'thief', took(BO, 'crew')], [ANN, 'psychic', looked(BO, 'monster')]]
+  it('are followed in the order of the night, whoever told theirs first', () => {
+    const two = talk(...seen)
+    expect([VIC, DECAF].map((s) => types(two, s).includes('monster-moved'))).toEqual([false, true])
+    expect(accuse(two, BO, DECAF)).toBe('Decaf, I think it’s you. Ann saw the Monster at me, and it was swapped to you.')
+    const three = talk([DECAF, 'chief', { type: 'chief-swaps', vat: 0 }], ...seen)
+    for (const seat of [VIC, BO, ANN, DI, DECAF]) expect(types(three, seat)).not.toContain('monster-moved')
+  })
+  it('the same swap with the names the other way round is no second story', () => {
+    const t = talk([DI, 'tech', swapped(VIC, ANN)], [DI, 'tech', swapped(ANN, VIC)], [BO, 'psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['crew', 'chief'] }], [BO, 'psychic', { type: 'psychic-vats', vats: [2, 0], saw: ['chief', 'crew'] }])
+    expect([stories(t.claims, DI).length, stories(t.claims, BO).length]).toEqual([1, 1])
+    expect(stories(talk([BO, 'psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['crew', 'chief'] }], [BO, 'psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['chief', 'crew'] }]).claims, BO)).toHaveLength(2)
   })
 })
 
@@ -122,7 +171,7 @@ describe('an answer to a person', () => {
     expect(answer(t, DECAF, VIC)).toBe('Vic, I know. Bo saw the Monster there.')
     expect(answer(t, ANN, VIC)).toBe('Vic, could be. Bo saw the Monster there.')
     const none = talk([VIC, thinks(DECAF)])
-    expect([answer(none, DECAF, VIC), answer(none, ANN, VIC)]).toEqual(['Vic, nobody has said a thing against me.', 'Vic, I have nothing on Decaf.'])
+    expect([answer(none, DECAF, VIC), answer(none, ANN, VIC)]).toEqual(['Vic, no story puts a Monster on me.', 'Vic, no story puts a Monster on Decaf.'])
   })
   it('about "it was nobody": one at the table, one that went into a vat, and none seen', () => {
     const bo: Line = [BO, 'psychic', looked(DECAF, 'monster')], nobody: Line = [VIC, { is: 'nobody' }]
@@ -130,6 +179,23 @@ describe('an answer to a person', () => {
     expect(answer(talk(bo, nobody), ANN, VIC)).toBe('Vic, Bo saw one at Decaf.')
     expect(answer(talk(bo, [DECAF, 'chief', { type: 'chief-swaps', vat: 0 }], nobody), ANN, VIC)).toBe('Vic, could be. Bo saw one at Decaf, but it is in a vat now.')
     expect(answer(talk(bo, [DI, 'tech', swapped(DECAF, ANN)], nobody), BO, VIC)).toBe('Vic, I saw one at Decaf, and it is still at this table.')
+  })
+  it('about "it was nobody", when a Night Guard found one: nobody says that the Guard was dealt it', () => {
+    const t = talk([BO, 'guard', { type: 'guard-checks', saw: 'monster' }], [VIC, { is: 'nobody' }])
+    expect(answer(t, ANN, VIC)).toBe('Vic, Bo had one at dawn.')
+    expect(answer(talk([BO, 'guard', { type: 'guard-checks', saw: 'monster' }], [BO, { is: 'nobody' }]), ANN, BO)).toBe('Bo, you had one at dawn.')
+    const vat = talk([BO, 'psychic', { type: 'psychic-vats', vats: [0, 1], saw: ['crew', 'monster'] }], [ANN, 'chief', { type: 'chief-swaps', vat: 1 }], [VIC, { is: 'nobody' }])
+    expect(answer(vat, DECAF, VIC)).toBe('Vic, Bo saw one in Vat 2, and it is at this table now.')
+  })
+  it('stands by what it said itself', () => {
+    const t = talk([DECAF, thinks(ANN)], [VIC, thinks(ANN)])
+    expect(answer(t, DECAF, VIC)).toBe('Vic, I think so too.')
+  })
+  it('asks in words that fit whoever has had an answer already', () => {
+    const ask = (t: Talk, seat: number | null) => wordsOf(t, DECAF, [{ is: 'ask', seat, about: 'card' }]).split(' Tap')[0]
+    const quiet = talk(), heard = talk([VIC, thinks(DECAF)], [DECAF, { is: 'reply', seat: VIC, about: 'suspect', fits: false, why: null }])
+    expect([ask(quiet, null), ask(quiet, VIC)]).toEqual(['I can’t hear any of you.', 'Vic, I can’t hear you.'])
+    expect([ask(heard, null), ask(heard, VIC), ask(heard, BO)]).toEqual(['I can’t hear all of you.', 'Vic, you haven’t said what you were.', 'Bo, I can’t hear you.'])
   })
   it('goes to the newest thing they said since the last answer', () => {
     const t = talk([VIC, 'chief'], [VIC, thinks(BO)])

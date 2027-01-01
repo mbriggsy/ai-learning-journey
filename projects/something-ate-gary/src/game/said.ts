@@ -1,7 +1,7 @@
 // What was said, in words, and how long it stays on the main board. The server needs the length too, to know when the next
 // line is due, so this is no screen's business. Everything comes from the public record: see claims.ts.
 import type { Fact } from '../server/views'
-import { lastCard, putsAt, type Claim, type Said, type Talk, type Why } from './claims'
+import { lastCard, opinion, putsAt, tooMany, type Claim, type Said, type Talk, type Why } from './claims'
 import { CARD, type Role } from './roles'
 
 const S = 1000
@@ -39,19 +39,27 @@ function evidence(b: Between, why: Why, about: number): string {
   switch (why.type) {
     case 'two-claims': {
       const count = talk.cards.filter((r) => r === role).length
-      if (count > 1) return `We can’t all be ${the(role)}. There are ${WORDS[count] ?? count}.`
+      if (count > 1) {
+        const { claimants, places, seen } = tooMany(talk, role, about), number = (n: number) => WORDS[n] ?? String(n)
+        if (claimants.length > count && claimants.includes(about)) return `${cap(number(claimants.length))} of ${claimants.includes(b.me) ? 'us' : 'you'} say ${bare(role)}, and there are ${number(count)}.`
+        // No more say it than there are. Then what somebody saw makes one too many.
+        if (seen) return `${cap(seen.by === b.me ? `I know ${spot(b, role, seen.at)}` : `${says(b, seen.by)} ${spot(b, role, seen.at)}`)}. That makes ${number(places)}, and there are ${number(count)}.`
+      }
       if (!own) return `${cap(by === b.me ? `I know ${spot(b, role, why.at)}` : `${says(b, by)} ${spot(b, role, why.at)}`)}, and there is one.`
       const both = lastCard(talk.claims, about) === role
-      if (both && by === b.me) return `We both say ${bare(role)}, and there is one.`
+      if (both && by === b.me) return `${about === b.you ? 'We' : `${who(b, about)} and I`} both say ${bare(role)}, and there is one.`
       return `${cap(says(b, by))} ${bare(role)}${both ? ' too' : ''}, and there is one.`
     }
     case 'stories-clash':
       if (own) {
         // Both halves, or the table has to remember what the accused said about that player.
         const theirs = putsAt(talk, about, by)
-        return `${by === b.me ? `I was dealt ${the(role)}` : `${cap(says(b, by))} ${bare(role)}`}${theirs ? `, and ${says(b, about)} ${bare(theirs)}` : ''}.`
+        return `${by === b.me ? `I was dealt ${the(role)}` : `${cap(says(b, by))} ${bare(role)}`}${theirs ? `, and ${says(b, about)} ${was(b, by)} ${the(theirs)}` : ''}.`
       }
       return cap(by === b.me ? `I know ${spot(b, role, why.at)}.` : `${says(b, by)} ${spot(b, role, why.at)}.`)
+    case 'guard-kept':
+      return why.at === about ? `${cap(who(b, by))} swapped ${about === b.you ? 'your' : about === b.me ? 'my' : `${who(b, about)}’s`} card, and ${says(b, about)} it was still there at dawn.`
+        : `${cap(who(b, by))} still had ${the(role)} at dawn, and ${says(b, about)} ${who(b, about)} swapped it.`
     case 'saw-monster':
       if (by === about) return about === b.you ? 'You said so yourself.' : `${cap(who(b, by))} said so.`
       return `${cap(who(b, by))} saw the Monster there.`
@@ -60,7 +68,7 @@ function evidence(b: Between, why: Why, about: number): string {
       if (by === about && movers.every((m) => m === about)) return about === b.you ? 'You said so yourself.' : `${cap(who(b, by))} said so.`
       const first = own ? `${was(b, by)} dealt the Monster` : `${who(b, by)} saw the Monster ${at < seats ? `at ${whom(b, at)}` : `in ${vat(at - seats)}`}`
       const by2 = [...new Set(movers)]
-      const then = by2.length > 1 ? `it was swapped to ${whom(b, about)}` : by2[0] === about ? `${who(b, about)} took it` : `${who(b, by2[0]!)} swapped it to ${whom(b, about)}`
+      const then = at === about ? `it came back to ${whom(b, about)}` : by2.length > 1 ? `it was swapped to ${whom(b, about)}` : by2[0] === about ? `${who(b, about)} took it` : `${who(b, by2[0]!)} swapped it to ${whom(b, about)}`
       return `${cap(first)}, and ${then}.`
     }
   }
@@ -83,21 +91,26 @@ function reply(b: Between, s: Extract<Said, { is: 'reply' }>, before: Talk): str
   const { talk } = b, { why, fits } = s, name = talk.names[s.seat]!
   const because = (about: number) => evidence(b, why!, about)
   if (s.about === 'card') {
+    // It fits, and nobody but this player says where the Monster is.
+    if (fits && why && (why.type === 'saw-monster' || why.by.every((seat) => seat === s.seat))) return `${name}, that fits. Then the Monster is you.`
     if (fits) return why ? `${name}, that fits. But ${because(s.seat).replace(/^You /, 'you ')}` : `${name}, that fits so far.`
     const first = why!.by[0]!
+    if (why!.type === 'guard-kept') return `${name}, somebody is lying. ${because(s.seat)}`
     if (why!.type === 'two-claims' && talk.cards.filter((r) => r === why!.role).length > 1) return `${name}, somebody is lying. ${because(s.seat)}`
     return `${name}, that can’t be true${first === b.me ? '' : ` if ${talk.names[first]} is right`}. ${because(s.seat)}`
   }
   if (s.about === 'suspect') {
     const named = before.claims.flatMap((c) => (c.by === s.seat ? c.says.flatMap((x) => (x.is === 'suspect' ? [x.seat] : [])) : [])).at(-1)!
-    if (named === b.me) return why ? `${name}, I know. ${because(named)}` : `${name}, nobody has said a thing against me.`
-    return why ? `${name}, could be. ${because(named)}` : `${name}, I have nothing on ${talk.names[named]}.`
+    if (named === b.me) return why ? `${name}, I know. ${because(named)}` : `${name}, no story puts a Monster on me.`
+    if (opinion(talk.claims, b.me) === named) return `${name}, I think so too.${why ? ` ${because(named)}` : ''}`
+    return why ? `${name}, could be. ${because(named)}` : `${name}, no story puts a Monster on ${talk.names[named]}.`
   }
   if (!why) return `${name}, could be. Nobody has seen one.`
   const at = why.at!, by = why.by[0]!, moved = why.type === 'monster-moved'
-  const seen = at === by ? `${was(b, by)} dealt one` : `${who(b, by)} saw one ${at < talk.names.length ? `at ${whom(b, at)}` : `in ${vat(at - talk.names.length)}`}`
+  // A Night Guard who found one was dealt the Night Guard.
+  const seen = at === by ? (lastCard(talk.claims, by) === 'monster' ? `${was(b, by)} dealt one` : `${who(b, by)} had one at dawn`) : `${who(b, by)} saw one ${at < talk.names.length ? `at ${whom(b, at)}` : `in ${vat(at - talk.names.length)}`}`
   if (fits) return `${name}, could be. ${cap(seen)}${moved ? ', but it is in a vat now' : ''}.`
-  return `${name}, ${seen}${moved ? ', and it is still at this table' : ''}.`
+  return `${name}, ${seen}${!moved ? '' : at < talk.names.length ? ', and it is still at this table' : ', and it is at this table now'}.`
 }
 
 /** One thing said. `before` is the talk up to this line: what was true when it was said. */
@@ -122,7 +135,10 @@ function sentence(s: Said, me: number, before: Talk): string {
     case 'nobody': return 'I think every Monster is in the vats. Nobody should go.'
     case 'ask': {
       if (s.about === 'suspect') return `${s.seat === null ? 'Whom do you all suspect?' : `${name(s.seat)}, whom do you suspect?`} Tap “Say who I suspect” on your phone.`
-      return `${s.seat === null ? 'I can’t hear any of you.' : `${name(s.seat)}, I can’t hear you.`} Tap “Say what I was” on your phone. It doesn’t have to be true.`
+      // Whoever has had an answer knows that we hear.
+      const heard = before.claims.some((c) => c.says.some((x) => x.is === 'reply' && (s.seat === null || x.seat === s.seat)))
+      const cant = s.seat === null ? `I can’t hear ${heard ? 'all' : 'any'} of you.` : heard ? `${name(s.seat)}, you haven’t said what you were.` : `${name(s.seat)}, I can’t hear you.`
+      return `${cant} Tap “Say what I was” on your phone. It doesn’t have to be true.`
     }
     case 'taken': return s.how === 'stole' ? `${name(s.seat)} took my card.` : `${name(s.seat)} swapped my card away.`
     case 'reply': return reply(b(s.seat), s, before)

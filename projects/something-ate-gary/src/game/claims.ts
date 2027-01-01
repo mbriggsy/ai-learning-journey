@@ -20,7 +20,7 @@ export type About = 'card' | 'suspect' | 'nobody'
 
 /** Why somebody is suspected. It holds all its sentence needs: the record may grow, and a line says what was true then. */
 export interface Why {
-  type: 'two-claims' | 'stories-clash' | 'saw-monster' | 'monster-moved' | 'unbacked'
+  type: 'two-claims' | 'stories-clash' | 'guard-kept' | 'saw-monster' | 'monster-moved' | 'unbacked'
   /** Whose claims it rests on, whoever put the card there first. Then, in order, whoever moved it. */
   by: number[]
   /** The card `by[0]` puts somewhere. */
@@ -64,7 +64,7 @@ export function stories(claims: readonly Claim[], seat: number): Story[] {
     const story: Story = { role: dealt.role, facts: says.flatMap((s) => (s.is === 'night' ? [s.fact] : [])) }
     const last = told.at(-1)
     if (last?.role === story.role) {
-      if (story.facts.length === 0 || JSON.stringify(last.facts) === JSON.stringify(story.facts)) continue
+      if (story.facts.length === 0 || sameFacts(last.facts, story.facts)) continue
       if (last.facts.length === 0) told.pop()
     }
     told.push(story)
@@ -79,6 +79,12 @@ export const lastCard = (claims: readonly Claim[], seat: number): Role | null =>
 export interface Placed { by: number; role: Role; at: number | null }
 
 /** Where one story puts cards. A Night Guard looked at dawn, after every swap, so that look says nothing about the deal. */
+/** "I swapped Bo and Di" is the same story as "I swapped Di and Bo": a phone sends them in the order they were tapped. */
+function sameFacts(a: readonly Fact[], b: readonly Fact[]): boolean {
+  const key = (f: Fact) => (f.type === 'tech-swaps' ? { ...f, targets: [...f.targets].sort() } : f.type === 'psychic-vats' ? { ...f, vats: [], saw: f.vats.map((v, i) => `${v} ${f.saw[i]}`).sort() } : f)
+  return JSON.stringify(a.map(key)) === JSON.stringify(b.map(key))
+}
+
 function placedBy(by: number, { role, facts }: Story, seats: number): Placed[] {
   return [{ by, role, at: by }, ...facts.flatMap((f): Placed[] => {
     switch (f.type) {
@@ -125,6 +131,8 @@ interface Reading {
   placed: Placed[]
   /** Every Monster somebody put somewhere: where it is now by everybody's swaps, and who moved it there. */
   monsters: { from: Placed; now: number; movers: number[] }[]
+  /** A Night Guard who still had that card at dawn, and the one who says they swapped it away. Both can't be true. */
+  kept: { guard: number; mover: number }[]
   told: Map<number, Story>
 }
 
@@ -140,18 +148,23 @@ function read(talk: Talk): Reading {
       if (f.type === 'tech-swaps') return [{ by, a: f.targets[0], b: f.targets[1] }]
       return f.type === 'chief-swaps' ? [{ by, a: by, b: seats + f.vat }] : []
     })))
-  const monsters = placed.flatMap((from) => {
-    if (from.role !== 'monster' || from.at === null) return []
-    let now = from.at
+  const follow = (from: number): { now: number; movers: number[] } => {
+    let now = from
     const movers: number[] = []
     for (const s of swaps) {
       if (now !== s.a && now !== s.b) continue
       now = now === s.a ? s.b : s.a
       movers.push(s.by)
     }
-    return [{ from, now, movers }]
+    return { now, movers }
+  }
+  const monsters = placed.flatMap((from) => (from.role !== 'monster' || from.at === null ? [] : [{ from, ...follow(from.at) }]))
+  const kept = countOf(talk.cards, 'guard') > 1 ? [] : told.flatMap(({ by, story }) => {
+    if (!story.facts.some((f) => f.type === 'guard-checks' && f.saw === 'guard')) return []
+    const { now, movers } = follow(by)
+    return now === by ? [] : [{ guard: by, mover: movers[0]! }]
   })
-  return { placed, monsters, told: new Map(told.map(({ by, story }) => [by, story])) }
+  return { placed, monsters, kept, told: new Map(told.map(({ by, story }) => [by, story])) }
 }
 
 /** A talk only grows, so the same list at the same length says the same. */
@@ -164,8 +177,19 @@ function reading(talk: Talk): Reading {
   return fresh
 }
 
-/** The two that make a story false. The next two say who holds a Monster now, which is nobody's lie. */
-const FALSE: readonly Why['type'][] = ['two-claims', 'stories-clash']
+/**
+ * A card the stories put in more places than the round has of it: who says they were dealt it, in how many places it is,
+ * and the first look that puts it somewhere else. What `about` saw goes first.
+ */
+export function tooMany(talk: Talk, role: Role, about: number): { claimants: number[]; places: number; seen: Placed | null } {
+  const { placed } = reading(talk), all = placed.filter((p) => p.role === role)
+  const claimants = all.flatMap((p) => (p.at === p.by ? [p.by] : []))
+  const seen = all.filter((p) => p.at === null || !claimants.includes(p.at))
+  return { claimants, places: spots(placed, role, talk.names.length), seen: seen.find((p) => p.by === about) ?? seen[0] ?? null }
+}
+
+/** The three that make a story false. The next two say who holds a Monster now, which is nobody's lie. */
+const FALSE: readonly Why['type'][] = ['two-claims', 'stories-clash', 'guard-kept']
 
 /**
  * What speaks against a seat, by what was said alone. In the order to say them: whoever speaks gives the first one, never
@@ -173,12 +197,14 @@ const FALSE: readonly Why['type'][] = ['two-claims', 'stories-clash']
  */
 export function reasons(talk: Talk, seat: number): Why[] {
   const seats = talk.names.length
-  const { placed, monsters, told } = reading(talk)
+  const { placed, monsters, kept, told } = reading(talk)
   const mine = placed.filter((p) => p.by === seat), theirs = placed.filter((p) => p.by !== seat)
   const out: Why[] = []
   const against = (type: Why['type'], first: Placed, movers: number[] = []) => out.push({ type, by: [first.by, ...movers], role: first.role, at: first.at })
 
   for (const p of mine) {
+    // With two or more of a card, a look at somebody who says the same speaks for them, whoever else says it too.
+    if (p.at !== seat && countOf(talk.cards, p.role) > 1 && theirs.some((q) => q.by === p.at && q.at === p.at && q.role === p.role)) continue
     const other = theirs.filter((q) => q.role === p.role && q.at !== p.at)
     // Their own card first: "Toner says Chief too" is easier to follow than what somebody saw.
     const first = other.find((q) => q.at === q.by) ?? other[0]
@@ -186,6 +212,8 @@ export function reasons(talk: Talk, seat: number): Why[] {
   }
   const clash = mine.flatMap((p) => theirs.filter((q) => q.at !== null && q.at === p.at && q.role !== p.role))[0]
   if (clash) against('stories-clash', clash)
+  const swapped = kept.find((k) => k.guard === seat || k.mover === seat)
+  if (swapped) out.push({ type: 'guard-kept', by: [swapped.guard === seat ? swapped.mover : swapped.guard], role: 'guard', at: swapped.guard })
 
   const here = monsters.filter((m) => m.now === seat)
   const still = here.find((m) => m.movers.length === 0), moved = here.find((m) => m.movers.length > 0)
@@ -194,11 +222,13 @@ export function reasons(talk: Talk, seat: number): Why[] {
   if (moved) against('monster-moved', moved.from, moved.movers)
 
   const story = told.get(seat)
-  if (out.length === 0 && story && !theirs.some((q) => q.at === seat && q.role === story.role)) out.push({ type: 'unbacked', by: [], role: null, at: null })
+  // Somebody saw their card, or says they were dealt the very one this player saw.
+  const backed = theirs.some((q) => q.at === seat && q.role === story?.role) || mine.some((p) => p.at !== seat && theirs.some((q) => q.at !== null && q.at === p.at && q.role === p.role))
+  if (out.length === 0 && story && !backed) out.push({ type: 'unbacked', by: [], role: null, at: null })
   return out
 }
 
-/** One of the first four, or null. "Nobody can back up your story" is no reason to think anything. */
+/** One of the first five, or null. "Nobody can back up your story" is no reason to think anything. */
 export const reasonAgainst = (talk: Talk, seat: number): Why | null => reasons(talk, seat).find((w) => w.type !== 'unbacked') ?? null
 
 const isAbout = (says: readonly Said[]): About | null =>

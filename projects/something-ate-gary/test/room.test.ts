@@ -7,7 +7,7 @@ import { mulberry } from './rng'
 
 vi.mock('partyserver', () => ({ routePartykitRequest: async () => null, Server: class { name = 'BCDF'; constructor(public ctx: unknown, public env: unknown) {} } }))
 /** Ways to break the machines, one test at a time. */
-const broken = vi.hoisted(() => ({ think: null as null | ((seat: number | null, does: string) => unknown), next: false }))
+const broken = vi.hoisted(() => ({ think: null as null | ((seat: number | null, does: string) => unknown), next: false, moves: false }))
 vi.mock('../src/bots/play', async (original) => {
   const real = await original<typeof import('../src/bots/play')>()
   const or = <T,>(seat: number | null, does: string, then: () => T): T => { const out = broken.think?.(seat, does); return out === undefined ? then() : (out === 'undefined' ? undefined : out) as T }
@@ -24,7 +24,8 @@ vi.mock('../src/bots/think', async (original) => {
 })
 vi.mock('../src/server/bots', async (original) => {
   const real = await original<typeof import('../src/server/bots')>()
-  return { ...real, nextMove: (room: Room) => { if (broken.next) throw new Error('no next moment'); return real.nextMove(room) } }
+  return { ...real, nextMove: (room: Room) => { if (broken.next) throw new Error('no next moment'); return real.nextMove(room) },
+    movesDue: (...a: Parameters<typeof real.movesDue>) => { if (broken.moves) throw new Error('no moves'); return real.movesDue(...a) } }
 })
 const { GaryRoom } = await import('../src/server/room')
 
@@ -41,7 +42,7 @@ class World {
   phones: Wire[] = []
   server!: InstanceType<typeof GaryRoom>
   readonly rng: () => number
-  constructor(seed = 1) {
+  constructor(seed = 1, private readonly env: object = {}) {
     this.rng = mulberry(seed)
     vi.spyOn(Date, 'now').mockImplementation(() => this.now)
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((a) => { const list = a as unknown as Uint32Array; for (let i = 0; i < list.length; i++) list[i] = Math.floor(this.rng() * 2 ** 32); return a })
@@ -58,7 +59,7 @@ class World {
       get: async () => (this.saved ? this.room : undefined), put: async (_: string, room: Room) => { this.saved = JSON.stringify(room) },
       setAlarm: async (t: number) => { this.alarm = t }, deleteAlarm: async () => { this.alarm = null },
     }
-    this.server = new GaryRoom({ storage } as never, {} as never)
+    this.server = new GaryRoom({ storage } as never, this.env as never)
     await this.server.onStart()
     await settle()
   }
@@ -106,7 +107,7 @@ class World {
 }
 
 let errors: string[] = []
-beforeEach(() => { errors = []; broken.think = null; broken.next = false; vi.spyOn(console, 'error').mockImplementation((...a) => { errors.push(a.join(' ')) }) })
+beforeEach(() => { errors = []; broken.think = null; broken.next = false; broken.moves = false; vi.spyOn(console, 'error').mockImplementation((...a) => { errors.push(a.join(' ')) }) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 const machines = (w: World) => w.room.round!.seats.flatMap((s, i) => (s.bot ? [i] : []))
@@ -210,6 +211,22 @@ describe('when something breaks', () => {
     await w.boot()
     await w.to('result')
     expect(errors.some((e) => e.includes('no next moment'))).toBe(true)
+  })
+  it('a round whose machines are stuck still ends every phase on time', async () => {
+    const w = await new World(3).sit(1, 5)
+    await w.tap(0, 'start')
+    await w.to('talk')
+    const end = w.room.endsAt!
+    broken.moves = true
+    await w.to('vote')
+    expect(w.room.startedAt).toBe(end)
+  })
+  it('an evening with the Copycat starts a round with machines too, at every size', async () => {
+    for (let n = 3; n <= 10; n++) {
+      const w = await new World(n, { GARY_CARD: 'copycat' }).sit(1, n)
+      await w.tap(0, 'start')
+      expect(w.room.phase, `${n} players`).toBe('deal')
+    }
   })
   it('an alarm that fails rings again', async () => {
     const w = await new World(12).sit(1, 4)

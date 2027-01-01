@@ -59,11 +59,21 @@ export function taleOf(role: Role, facts: readonly Fact[], order = 0, changed = 
 
 export const ownedUp = (claims: readonly Claim[], seat: number): boolean => claims.some((c) => c.by === seat && c.says.some((s) => s.is === 'taken'))
 
+/** Where in the talk this seat first claimed the card it claims now. Saying it again, or adding the night, makes nobody the later one. */
+function since(claims: readonly Claim[], seat: number, role: Role): number {
+  let from = -1
+  claims.forEach((c, i) => {
+    const dealt = c.by === seat ? c.says.find((s) => s.is === 'dealt') : undefined
+    if (dealt) from = dealt.role !== role ? -1 : from < 0 ? i : from
+  })
+  return from
+}
+
 /** What everybody says now. Whoever told two stories is hardly believed, but a machine that owned up keeps its word. */
 export function talesOf({ claims, names }: Talk): (Tale | null)[] {
   return names.map((_, seat) => {
     const told = stories(claims, seat), last = told.at(-1)
-    return last ? taleOf(last.role, last.facts, claims.findLastIndex((c) => c.by === seat && c.says.some((s) => s.is === 'dealt')), told.length > 1 && !ownedUp(claims, seat)) : null
+    return last ? taleOf(last.role, last.facts, since(claims, seat, last.role), told.length > 1 && !ownedUp(claims, seat)) : null
   })
 }
 
@@ -137,7 +147,7 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
   }
   // Only these need to know how the night ended. Working it out is the slow part.
   const needsDawn = guardSaw >= 0 || tales.some((s, i) => s && i !== me && (HIDDEN[s.c] || (s.c === GUARD && s.x >= 0)))
-  /** Said as often as the round has it by somebody earlier: the later ones are more likely the liars. */
+  /** Said as often as the round has it by somebody earlier. A liar seldom picks a card that is taken, so a later one is believed more. */
   const late = tales.map((s, i) => s !== null && tales.filter((o, j) => j !== i && o?.c === s.c && o.order < s.order).length >= count[s.c]!)
 
   const weigh = (): number => {

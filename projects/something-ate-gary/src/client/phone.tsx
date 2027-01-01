@@ -36,7 +36,7 @@ const codeInAddress = (): string | null => {
 // --- The app ------------------------------------------------------------------------------------
 
 type Where = 'waiting' | 'no-room' | 'not-joined' | 'in'
-type Send = (m: FromScreen) => void
+type Send = (m: FromScreen) => boolean
 
 function App() {
   const [code, setCode] = useState(codeInAddress)
@@ -99,7 +99,11 @@ function InRoom({ code, enter }: { code: string; enter: (code: string) => void }
     return () => clearTimeout(t)
   }, [sent, state])
 
-  const send: Send = (m) => { if (link.current?.send(m)) setSent(Date.now()); else setProblem({ text: 'Still finding the station. Try that again in a second.' }) }
+  const send: Send = (m) => {
+    const gone = link.current?.send(m) ?? false
+    if (gone) setSent(Date.now()); else setProblem({ text: 'Still finding the station. Try that again in a second.' })
+    return gone
+  }
 
   if (state === 'stopped') {
     return <Notice title="Your seat moved" text="This seat is open in another tab, so this one has stopped." button="Use this tab" tap={() => setTab(tab + 1)} />
@@ -537,14 +541,14 @@ function NightPhase(props: PhaseProps) {
 function TalkPhase({ view, send, offset, problem, sending }: PhaseProps) {
   const [about, setAbout] = useState<'card' | 'suspect' | null>(null)
   const machines = hasMachines(view), now = useNow(offset, machines)
-  if (about) return <Claiming view={view} about={about} now={now} send={send} close={() => setAbout(null)} />
+  if (about) return <Claiming view={view} about={about} now={now} send={send} problem={problem} close={() => setAbout(null)} />
   const over = machines && nothingToAdd(view, now)
   return (
     <>
       <h1>Talk. Find the Monster.</h1>
       <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
-          {machines && <><ClaimButtons tap={setAbout} /><WhatTheySaid view={view} /></>}
+          {machines && <><ClaimButtons tap={setAbout} /><WhatTheySaid view={view} now={now} /></>}
           <p>Cards may have moved. You win or lose with the card you hold <b>now</b>.</p>
           {copycatOn(view.mix) && <p>{cardName('copycat')} goes first, and counts as the card it copied. That can be one more Monster. If it came from a vat, it is crew.</p>}
           <h2>Cards in this round</h2>
@@ -577,7 +581,7 @@ function VotePhase(props: PhaseProps) {
             <div className="people">
             {/* A second tap takes the tick back: a ticked name counts when the clock runs out, locked or not. */}
             <PlayerButtons view={view} chosen={seat === null ? [] : [seat]} tap={(s) => setSeat(s === seat ? null : s)} claims={hasMachines(view)} />
-          </div>{hasMachines(view) && <WhatTheySaid view={view} />}</div>
+          </div>{hasMachines(view) && <WhatTheySaid view={view} now={view.startedAt} />}</div>
         )}
       </Peek>
       <Go done={you.done} disabled={seat === null} problem={problem} sending={sending} onClick={lock}>Lock my vote</Go>

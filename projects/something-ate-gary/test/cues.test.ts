@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NightEvent } from '../src/game/engine'
 import { beatsFor, sceneStarts, voteLands } from '../src/client/beats'
-import { cues, type Seen } from '../src/client/cues'
+import { cues, once, type Seen } from '../src/client/cues'
 import { LINES } from '../src/client/lines'
 import { clipOf, humOf, lineNo } from '../src/client/sound'
 import type { PublicView } from '../src/server/views'
@@ -167,4 +167,10 @@ it('no line comes back before the others of its kind were heard', () => {
     const n = LINES[moment].length
     for (const code of ['WKDM', 'BCDF']) expect(new Set(Array.from({ length: n }, (_, round) => lineNo(moment, code, round))).size).toBe(n)
   }
+})
+
+it('four who sit down in one tap are heard once', () => {
+  const full = look('lobby'), one = { ...full, players: full.players.slice(0, 1) }
+  const list = cues({ view: one, now: 1_000_000 }, { view: full, now: 1_000_250 })
+  expect([heard(list), heard(once(list))]).toEqual([['join', 'join', 'join'], ['join']])
 })

@@ -5,7 +5,7 @@ import { believe, talesOf } from '../src/bots/think'
 import { nextLine, type Turn } from '../src/bots/turns'
 import { opinion, talkIn, type Claim, type Said } from '../src/game/claims'
 import type { NightEvent } from '../src/game/engine'
-import { ROLES, type Role } from '../src/game/roles'
+import { ROLES, SIDE, type Role } from '../src/game/roles'
 import type { Room } from '../src/game/round'
 import { movesDue, nextMove } from '../src/server/bots'
 import { phoneView, publicView, type Fact, type PhoneView, type You } from '../src/server/views'
@@ -57,6 +57,24 @@ describe('no machine can cheat', () => {
     expect(changed, 'and the changes were real').toBeGreaterThan(90)
     expect(lines).toBeGreaterThan(180)
   }, 30_000)
+  it('nor through the server: what moves, when, and what it does, with all it can’t know changed in the room', () => {
+    let lines = 0, votes = 0
+    for (let seed = 1; seed <= 16; seed++) {
+      const rng = mulberry(seed * 104_729)
+      const same = (room: Room, what: string) => {
+        const at = nextMove(room)!, moves = movesDue(room, at, mulberry(seed)), who = moves[0]!.event.by
+        const other = change(room, room.round!.seats.findIndex((s) => s.id === who), rng)
+        expect(nextMove(other), `${what}, seed ${seed}: when`).toBe(at)
+        expect(movesDue(other, at, mulberry(seed)), `${what}, seed ${seed}`).toEqual(moves)
+      }
+      const t = midTalk(seed, seed % 11)
+      if (nextMove(t.room) !== null) { same(t.room, 'a line'); lines++ }
+      const v = new Table(1, seed).fill(3 + (seed % 8)).to('vote')
+      // One machine at a time: what the others can't know is a secret of its own.
+      v.seats.forEach((s, i) => { if (s.bot) { const one = structuredClone(v.room); one.round!.done = v.seats.map((_, k) => k !== i); same(one, 'a vote'); votes++ } })
+    }
+    expect([lines > 10, votes > 60]).toEqual([true, true])
+  })
   it('but it isn’t blind: another card or another night changes most of its lines', () => {
     let same = 0, all = 0
     for (let seed = 1; seed <= 24; seed++) {
@@ -92,6 +110,26 @@ const took = (target: number, got: Role): Said => night({ type: 'thief-steals', 
 const many = <T,>(n: number, f: (rng: () => number) => T): T[] => Array.from({ length: n }, (_, i) => f(mulberry(i * 101 + 7)))
 const judges = (v: PhoneView) => many(40, (rng) => speak(v, { seat: v.you.seat!, does: 'judge', joke: false }, rng).says)
 const MIX: Role[] = ['monster', 'monster', 'psychic', 'thief', 'tech', 'crew', 'crew', 'crew']
+
+describe('the stories', () => {
+  /** Every machine's first line, over many rounds, and whether its teller was dealt a crew card. */
+  const first = Array.from({ length: 60 }, (_, seed) => {
+    const t = midTalk(seed + 1, 30), r = t.room.round!
+    return r.seats.flatMap((s, i) => { const c = s.bot && r.claims.find((x) => x.by === i); return c ? [{ says: c.says, honest: SIDE[r.dealt.seats[i]!] === 'crew', names: r.seats.length }] : [] })
+  }).flat()
+  it('never open with a card of the other side, taken or found', () => {
+    expect(first.length).toBeGreaterThan(200)
+    for (const { says } of first) for (const s of says) {
+      if (s.is === 'dealt') expect(SIDE[s.role]).toBe('crew')
+      if (s.is === 'night' && s.fact.type === 'thief-steals') expect(SIDE[s.fact.got]).toBe('crew')
+      if (s.is === 'night' && s.fact.type === 'guard-checks') expect(SIDE[s.fact.saw]).toBe('crew')
+    }
+  })
+  it('name the two of a swap in any order, true or made up', () => {
+    const order = (honest: boolean) => new Set(first.filter((l) => l.honest === honest).flatMap((l) => l.says.flatMap((s) => (s.is === 'night' && s.fact.type === 'tech-swaps' ? [s.fact.targets[0] < s.fact.targets[1]] : []))))
+    expect([order(true).size, order(false).size]).toEqual([2, 2])
+  })
+})
 
 describe('owning up', () => {
   const stole: [number, ...Said[]] = [0, dealt('thief'), took(2, 'crew')]
@@ -148,6 +186,12 @@ describe('what it believes', () => {
     expect(mind.selfMonster, 'nobody claims to have moved its card, but there is a Swap Tech').toBeGreaterThan(0.6)
     for (const x of [...mind.monster, ...mind.win, mind.nobody]) expect(Number.isFinite(x)).toBe(true)
     expect(mind.monster.reduce((a, b) => a + b, 0)).toBeCloseTo(2, 5)
+  })
+  it('takes nobody for the later one because they said the same again', () => {
+    const say = (by: number, role: Role): Claim => ({ by, at: 20_000, says: [{ is: 'dealt', role }], joke: null }), names = ['Ann', 'Bo', 'Cy']
+    const order = (...claims: Claim[]) => talesOf({ claims, names, cards: ['chief', 'crew', 'monster', 'crew', 'crew', 'monster'] }).map((t) => t?.order ?? null)
+    expect(order(say(0, 'chief'), say(1, 'chief'))).toEqual(order(say(0, 'chief'), say(1, 'chief'), say(0, 'chief')))
+    expect(order(say(0, 'chief'), say(1, 'chief'), say(0, 'crew'), say(0, 'chief'))).toEqual([3, 1, null])
   })
   it('thinks little of whoever told two stories', () => {
     const at = (claims: [number, ...Said[]][]) => { const v = seen(MIX, 2, 'crew', [], claims), t = talkIn(v); return believe(t.cards, talesOf(t), v.you, mulberry(5)).monster[1]! }

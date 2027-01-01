@@ -150,7 +150,6 @@
 .wall .hangs:has(.as) .tape { bottom: 3.85rem; }
 .wall .player { max-width: 100%; margin-top: 0.35rem; } .wall .player .name { font-size: 2.1rem; }
 
-/* The rule in base.css doesn't reach what `::before` and `::after` draw. */
 /* --- What somebody said they were, when they weren't: a speech mark and the card, on a strip by their name --- */
 .film .claim-strip { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; line-height: 1.1; white-space: nowrap; }
 .figure .claim-strip { position: absolute; z-index: 3; left: 50%; translate: calc(-50% + 1.9rem); animation: appear 0.2s 1s both; }
@@ -161,4 +160,5 @@
 .film :is(.sleeper, .strapped) .plug { font-size: 0.62em; margin: 0 0 0.25em; }
 .wall .badge .plug { justify-self: center; margin: 0 0 -0.6em; }
 
+/* The rule in base.css doesn't reach what `::before` and `::after` draw. */
 @media (prefers-reduced-motion: reduce) { .film *, .film *::before, .film *::after { animation: none !important; } }

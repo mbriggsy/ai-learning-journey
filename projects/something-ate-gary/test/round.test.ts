@@ -701,6 +701,7 @@ describe('a night with two questions', () => {
   it('can deal only rounds with the Copycat, and the usual ones where there are none', () => {
     const [plain, cat] = [mixes[4]![0]!, copycatMixes[4]![0]!]
     expect(mixesWith('copycat', { 3: [plain], 4: [plain, cat, plain] })).toEqual({ 3: [plain], 4: [cat] })
+    expect(mixesWith('copycat', { 4: [plain, cat] }, canPlay), 'a table that can’t play it').toEqual({ 4: [plain, cat] })
   })
   it('opens a room saved by a build that knew no Copycat, in every phase', () => {
     for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const) {

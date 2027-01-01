@@ -14,7 +14,7 @@ const { SIDE } = await import('../src/game/roles.ts')
 const { newRoom, nextDeadline, step } = await import('../src/game/round.ts')
 const { lastCard, reasonAgainst, talkIn } = await import('../src/game/claims.ts')
 const { movesDue, nextMove } = await import('../src/server/bots.ts')
-const { publicView } = await import('../src/server/views.ts')
+const { learned, publicView } = await import('../src/server/views.ts')
 const { MACHINES } = await import('../src/bots/crew.ts')
 const { canPlay } = await import('../src/bots/deck.ts')
 
@@ -39,9 +39,10 @@ function play(N, mix, seed, person) {
     const { claims } = room.round, opened = r().seats.every((s, i) => i === 0 || claims.some((c) => c.by === i))
     if (!(early && person !== 'fish' ? claims.some((c) => c.says.some((s) => s.is === 'ask')) : opened)) return
     said = true
-    const facts = r().night.events.filter((e) => e.seat === 0 || e.seats?.includes(0))
+    // What their phone told them. The night of a Monster or a Superfan can't be claimed, so those only name the card.
+    const facts = crew(dealt()[0]) ? learned(r().night.events, 0) : []
     const says = [{ is: 'dealt', role: dealt()[0] }]
-    if (person === 'honest' && facts[0]) says.push({ is: 'night', fact: toFact(facts[0]) })
+    if (person === 'honest' && facts[0]) says.push({ is: 'night', fact: facts[0] })
     if (person === 'fish') {
       victim = dealt().findIndex((c, i) => i > 0 && c === 'monster')
       if (victim < 0 || !mix.includes('thief') || r().seats.some((_, i) => lastCard(claims, i) === 'thief')) { victim = null; return }
@@ -49,7 +50,9 @@ function play(N, mix, seed, person) {
       says.splice(0, 1, { is: 'dealt', role: 'thief' }, { is: 'night', fact: { type: 'thief-steals', target: victim, got: claimed && claimed !== 'thief' && crew(claimed) ? claimed : mix.find((c) => crew(c) && c !== 'thief') } })
     }
     now += 1_500
+    const heard = room.round.claims.length
     go({ type: 'say', by: 'p0', phaseNo: room.phaseNo, says })
+    if (room.round.claims.length === heard) throw new Error(`refused: ${JSON.stringify(says)}`)
   }
   const lines = []
   while (room.phase !== 'result') {
@@ -65,17 +68,6 @@ function play(N, mix, seed, person) {
     if (before >= 0 && room.round.claims.length > before) lines.push({ claim: room.round.claims.at(-1), talk })
   }
   return { room, lines, victim, dealt: dealt(), final: r().night.final.seats, votes: r().votes, verdict: r().verdict }
-}
-function toFact(e) {
-  switch (e.type) {
-    case 'pair-meets': return { type: e.type, others: e.seats.filter((s) => s !== 0) }
-    case 'psychic-player': return { type: e.type, target: e.target, saw: e.saw }
-    case 'psychic-vats': return { type: e.type, vats: e.vats, saw: e.saw }
-    case 'thief-steals': return { type: e.type, target: e.target, got: e.got }
-    case 'tech-swaps': return { type: e.type, targets: e.targets }
-    case 'chief-swaps': return { type: e.type, vat: e.vat }
-    default: return { type: 'guard-checks', saw: e.saw }
-  }
 }
 
 /** What kind of story an opening is. Null for one that names the other Clone: that one clears its teller, and we know it. */
@@ -100,7 +92,9 @@ function shard(N, mode, from, to) {
     const crewWon = r.verdict.winner === 'crew', monstersWon = ['monster', 'superfan'].includes(r.verdict.winner)
     add('n'); add('crew', crewWon)
     if (mode === 'honest' || mode === 'silent') {
-      if (crew(r.dealt[0])) { add('an'); add('a', out.includes(0)) }
+      // Like with like: a crew person beside crew machines.
+      if (!crew(r.dealt[0])) continue
+      add('an'); add('a', out.includes(0))
       r.dealt.forEach((c, i) => { if (i && crew(c)) { add('bn'); add('b', out.includes(i)) } })
       continue
     }
@@ -112,7 +106,9 @@ function shard(N, mode, from, to) {
       if (!seen.has(by)) {
         seen.add(by)
         const kind = kindOf(says)
-        openers.push([by, says.find((s) => s.is === 'dealt')?.role])
+        openers.push([by, says.find((s) => s.is === 'dealt')?.role, kind === 'pair alone'])
+        const swap = says.find((s) => s.fact?.type === 'tech-swaps')?.fact.targets
+        if (swap) { add('swap|n'); const z = swap[0] > swap[1] ? 'swap|down' : 'swap|up'; add(`${z}n`); add(z, !crew(card)) }
         if (kind) for (const z of [`o|${q}|${kind}`, `o|${q}|*`]) { add(`${z}|n`); add(`${z}|M`, card === 'monster'); add(`${z}|F`, card === 'superfan'); add(`${z}|Q`, card === 'leaver') }
         continue
       }
@@ -123,6 +119,9 @@ function shard(N, mode, from, to) {
       const how = !sus ? 'nobody' : sus.why && sus.why.type !== 'unbacked' ? 'reason' : some ? 'bare though' : 'bare'
       for (const z of [how, '*']) { add(`a|${z}|n`); add(`a|${z}|B`, SIDE[now] === 'monster'); if (q === 'Q') { add(`a|${z}|qn`); add(`a|${z}|Q`, now === 'leaver') } }
     }
+    // Two who each say the other Clone is in a vat: only one of them can be honest, like two on one card.
+    const lone = openers.filter(([, c, alone]) => c === 'pair' && alone)
+    if (lone.length === 2) { add('two|n'); add('two|1', !crew(r.dealt[lone[0][0]])); add('two|2', !crew(r.dealt[lone[1][0]])) }
     for (const card of new Set(openers.map(([, c]) => c))) {
       const who = openers.filter(([, c]) => c === card)
       if (card && who.length === 2 && mix.filter((c) => c === card).length === 1) { add('two|n'); add('two|1', !crew(r.dealt[who[0][0]])); add('two|2', !crew(r.dealt[who[1][0]])) }
@@ -171,6 +170,7 @@ if (process.argv[2] === 'shard') {
       for (const w of ['M', 'F', 'Q']) { const v = off(b[`o|${q}|${kind}|${w}`], b[key], b[`o|${q}|*|${w}`], b[`o|${q}|*|n`]); if (v) miss(`opening "${kind}" comes from ${{ M: 'a Monster', F: 'the Superfan', Q: 'the Quitter' }[w]} x${v}`) }
     }
     if (b['two|n'] >= 100) for (const i of [1, 2]) { const p = b[`two|${i}`] / b['two|n'], e = 3 * Math.sqrt(p * (1 - p) / b['two|n']); if (p + e < 0.4 || p - e > 0.65) miss(`of two on one card, number ${i} is bad ${pc(p, 1)}`) }
+    for (const z of ['up', 'down']) { const v = off(b[`swap|${z}`], b[`swap|${z}n`], (b['swap|up'] ?? 0) + (b['swap|down'] ?? 0), b['swap|n'] ?? 1); if (v) miss(`a Swap Tech who names the two ${z === 'up' ? 'in' : 'against'} the order of the table comes from a liar x${v}`) }
     for (const z of ['reason', 'bare though']) for (const [w, n] of [['B', 'n'], ['Q', 'qn']]) { const v = off(b[`a|${z}|${w}`], b[`a|${z}|${n}`] ?? 0, b[`a|*|${w}`], b[`a|*|${n}`] ?? 1); if (v) miss(`accusing with "${z}" comes from ${w === 'B' ? 'the Monster side' : 'the Quitter'} x${v}`) }
     for (const [who, z] of [['honest', honest], ['silent', silent]]) if (rate(z) - 3 * se(z) > (N === 3 ? 1.5 : 1.3)) miss(`a person who is ${who} goes out x${rate(z).toFixed(2)}`)
   }

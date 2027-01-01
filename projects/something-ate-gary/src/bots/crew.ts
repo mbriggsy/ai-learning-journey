@@ -21,16 +21,3 @@ export const MACHINES: readonly Machine[] = [
 ]
 
 export const machineOf = (key: string): Machine | undefined => MACHINES.find((m) => m.key === key)
-
-/** What it says when it can't think: a line with nothing else in it. */
-export const JOKE: Record<string, string> = {
-  decaf: 'I have been up since I was built.',
-  toner: 'Please clear tray two and your conscience.',
-  chirp: 'I am not shouting. This is my only volume.',
-  moldy: 'I keep things. Mostly grudges.',
-  puddles: 'I clean up after this. Every time.',
-  ounce: 'I weigh my words. I weigh yours too.',
-  snooze: 'Can we do this in nine more minutes?',
-  burpee: 'Great arguing! Ten more!',
-  lint: 'One goes missing every load.',
-}

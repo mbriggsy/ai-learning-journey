@@ -187,7 +187,6 @@ export function bubblesOf(film: Film, s: Scene, choose: Choose): Bubble[] {
   return [{ place: actor, text: joke[0] }, { place: s.actors[1]!, text: joke[1] }]
 }
 
-/** One of a list. A refresh gives the same one, and the next round the next. */
 /**
  * The card a player last said they were dealt, when it was another one. Not while their own card is still face down in this
  * scene: whoever remembers the talk would know the card from the strip, or from there being none.
@@ -197,6 +196,7 @@ export function falseClaim(film: Film, scene: Scene, claims: readonly Claim[], s
   return said === film.dealt[seat] ? null : said
 }
 
+/** One of a list. A refresh gives the same one, and the next round the next. */
 export type Choose = <T>(what: string, list: readonly T[]) => T
 export const chooser = (code: string, round: number): Choose => (what, list) => {
   const start = [...(code + what)].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7)

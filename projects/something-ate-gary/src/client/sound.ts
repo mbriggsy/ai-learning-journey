@@ -2,7 +2,7 @@
 // Clips are not in this public repo (plan 004, Sound). One that is missing is skipped: every word is on the screen too.
 import type { PublicView } from '../server/views'
 import { roundNo } from './beats'
-import { EFFECTS, cues, type Cue, type Effect, type Seen } from './cues'
+import { EFFECTS, cues, once, type Cue, type Effect, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
 /** The quiet music under a phase, and how loud. The night's gives nobody away: it is even from end to end. */
@@ -76,7 +76,7 @@ export class Sound {
     if (this.last && this.last.view.phaseNo !== next.view.phaseNo) this.hush()
     this.last = next
     this.setHum(next.view)
-    for (const cue of cues(last, next)) this.play(cue, next.view)
+    for (const cue of once(cues(last, next))) this.play(cue, next.view)
   }
 
   private play(cue: Cue, view: PublicView): void {

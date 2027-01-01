@@ -1,7 +1,7 @@
 // On the phone: telling the machines what you were and whom you suspect, and the list of what everyone said. Nothing here
 // looks at the card this phone holds. The steps follow the card you say, so a claim looks the same whoever makes it.
-import { useState, type ReactNode } from 'react'
-import { claimOf } from './bubbles'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { claimOf, heardSoFar } from './bubbles'
 import { opinion, stories, talkIn, type Said } from '../game/claims'
 import { MAX_PLAYERS, VATS, type Role } from '../game/roles'
 import { makeRoom, wordsOf } from '../game/said'
@@ -12,7 +12,8 @@ import { bare, namer, the, vat } from './words'
 import './claiming.css'
 
 export { claimOf }
-type Send = (m: FromScreen) => void
+/** False when it couldn't be sent. */
+type Send = (m: FromScreen) => boolean
 
 export const hasMachines = (view: PublicView): boolean => view.players.some((p) => p.bot && (p.seat !== null || view.phase === 'lobby' || view.phase === 'result'))
 
@@ -61,8 +62,10 @@ function didText(f: Fact, name: (seat: number) => string): string {
 }
 
 /** One line for each seat: the newest card, what they did, and whom they suspect. No jokes. */
-export function WhatTheySaid({ view }: { view: PhoneView }) {
-  const name = namer(view), { claims } = view
+export function WhatTheySaid({ view, now }: { view: PhoneView; now: number }) {
+  const name = namer(view), heard = heardSoFar(view, now).length
+  // Nobody reads a line here before the main board has said it: until then it can still be taken back. Your own shows at once.
+  const claims = view.claims.filter((c, i) => i < heard || c.by === view.you.seat)
   return (
     <section className="heard">
       <h2>What everyone said</h2>
@@ -121,8 +124,13 @@ function saysOf(d: Draft): Said[] {
 
 const toggled = (list: number[], n: number): number[] => (list.includes(n) ? list.filter((x) => x !== n) : [...list, n])
 
-/** Takes the place of the talk page until it is said, or until you go back. */
-export function Claiming({ view, about, now, send, close }: { view: PhoneView; about: 'card' | 'suspect'; now: number; send: Send; close: () => void }) {
+/** A second tap meant for the button that stood here before doesn't count. */
+const TOO_SOON = 500
+/** After this long without an answer, "Say it" can be tapped again. By then the link has been made anew. */
+const NO_WORD = 4_000
+
+/** Takes the place of the talk page until the station has it, or until you go back. */
+export function Claiming({ view, about, now, send, problem, close }: { view: PhoneView; about: 'card' | 'suspect'; now: number; send: Send; problem?: string | undefined; close: () => void }) {
   /** Every step so far, the newest last, so each can be taken back. */
   const [past, setPast] = useState<Draft[]>([EMPTY])
   const d = past.at(-1)!, step = stepOf(d, about), name = namer(view)
@@ -137,6 +145,26 @@ export function Claiming({ view, about, now, send, close }: { view: PhoneView; a
     // Without the first tick of two, or the second one would be there already.
     const last = past.at(-2)!
     setPast([...past.slice(0, -2), step === 'say' || stepOf(last, about) !== 'two' && stepOf(last, about) !== 'look' ? last : { ...last, seats: [], vats: [] }])
+  }
+
+  // It is said once the record has it. A tap that went nowhere leaves every step where it was.
+  const mine = view.claims.filter((c) => c.by === view.you.seat), newest = `${mine.length} ${mine.at(-1)?.at}`
+  const [before, setBefore] = useState<string | null>(null)
+  const shown = useRef(0)
+  useEffect(() => { shown.current = Date.now() }, [step])
+  // The talk page says why, when the station won't have it.
+  useEffect(() => { if (before !== null && (newest !== before || problem)) close() })
+  useEffect(() => {
+    if (before === null) return
+    const t = setTimeout(() => setBefore(null), NO_WORD)
+    return () => clearTimeout(t)
+  }, [before])
+  const say = () => {
+    if (before !== null || Date.now() - shown.current < TOO_SOON) return
+    if (!send({ type: 'say', phaseNo: view.phaseNo, says: saysOf(d) })) return
+    // The round's clock stands still in a pause, so a new claim may look just like the one it replaces.
+    if (view.pausedAt !== null) close()
+    else setBefore(newest)
   }
 
   const people = view.players.filter((p) => p.seat !== null && p.seat !== view.you.seat).sort((a, b) => a.seat! - b.seat!)
@@ -173,7 +201,8 @@ export function Claiming({ view, about, now, send, close }: { view: PhoneView; a
         {step === 'say' && <><blockquote className="about-to">{wordsOf({ ...talk, claims: makeRoom(talk, view.you.seat!, saysOf(d), (view.pausedAt ?? now) - view.startedAt) }, view.you.seat!, saysOf(d))}</blockquote><p>It doesn’t have to be true. The main board says it out loud.</p></>}
       </main>
       <footer className="claim-foot">
-        {step === 'say' ? <Tap className="go" tap={() => { send({ type: 'say', phaseNo: view.phaseNo, says: saysOf(d) }); close() }}>Say it</Tap>
+        {problem && before === null && <p className="problem" role="alert">{problem}</p>}
+        {step === 'say' ? <Tap className="go" tap={say}>{before === null ? 'Say it' : 'Saying it'}</Tap>
           : d.role && <Tap className="go" tap={() => go({ bare: true })}>Just say that</Tap>}
         <Tap className="plain" tap={back}>Back</Tap>
       </footer>

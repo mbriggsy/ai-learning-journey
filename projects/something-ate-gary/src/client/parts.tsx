@@ -7,14 +7,14 @@ import { FACE_ART, helmet } from './art'
 
 /** Ticks a few times a second while there is a clock to show. */
 export function useNow(offset: number, on = true): number {
-  const [now, setNow] = useState(() => Date.now() + offset)
+  // The time of this very drawing, or a new view would first be drawn with a time from before it came.
+  const [, draw] = useState(0)
   useEffect(() => {
-    setNow(Date.now() + offset)
     if (!on) return
-    const t = setInterval(() => setNow(Date.now() + offset), 250)
+    const t = setInterval(() => draw((n) => n + 1), 250)
     return () => clearInterval(t)
-  }, [offset, on])
-  return now
+  }, [on])
+  return Date.now() + offset
 }
 
 export const secondsLeft = (endsAt: number, now: number): number => Math.max(0, Math.ceil((endsAt - now) / 1000))

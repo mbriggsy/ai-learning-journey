@@ -120,17 +120,19 @@ function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Rol
   const count = (r: Role) => cards.filter((c) => c === r).length
   const says = talk.names.map((_, i) => (i === me ? null : lastCard(claims, i)))
   const draw = () => crewStory(talk, me, dealt, allies, rng)
+  /** A Clone who named the other one leaves no third. After one whose partner is in a vat, another can still say the same. */
+  const clones = talk.names.some((_, i) => i !== me && stories(claims, i).at(-1)?.facts.some((f) => f.type === 'pair-meets' && f.others.length > 0))
   const clone = says.includes('pair')
   let first: Story | null = null
-  if (seen && isCrew(seen) && !(seen === 'pair' && clone)) {
+  if (seen && isCrew(seen) && !(seen === 'pair' && clones)) {
     // Alone, and it saw a crew card in a vat: nobody else was dealt that one.
     for (let k = 0; k < 4000 && first?.role !== seen; k++) first = draw()
   } else {
     for (let k = 0; k < 200; k++) {
       first = draw()
       const { role } = first
-      // Only one Clone can have the other one in a vat.
-      if (role === 'pair' && (clone || rng() > 3 / (N + 2))) continue
+      // Only one Clone can have the other one in a vat. But if no second one ever said so, the first would always be the liar.
+      if (role === 'pair' && (clones || rng() > 3 / (N + 2) || (clone && rng() < 1 / 3))) continue
       if (allies.some((a) => says[a] === role) && count(role) < 3) continue
       // The first of two who claim one card would nearly always be the liar.
       if (says.filter((s) => s === role).length >= count(role) && rng() < 1 / 3) continue
@@ -165,7 +167,7 @@ function crewStory({ cards, claims, names }: Talk, me: number, dealt: Role, alli
       return { role, fact: { type: 'psychic-player', target: a, saw: no(saw) ? someCrew() : saw } }
     }
     case 'thief': return { role, fact: { type: 'thief-steals', target: a, got: said(a) ?? someCrew() } }
-    case 'tech': return { role, fact: { type: 'tech-swaps', targets: [Math.min(a, b), Math.max(a, b)] } }
+    case 'tech': return { role, fact: { type: 'tech-swaps', targets: [a, b] } } // in any order, as choose() picks them
     case 'chief': return { role, fact: { type: 'chief-swaps', vat: Math.floor(rng() * VATS) } }
     case 'guard': return { role, fact: { type: 'guard-checks', saw: rng() < 0.85 ? 'guard' : someCrew() } }
     case 'pair': return { role, fact: { type: 'pair-meets', others: [] } }

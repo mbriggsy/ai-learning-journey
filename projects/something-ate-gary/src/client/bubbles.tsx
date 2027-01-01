@@ -4,7 +4,7 @@ import { machineOf } from '../bots/crew'
 import { JOKES } from '../bots/jokes'
 import { nothingToAdd } from '../bots/turns'
 import { lastCard, talkIn, type Claim } from '../game/claims'
-import { lineText, onBoard, readingTime } from '../game/said'
+import { goesUp, lineText, onBoard, readingTime } from '../game/said'
 import type { PublicView } from '../server/views'
 import type { Choose } from './film-words'
 import { Badge, SpeechMark } from './parts'
@@ -47,23 +47,23 @@ const LEFT = 1, RIGHT = 66
 
 export function Bubbles({ view, now }: { view: PublicView; now: number }) {
   const talk = talkIn(view), at = onBoard(talk, now - view.startedAt)
-  // A line that stood here when the page opened makes no entrance.
-  const [first] = useState(at)
   if (at < 0) return null
   const captain = view.players.find((p) => p.id === view.captain)
   return (
     <section className="spoken" aria-live="polite">
       {nothingToAdd(view, now)
-        ? <div className="spoken-over panel"><h1>The machines have nothing to add.</h1><p>Talk as long as you like.{captain && <> Then {captain.name} calls the vote.</>}</p></div>
+        ? <div className="spoken-over panel"><h1>The machines have nothing to add.</h1><p>Talk on until the clock runs out{captain && <>, or {captain.name} can call the vote</>}.</p></div>
         : <>
-          {at > 0 && <Spoken key={at - 1} view={view} no={at - 1} small />}
-          <Spoken key={at} view={view} no={at} fresh={at > first} />
+          {at > 0 && <Spoken key={at - 1} view={view} no={at - 1} now={now} small />}
+          <Spoken key={at} view={view} no={at} now={now} />
         </>}
     </section>
   )
 }
 
-function Spoken({ view, no, small, fresh }: { view: PublicView; no: number; small?: boolean; fresh?: boolean }) {
+function Spoken({ view, no, now, small }: { view: PublicView; no: number; now: number; small?: boolean }) {
+  // How long it had been up when it was first drawn: by the round's clock, so a refresh or a pause in the middle shows the rest of it.
+  const [age] = useState(() => now - view.startedAt - goesUp(talkIn(view))[no]!.from)
   const { by } = view.claims[no]!
   const p = view.players.find((x) => x.seat === by)!
   const { text, joke } = lineText(talkIn(view), no)
@@ -71,12 +71,12 @@ function Spoken({ view, no, small, fresh }: { view: PublicView; no: number; smal
   const spot = useSpot(index, view.players.length)
   const kind = p.bot ? machineOf(p.bot)?.is : 'from the phone'
   return (
-    <div className={`spoken-line ${small ? 'small' : ''} ${fresh ? 'fresh' : ''}`}>
+    <div className={`spoken-line ${small ? 'small' : age < 1_000 ? 'fresh' : ''}`}>
       <Badge n={p.badge} bot={p.bot} />
       <div className="spoken-who"><b>{p.name}</b><em>{kind}</em></div>
       <p>{text}</p>
       {/* The joke lands after the sentence has been read. */}
-      {joke && !small && <p className="spoken-joke" style={fresh ? { animationDelay: `${readingTime(text.length) - 900}ms` } : undefined}>{joke}</p>}
+      {joke && !small && <p className="spoken-joke" style={{ animationDelay: `${readingTime(text.length) - 900 - age}ms` }}>{joke}</p>}
       {!small && spot !== null && <Tail to={spot} />}
     </div>
   )

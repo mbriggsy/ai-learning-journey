@@ -23,7 +23,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .spoken-line.fresh { transform-origin: 50% 100%; animation: spoken-in 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
-  .spoken-line.fresh .spoken-joke { animation: spoken-joke 0.18s ease-out backwards; }
+  .spoken-joke { animation: spoken-joke 0.18s ease-out backwards; }
 }
 /* Whoever speaks stands up from the ledge, so nobody has to follow a thread across the board. */
 .crew .speaking .badge { scale: 1.3; transform-origin: 50% 100%; }

@@ -498,6 +498,7 @@ async function solo() {
     await phone.tap('.claim-cards .choice >> nth=0')
     await phone.waitForSelector('.about-to')
     const words = await phone.locator('.about-to').innerText()
+    await sleep(700) // a tap this soon after the last one doesn't count
     await phone.tap('text=Say it')
     await phone.waitForSelector('.claim-buttons')
     await sleep(700)
@@ -633,7 +634,7 @@ try {
   }
   if (process.argv[3] !== 'clicks') {
     assert(messages > (part === 'machines' ? 60 : 1000), 'too few messages to have searched anything')
-    if (CARD === 'copycat') assert(asked1 > 100, `phones were asked question 1 only ${asked1} times`)
+    if (CARD === 'copycat' && part !== 'machines') assert(asked1 > 100, `phones were asked question 1 only ${asked1} times`)
     say(`${messages} messages searched, no leaks. Question 1 was asked ${asked1} times.`)
   }
 } finally {

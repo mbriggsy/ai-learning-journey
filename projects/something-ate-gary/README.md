@@ -42,7 +42,7 @@ Do this before the family sits down.
 
 ## Too few people?
 
-The captain can fill the empty chairs with computer players: tap **Fill the table to 5 with computer players** in the lobby or after a round. They are the station's machines, from a tired coffee machine to a smoke alarm that panics. They get a card like everybody else, and they talk, lie and vote. What they say goes up on the TV. To answer them, tap **Say what I was** or **Say who I suspect** on your phone; it doesn't have to be true. They cost nothing, and one person can play a whole round with them. When the chairs run out, the newest machine gives up its seat to the next person who joins.
+The captain can fill the empty chairs with computer players: tap **Fill the table to 5 with computer players** in the lobby or after a round. They are the station's machines, from a tired coffee machine to a smoke alarm that panics. They get a card like everybody else, and they talk, lie and vote. What they say goes up on the TV. To answer them, tap **Say what I was** or **Say who I suspect** on your phone; it doesn't have to be true. They cost nothing, and one person can play a whole round with them. When the chairs run out, the newest machine gives up its seat to the next person who joins. The machines don't know the Copycat yet, so it stays home while one of them plays.
 
 ## Try it alone
 

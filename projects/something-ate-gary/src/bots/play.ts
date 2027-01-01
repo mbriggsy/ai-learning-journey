@@ -224,9 +224,10 @@ function whomToThrowOut(view: PhoneView, talk: Talk, rng: Rng): number | null {
   if ((quitter || monster) && accused.length && rng() < 0.5) list = accused
 
   // A Brain Thief knows what they left behind: their own card. One who took something bad would always name the one they
-  // robbed, and an honest one hardly ever. Not never, or naming them would clear the speaker.
+  // robbed, and an honest one hardly ever. Not never, or naming them would clear the speaker. With three players there is
+  // only one other to name, and naming that one without a reason gave the Monster away instead.
   const robbed = stories(talk.claims, me).at(-1)?.facts.find((f) => f.type === 'thief-steals')?.target
-  if ((quitter || monster) && robbed !== undefined && list.length > 1 && rng() < 0.75 && !['saw-monster', 'monster-moved'].includes(reasonAgainst(talk, robbed)?.type ?? '')) list = list.filter((i) => i !== robbed)
+  if ((quitter || monster) && robbed !== undefined && N > 3 && list.length > 1 && rng() < 0.75 && !['saw-monster', 'monster-moved'].includes(reasonAgainst(talk, robbed)?.type ?? '')) list = list.filter((i) => i !== robbed)
 
   const heard = talk.names.map((_, i) => talk.names.reduce((sum, _name, j) => {
     if (j === me || opinion(talk.claims, j) !== i) return sum

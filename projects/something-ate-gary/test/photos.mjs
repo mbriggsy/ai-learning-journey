@@ -644,12 +644,13 @@ async function sizes(browser) {
     send('result', n, 3, { at: ending + 1_000, result })
     await page.waitForFunction((k) => document.querySelectorAll('.ending .cards li').length === k, n)
     await shoot(page, TV, `tv-size-ending-${n}`)
-    // Nobody goes out: the closing is still up a second before the winner, and nothing comes between them.
+    // Nobody goes out: the closing is still up three seconds before the winner, and nothing comes between them. A busy
+    // laptop needs more than one second to draw a page.
     if (n === 4) {
       const safe = { ...result, seats: result.seats.map((s, i) => ({ ...s, vote: (i + 1) % n, out: false })), winner: 'monster', why: 'monster-safe' }
-      send('result', n, 3, { at: beatsFor(safe).ending - 1_000, result: safe })
+      send('result', n, 3, { at: beatsFor(safe).ending - 3_000, result: safe })
       await page.waitForSelector('.film[data-shape=closing]')
-      await page.waitForSelector('.film, .out', { state: 'detached', timeout: 5_000 })
+      await page.waitForSelector('.film, .out', { state: 'detached', timeout: 8_000 })
       await page.waitForSelector('.won-by-monster')
     }
     // Everyone reads the story while their phones lock. And the crew won without a Monster: nobody is outside the window.

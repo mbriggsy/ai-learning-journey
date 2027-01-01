@@ -209,6 +209,9 @@ if (process.argv[2] === 'shard') {
     if (sum(`${all}|n`)) console.log(`all sizes, ${what}: ${n} of ${sum(`${all}|n`)} times, from the bad side ${pc(sum(`${z}|B`), n)} against ${pc(sum(`${all}|B`), sum(`${all}|n`))}`)
     if (v) misses.push(`${what} is on the bad side x${v}`)
   }
-  for (const [kind, z] of Object.entries(rare)) if (kind !== '*') { const v = z.bad / z.n / (rare['*'].bad / rare['*'].n); console.log(`all sizes, "${kind}": ${z.n} times, from a liar x${v.toFixed(2)}`); if (z.n >= 100 && (v < 0.5 || v > 1.5)) misses.push(`opening "${kind}" comes from a liar x${v.toFixed(2)}`) }
+  // One copied card against all copies: with Clones about, a copy of any other card is a lie more often, whoever says it, because a copied Clone isn't counted.
+  const copies = { n: 0, bad: 0 }
+  for (const [kind, z] of Object.entries(rare)) if (kind.startsWith('copied ')) { copies.n += z.n; copies.bad += z.bad }
+  for (const [kind, z] of Object.entries(rare)) if (kind !== '*') { const all = kind.startsWith('copied ') ? copies : rare['*'], v = z.bad / z.n / (all.bad / all.n); console.log(`all sizes, "${kind}": ${z.n} times, from a liar x${v.toFixed(2)}`); if (z.n >= 100 && (v < 0.5 || v > 1.5)) misses.push(`opening "${kind}" comes from a liar x${v.toFixed(2)}`) }
   console.log(misses.length ? `MISSED:\n  ${misses.join('\n  ')}` : 'Every mark is met.')
 }

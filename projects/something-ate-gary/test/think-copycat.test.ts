@@ -67,6 +67,14 @@ describe('the Copycat among machines', () => {
     const taken = silent.filter((says) => says[1]!.is === 'copied' && says[1]!.role === 'psychic').length / silent.length
     expect(taken).toBeLessThan(0.15)
   })
+  it('made up, never found the Swap Tech’s card at dawn: nobody else could have moved that one', () => {
+    const cards: Role[] = ['monster', 'monster', 'copycat', 'guard', 'tech', 'chief', 'crew', 'crew']
+    const v = seen(cards, 2, 'copycat', [{ type: 'monsters-meet', others: [3] }], [[0, dealt('guard')], [1, dealt('guard')], [4, dealt('guard')]], { seat: 3, card: 'monster', byStation: false })
+    const found = many(50, (rng) => speak(v, { seat: 2, does: 'open', joke: false }, rng).says).flatMap((says) => says.flatMap((s) => (s.is === 'night' && s.fact.type === 'guard-checks' ? [s.fact.saw] : [])))
+    expect(found.length).toBeGreaterThan(20)
+    expect(found.filter((saw) => saw !== 'copycat').length, 'it does say that its card had changed').toBeGreaterThan(0)
+    expect(found).not.toContain('tech')
+  })
   it('is believed no less for telling more, when the one it copied says the same', () => {
     const cards: Role[] = ['monster', 'monster', 'copycat', 'guard', 'tech', 'psychic', 'crew', 'crew']
     for (const card of ['guard', 'psychic'] as const) {

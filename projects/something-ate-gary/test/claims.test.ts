@@ -203,6 +203,8 @@ describe('a round with the Copycat', () => {
     // Two who say the same card, and two who were both at the same deal: one of them lies, Copycat or not.
     expect(answer(cats([DI, 'chief'], [BO, 'chief']), DI, BO)).toMatch(/^Bo, that can’t be true\. We both say Chief/)
     expect(answer(cats([DI, 'chief'], [BO, 'copycat', copied(DI, 'tech')]), DI, BO)).toBe('Bo, that can’t be true. I was dealt the Chief, and you say I was the Swap Tech.')
+    // Ann saw the Copycat's card where Bo had swapped it. Di lies and says Copycat too, but that makes Ann no liar.
+    expect(answer(cats([BO, 'copycat'], [DI, 'copycat'], [ANN, 'thief', took(VIC, 'copycat')]), DECAF, ANN)).toBe('Ann, that doesn’t add up. Bo says Copycat, and there is one.')
     // A Clone only knows whom they met.
     const met = cats([VIC, 'pair', { type: 'pair-meets', others: [BO] }], [BO, 'chief'])
     expect(accuse(met, VIC, BO)).toBe('Bo, I think it’s you. I met you.')

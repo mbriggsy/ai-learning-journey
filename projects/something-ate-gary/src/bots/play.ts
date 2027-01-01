@@ -204,10 +204,10 @@ function crewStory({ cards, claims, names }: Talk, me: number, part: Role, allie
     case 'tech': return story({ type: 'tech-swaps', targets: [a, b] }) // in any order, as choose() picks them
     case 'chief': return story({ type: 'chief-swaps', vat: Math.floor(rng() * VATS) })
     case 'guard': {
-      // Only what can have landed there: the Brain Thief leaves their own card, the Swap Tech any but theirs, and a Copycat any.
+      // Only what can have landed there: the Brain Thief leaves their own card, the Swap Tech any but theirs, and the Copycat any. Whoever says they are the Copycat has no other one to do that.
       const thief = cards.includes('thief'), tech = cards.includes('tech')
       let saw: Role = role
-      if (rng() >= 0.85 && (thief || tech)) { saw = thief && (!tech || rng() < 0.5) ? 'thief' : someCrew(); for (let k = 0; saw === 'tech' && !cards.includes('copycat') && k < 30; k++) saw = someCrew() }
+      if (rng() >= 0.85 && (thief || tech)) { saw = thief && (!tech || rng() < 0.5) ? 'thief' : someCrew(); for (let k = 0; saw === 'tech' && (copied || !cards.includes('copycat')) && k < 30; k++) saw = someCrew() }
       return story({ type: 'guard-checks', saw })
     }
     // A friend who says that they copied this Clone would have met it. Anybody else who says so knows that it is false.
@@ -291,9 +291,9 @@ function whomToThrowOut(view: PhoneView, talk: Talk, rng: Rng): number | null {
     if (j === me || opinion(talk.claims, j) !== i) return sum
     return sum + (view.players.find((p) => p.seat === j)?.bot ? 0.25 : 1) / N
   }, 0))
-  // With the Copycat about, its story and the one it copied back each other up, and whoever has said nothing stood out at
-  // five seats. They may only not have found the button.
-  const silent = (i: number) => copycat && !told[i] && !view.players.find((p) => p.seat === i)?.bot
+  // With the Copycat about, its story and the one it copied back each other up, and at a small table whoever has said nothing
+  // stood out. They may only not have found the button. Not at bigger ones, or saying nothing would be the best way to hide.
+  const silent = (i: number) => copycat && N <= 5 && !told[i] && !view.players.find((p) => p.seat === i)?.bot
   const score = (i: number): number => {
     const s = quitter ? -table.win[i]!
       : monster ? table.win[i]! + heard[i]! - 3 * mind.monster[i]! - 2 * mind.quitter[i]!

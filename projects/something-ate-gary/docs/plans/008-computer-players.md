@@ -619,10 +619,13 @@ Three things hold for all of them:
 
 - It always says "I was dealt the Copycat". One that copied a crew card then tells the truth about the copy and the night. One that copied a Monster, the Superfan or the Quitter lies about the copy: anybody, with the crew card that player claimed. Of those who haven't spoken, it names the one it really copied or a friend, who will back it up, and a card by its count.
 - No made-up Copycat copied a Clone: the two would have met, and that Clone would say so.
+- Of the cards it could name for somebody silent, one that is claimed already is passed over five times in six: honest copies name such a card now and then.
 - Another liar claims the Copycat in one draw of eight. The real one already says so whatever it copied, so the bad side has its share of these stories without them. A lone Monster that saw the Copycat in a vat claims it, like any crew card.
-- A liar whom a Copycat names as the one it copied says that very card when its turn comes, as somebody honest would. Only after a friend or another machine. After a person it doesn't: whoever is dealt a Monster knows who was at the meeting, so that person lies or is asking, and could name any card to see who agrees.
-- On the Monster side it joins those who accuse with a reason three times in four, not half the time: with the Copycat about, the crew hardly ever pass over a reason.
-- A Copycat that copied a Monster owns up like one that was dealt it: "I lied before. I was dealt the Copycat. I copied Vic's card: the Monster. Di took my card."
+- A liar whom a Copycat names as the one it copied says that very card when its turn comes, as somebody honest would. Only after another machine, or somebody it met at the Monsters' meeting. After any other person it doesn't: they know they never copied it, and could name any card to see who agrees. The Superfan sees the Monsters and isn't at that meeting. The same goes for naming the other Clone.
+- On the Monster side it joins those who accuse with a reason three times in four, not half the time, and nine times in ten at four seats: with the Copycat about, the crew hardly ever pass over a reason. When only a friend stands accused, it turns on the friend.
+- A bad Copycat whose story is backed by the one it says it copied leaves that player alone nine times in ten.
+- At four and five seats a person who has said nothing gets 0.1 off: otherwise they stood out.
+- A Copycat that copied a Monster owns up like one that was dealt it: "I lied before. I was dealt the Copycat. I copied Vic's card: the Monster. Di took my card." Whoever owns up names the one who moved their card first, and the Copycat goes before everybody.
 - Who took or found the Copycat's card says so. They can't know what it counts as, so they have nothing to hide.
 - **What a look proves.** The Copycat swaps before anybody looks. So where it says it swapped, somebody's look says nothing about the deal, and a Monster seen there is followed from there without that swap. A player may even find their own card somewhere else. And a Clone that somebody met may be the Copycat.
 

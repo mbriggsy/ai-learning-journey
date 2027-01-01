@@ -2,7 +2,7 @@
 title: "The board said things that weren't so, because a sentence written for the simple case was used for all of them"
 date: 2026-12-31
 modules: [src/game/said.ts, src/game/claims.ts]
-tags: [words, sentences, claims, reasons, truth, testing, random-talks]
+tags: [words, sentences, claims, reasons, truth, testing, random-talks, copycat, looked, met, certain]
 ---
 
 ## Problem
@@ -32,3 +32,11 @@ Each reason is a type with one sentence, and the sentence was written with one e
 ## Also Applies To
 
 The film's captions and the winner's reasons. Every new `Why` in `claims.ts`. The Copycat will have two cards to speak of, so each sentence about "dealt" has to be read again.
+
+## Extended (2027-01-01): a new card makes an old certainty a maybe
+
+The Copycat swaps before anybody looks. Until then "I looked at Vic: the Chief" had meant "Vic was dealt the Chief", and three things rested on it: the record held it against Vic, the machines took it as certain, and the board said "Vic, that can't be true. I know you were the Chief." to somebody honest. The same with a Clone who "met" a Copycat, and with a Brain Thief who found their own card at somebody else's.
+
+The record now keeps how somebody knows a thing (`looked`, `met`), and `isCertain` decides between "I know you were" and "I saw the Chief at you". A look that a told swap explains is put back to where the card was dealt (`undone`), so that it can still back somebody up.
+
+**When a card changes the order of the night, go through everything that says "so they were dealt it": the record, the thinking and the words are three places.**

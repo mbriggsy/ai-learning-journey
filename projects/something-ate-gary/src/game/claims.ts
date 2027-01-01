@@ -270,6 +270,8 @@ export function reasons(talk: Talk, seat: number): Why[] {
 export function isCertain(talk: Talk, why: Why, about: number): boolean {
   if (!talk.cards.includes('copycat') || why.role === null) return true
   const { placed } = reading(talk)
+  // Of a card the round has once, these two must both say so for sure. A third one who claims it makes neither of them a liar.
+  if (why.type === 'two-claims' && countOf(talk.cards, why.role) === 1) return [why.by[0]!, about].every((by) => placed.some((p) => p.by === by && p.role === why.role && !p.looked && !p.met))
   if (why.type === 'two-claims') return spots(placed.filter((p) => !p.looked && !p.met), why.role, talk) > countOf(talk.cards, why.role)
   return [why.by[0]!, about].every((by) => placed.some((p) => p.by === by && p.at === why.at && !p.looked && !p.met))
 }

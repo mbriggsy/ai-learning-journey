@@ -5,7 +5,7 @@
 
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
-| sag-15, leads | The painted version: the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
+| sag-15, leads | The painted version: every merge, and his game on the newest version | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-14 | Computer players for empty chairs: playable, the rest of plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, twelve characters (the Copycat from four players up) at 3 to 10 players, everyone on the board moving, the cartoon ending, the narrator and the orchestra. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
@@ -15,26 +15,27 @@
 - **The whole playbook, every step** (his ask the same day). The README in `playbook/` has it.
 - **Money:** pictures up to $30 in all, $9.57 spent (`scripts/paint.mjs` keeps the ledger and stops there). $50 is the cap for art and voices together. The ElevenLabs month is bought and fine through January: don't remind him. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
 - **His rules:** "you only see your card if you're allowed" (plan 002, part 4). Phones call the TV "the main board". The repo stays public for now.
-- **Never touch the game he plays:** `C:/wt/gary`, port 8787. Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing: while somebody plays, no server tests, only writing. Never build or start a second copy in a folder whose copy is running.
+- **He always plays the latest** (2026-12-31: "we don't need copies. I'll always play the latest. No need for extra work there"). A version that passed every check goes into his game as soon as nobody is connected, without asking; sag-15 does it. Keep no old versions or side copies going for him.
+- **Otherwise never touch the game he plays:** `C:/wt/gary`, port 8787. Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing: while somebody plays, no server tests, only writing. Never build or start a second copy in a folder whose copy is running.
 - **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-15 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, the cartoon ending from 023.
-- **Merging into `sag/look`:** sag-15 does it, one at a time, whichever is reviewed and pushed first; the others then take it in. The painted version to swap in is safe on its own branch (item 3).
+- **Merging into `sag/look`:** sag-15 does it, one at a time, whichever is reviewed and pushed first; the others then take it in.
 - **Painting:** `C:/wt/gary-art` has the raw tries and the tools: `layers.sh` paints a list, 15 a minute (OpenAI takes 20 reference pictures a minute), `crowd.py` cuts out the people on the board, `cards.py` and `pack.py` cut the rest, `log.py` writes `docs/art-log.md`. The recipe is in plan 004, "Where it stands".
 - **One photo run at a time on this laptop,** whoever's it is: one with `film`, `machines` or `phone` takes about 7 GB, and three at once ran it out of memory on 12-31. Ask the other session first.
 - **Tests** need `GARY_CHROME` set to the headless shell in `%LOCALAPPDATA%/ms-playwright`. Run `node_modules/.bin/vite build` once, then with `GARY_BUILT=1` and a port each, side by side: `test/play.mjs PORT clicks`, `test/play.mjs PORT tables`, and `test/photos.mjs FOLDER PORT PARTS`. About 3 minutes for everything.
 
 ### sag-15: the painted version (from sag-7)
 Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secrets" and "Where it stands" first. No step of the playbook is owed: the review and `/distill` have run.
-**Check at start:** has he said "swap it"? Is anybody connected to 8787?
+**Check at start:** has he said anything about the cartoon ending or the music? Is anybody connected to 8787?
 1. **The music is picked,** all of it (Briggsy, 2026-12-31): the baroque choir when the Quitter wins, the one that was in when nobody wins, the waltz in the lobby, and the first night, the one he called "amazing". All of it is in `C:/wt/gary-sounds/effect` and `hum`, in `C:/wt/gary-build` and in his solo copy on 8796. The swap script takes it along to the game he plays. The ones he passed over stay in `C:/wt/gary-sounds/score/`. His bar for sound is "water beads". Left: how it sounds on the real TV.
    - **B1:** he heard "Finish your lie" as "mind". Now "Wrap up your lies", and the music starts lower under him.
    - Copy into `C:/wt/gary-sounds/effect` and `hum`, and into `public/sound/` of a folder that should be heard. `score/master.py` run as a program writes the older versions into `score/effect` and `score/hum`: import it instead. Never run `make.py`.
    - New takes: the ElevenLabs connection in Claude, flow `fwQuwrKpyCmESJBX0Pjq`, `eleven_music_v2_5`, 5 cents each. About 3 of this month's 17 minutes are left: ask him about a bigger plan before the next big round. Say how it sounds in one to three sentences; a second-by-second list came back thin. Let a helper do it: the service's answers are very long. Needs numpy, lameenc, miniaudio and pillow in a venv of your own; `score/see.py` draws and measures a take.
    - **The voice** is settled: Jon, out of the ship's wall speaker. All 70 lines are in `line/`. To change one: `lines.json` there and `lines.ts`, then `record.py vote-2`, then copy it from `line-wall/` to `line/`.
    - What may be sold: `LICENCE-CHECK.md`. Music on this plan may go into a small indie game, with no credit line.
-2. **His "swap it".** The script takes the branch `claude/werewolf-ultimate-clone-cfpjrh`, now at `4da448a8d`: every screen painted, the cartoon ending, the Copycat, the narrator and the orchestra. Move it on only to a `sag/look` that passed every check. Run the script from `C:/wt/gary-build`, between rounds, and reload the main board and every phone first: a page of the old build goes blank when it meets a new card. Going back to the old build means a new room.
-   - Find his room (the saved-round landmine has the query), then `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his letters: he keeps his round, seats and cards. Without `-Room` it opens a new room.
-   - To show him a version when he is alone: the every-seat page on a port of yours. No firewall question, no other phones.
-3. **Merge the computer players** when sag-14 says the branch is reviewed and pushed, then run every check once on `sag/look`.
+2. **The painted version is in his game** since 9:41 PM on 12-31, at `4da448a8d`, with the music he picked. He hasn't played it yet. Ask him: are seven seconds enough to follow a card swap in the film, which jokes go, and did any screen look off?
+   - **To put a newer one in:** move `claude/werewolf-ultimate-clone-cfpjrh` on to a `sag/look` that passed every check, see that nobody is connected, and run `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his room's letters (the saved-round landmine has the query). It took under two minutes, and he keeps his round and seats. Without `-Room` it opens a new room. Real phones must be reloaded: a page of the old build goes blank when it meets a new card.
+   - **A picture of his window comes out white** when it is behind another window. Open `/tv?room=LPFD` in a test browser instead.
+3. **Merge the computer players** when sag-14 says the branch is reviewed and pushed, then run every check once on `sag/look` and put it in his game. Then his solo copy on 8796 goes away: one game, the newest. Change the first lines of `swap.ps1` with it: they still say "Only on his swap it".
 4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom? Nobody has heard the music on the TV or seen the film there.
 
 ### The Copycat: built, reviewed and merged
@@ -43,7 +44,7 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
 2. **Defaults that wait on Briggsy, holding nothing up:** a night with the cat on the list lasts 40 to 65 seconds (`LIMITS.copy` and `NIGHT_AFTER_COPY` in `src/game/round.ts`); the name, because the box game's publisher has a Copycat in its vampire game that does nearly the same; how often it comes up; none with three players; and whoever takes its card isn't told what it counts as.
 3. **At the table:** can somebody spot the Copycat as the last one to lock question 2? If so, give question 2 a fixed length as well (plan 007, "Considered and not built").
 - **To see it alone:** `GARY_CARD=copycat GARY_STATE=<a scratch folder> node scripts/start.mjs PORT`, then `node scripts/solo.mjs 4 PORT`. Question 1 is over after 20 seconds for all the phones together, so stop the clock.
-- **After the swap, reload the board and every phone.** Going back to an older build in the middle of a Copycat round needs a new room: it doesn't know the card.
+- **After a new version goes in, reload the board and every phone.** Going back to an older build in the middle of a Copycat round needs a new room: it doesn't know the card.
 - **`test/photos.mjs` part `wide` needs a quiet laptop.** Beside other jobs its night runs out of time, and it stops at "Done. Waiting for the rest."
 - **Clicking through the every-seat page with a script:** a screenshot there makes the next clicks go nowhere. That is the test browser, not the game.
 
@@ -54,7 +55,7 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
    - **The Copycat's half, steps 2 to 9, is in.**
    - **sag-14, computer players: steps 10 and 11.** The plug on the helmets, and the claims beside an actor and in the closing: a speech mark and the card's bare name, never "says ...". `bot` is left out for a person.
    - **Computer players, the tests:** the count of every joke in `test/film.test.ts` (94 with the Copycat) goes up with yours, so raise it. Add true nights to `NIGHTS` in `test/photos.mjs` and open the photos at ten players.
-3. **On the real TV, after the swap:** do the cuts land on time, and can the shelf be read from the couch at ten players?
+3. **On the real TV:** do the cuts land on time, and can the shelf be read from the couch at ten players?
 - **New keyframes or class names in `film.css`:** look for the name in `tv.css` and `base.css` first. Three clashed (insight 023).
 - **A new scene** needs its moments in `MOMENTS` and a true night in `NIGHTS`, both in `test/photos.mjs`. The film part runs by `ten`, `seven`, `five`, `three` or `still`, side by side, under a minute.
 - **Pictures:** `film-cut.py` and `film-log.py` in `C:/wt/gary-art` cut and log the film's own, and write only into this branch. The sounds are in `public/sound/`, which git ignores: copy `effect`, `hum` and `line` from `C:/wt/gary-sounds` into any folder that should be heard.
@@ -80,7 +81,7 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
 What Briggsy asked for, in his words: the Copycat "just does both right away", so it looks and acts in one night, and in those rounds every phone gets a second question. Computer players let one or two people play a full table, and cost nothing per game. The cartoon ending plays what really happened in the night on the main board, after the vote.
 
 ### The copy he plays
-`C:/wt/gary`, port 8787, at `9cb72f5ea`, in a minimized window since 1:30 PM on 12-31. It is up when `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200. If the laptop restarted, start it again in its own window. The old saved rooms don't matter ("just us kicking the tires"). A small update waits too: `a00382b83`, plainer words, for if he wants the old look a bit longer.
+`C:/wt/gary`, port 8787, at `4da448a8d`, in a minimized window since 9:41 PM on 12-31. It is up when `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200. If the laptop restarted, start it again in its own window. The old saved rooms don't matter ("just us kicking the tires").
 
 A note from him that changes the rules or the timers gets the whole playbook. A wording or look change just gets built, photographed and tested.
 
@@ -103,7 +104,7 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 ## The jobs
 1. **Playable rough game.** Built, on the branch, and played by Briggsy.
 2. **Fair role mixes.** (Built, on the branch.) For each table size, deal only mixes that come out reasonably even in practice games. `docs/big-bets/06-fair-roles.md` has the first numbers: 35% to 83% wins for the honest side, depending on the mix, with simple bots.
-3. **The good-looking version.** Built and reviewed, on `sag/look`, with its narrator; his "swap it" is left (START HERE).
+3. **The good-looking version.** Built and reviewed, on `sag/look`, with its narrator; in his game since 12-31.
 4. **The cartoon ending.** Built, reviewed and merged into `sag/look`; the Copycat's and the computer players' parts come with those builds (START HERE). `docs/big-bets/02-the-cartoon-ending.md`.
 
 ## Later

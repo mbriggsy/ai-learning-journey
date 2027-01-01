@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { filmOf, type Film, type Night } from '../src/client/film'
 import { bubblesOf, captionOf, chooser, closingOf, falseClaim } from '../src/client/film-words'
 import { cardName } from '../src/client/words'
+import type { Said } from '../src/game/claims'
 import { acting, counted, deal, judge, randomChoice, resolveNight, type Night as Played, type NightChoice } from '../src/game/engine'
 import { MIXES } from '../src/game/mixes'
 import { ROLES, VATS, type Counted, type Role } from '../src/game/roles'
@@ -535,6 +536,11 @@ describe('what somebody said they were', () => {
     const strip = (...roles: Role[]) => falseClaim(film, closing, said(1, ...roles), 1)
     expect([strip(), strip('crew'), strip('chief'), strip('crew', 'chief'), strip('chief', 'crew')]).toEqual([null, null, 'chief', 'chief', null])
     expect(falseClaim(film, closing, said(1, 'chief'), 2)).toBeNull()
+  })
+  it('is the copy, when the Copycat owned up to its card and lied about that', () => {
+    const cat = roundOf(resolveNight(deals(['dragger', 'copycat', 'monster', 'crew'], ['monster', 'chief', 'thief']), [none, none, none, none], 2), [1, 0, 0, 0], 2).film
+    const says = (...more: Said[]) => falseClaim(cat, cat.scenes.at(-1)!, [{ by: 1, at: 0, says: [{ is: 'dealt', role: 'copycat' }, ...more], joke: null }], 1)
+    expect([says(), says({ is: 'copied', seat: 2, role: 'chief' }), says({ is: 'copied', seat: 2, role: 'monster' })]).toEqual([null, 'chief', null])
   })
   it('is never shown beside a card that is still face down', () => {
     expect(falseClaim(film, closing, said(0, 'chief'), 0)).toBeNull()

@@ -49,11 +49,14 @@ export function talkIn(view: Pick<PublicView, 'players' | 'mix' | 'claims' | 're
 
 export const MOST_CLAIMS = 10
 
-export interface Story { role: Role; facts: Fact[] }
+/** What somebody says the Copycat copied: whose card, and which. */
+export type Copied = Omit<Extract<Said, { is: 'copied' }>, 'is'>
+/** `copied` is null but for a Copycat that says more than its card. `facts` is then the night of the card it copied. */
+export interface Story { role: Role; copied: Copied | null; facts: Fact[] }
 
 /**
  * Every different story a seat has told, the newest last. Saying the same again is no second story, and nor is adding
- * what you did to a bare "I was dealt the Psychic".
+ * what you did to a bare "I was dealt the Psychic", or whom you copied to a bare "I was dealt the Copycat".
  */
 export function stories(claims: readonly Claim[], seat: number): Story[] {
   const told: Story[] = []
@@ -61,11 +64,17 @@ export function stories(claims: readonly Claim[], seat: number): Story[] {
     if (by !== seat) continue
     const dealt = says.find((s) => s.is === 'dealt')
     if (!dealt) continue
-    const story: Story = { role: dealt.role, facts: says.flatMap((s) => (s.is === 'night' ? [s.fact] : [])) }
+    const copy = says.find((s) => s.is === 'copied')
+    const story: Story = { role: dealt.role, copied: copy ? { seat: copy.seat, role: copy.role } : null, facts: says.flatMap((s) => (s.is === 'night' ? [s.fact] : [])) }
     const last = told.at(-1)
     if (last?.role === story.role) {
-      if (story.facts.length === 0 || sameFacts(last.facts, story.facts)) continue
-      if (last.facts.length === 0) told.pop()
+      const bare = (s: Story) => !s.copied && s.facts.length === 0
+      if (bare(story)) continue
+      if (bare(last)) told.pop()
+      else if (last.copied?.seat === story.copied?.seat && last.copied?.role === story.copied?.role) {
+        if (story.facts.length === 0 || sameFacts(last.facts, story.facts)) continue
+        if (last.facts.length === 0) told.pop()
+      }
     }
     told.push(story)
   }
@@ -75,23 +84,28 @@ export function stories(claims: readonly Claim[], seat: number): Story[] {
 /** The newest card this seat claims it was dealt, or null. */
 export const lastCard = (claims: readonly Claim[], seat: number): Role | null => stories(claims, seat).at(-1)?.role ?? null
 
-/** One card, where somebody says it was dealt. Null: in one of the vats, they can't know which. */
-export interface Placed { by: number; role: Role; at: number | null }
+/**
+ * One card, where somebody says it was dealt. Null: in one of the vats, they can't know which. `met`: a Clone was told who
+ * the other one is, and that may be a Copycat that copied one. `looked`: seen in the night, when the Copycat had already swapped.
+ */
+export interface Placed { by: number; role: Role; at: number | null; met?: true; looked?: true }
 
-/** Where one story puts cards. A Night Guard looked at dawn, after every swap, so that look says nothing about the deal. */
 /** "I swapped Bo and Di" is the same story as "I swapped Di and Bo": a phone sends them in the order they were tapped. */
 function sameFacts(a: readonly Fact[], b: readonly Fact[]): boolean {
   const key = (f: Fact) => (f.type === 'tech-swaps' ? { ...f, targets: [...f.targets].sort() } : f.type === 'psychic-vats' ? { ...f, vats: [], saw: f.vats.map((v, i) => `${v} ${f.saw[i]}`).sort() } : f)
   return JSON.stringify(a.map(key)) === JSON.stringify(b.map(key))
 }
 
-function placedBy(by: number, { role, facts }: Story, seats: number): Placed[] {
-  return [{ by, role, at: by }, ...facts.flatMap((f): Placed[] => {
+/** Where one story puts cards. A Night Guard looked at dawn, after every swap, so that look says nothing about the deal. */
+function placedBy(by: number, { role, copied, facts }: Story, seats: number): Placed[] {
+  // The Copycat goes first, so what it saw lay where it was dealt.
+  const looked = role === 'copycat' ? {} : { looked: true as const }
+  return [{ by, role, at: by }, ...(copied ? [{ by, role: copied.role, at: copied.seat }] : []), ...facts.flatMap((f): Placed[] => {
     switch (f.type) {
-      case 'pair-meets': return f.others.length ? f.others.map((at) => ({ by, role: 'pair', at })) : [{ by, role: 'pair', at: null }]
-      case 'psychic-player': return [{ by, role: f.saw, at: f.target }]
-      case 'psychic-vats': return f.vats.map((vat, i) => ({ by, role: f.saw[i]!, at: seats + vat }))
-      case 'thief-steals': return [{ by, role: f.got, at: f.target }]
+      case 'pair-meets': return f.others.length ? f.others.map((at) => ({ by, role: 'pair', at, met: true })) : [{ by, role: 'pair', at: null }]
+      case 'psychic-player': return [{ by, role: f.saw, at: f.target, ...looked }]
+      case 'psychic-vats': return f.vats.map((vat, i) => ({ by, role: f.saw[i]!, at: seats + vat, ...looked }))
+      case 'thief-steals': return [{ by, role: f.got, at: f.target, ...looked }]
       default: return []
     }
   })]
@@ -117,54 +131,64 @@ function newest(talk: Talk): { by: number; story: Story }[] {
   return [...seen].map(([by, story]) => ({ by, story }))
 }
 
-/** In how many different spots these put this card. */
-function spots(all: readonly Placed[], role: Role, seats: number): number {
-  const at = new Set(all.flatMap((p) => (p.role === role && p.at !== null ? [p.at] : [])))
-  // "In a vat" is one more spot, unless somebody saw which vat.
-  const unknown = all.some((p) => p.role === role && p.at === null) && ![...at].some((spot) => spot >= seats)
-  return at.size + (unknown ? 1 : 0)
-}
-
 const countOf = (cards: readonly Role[], role: Role): number => cards.filter((r) => r === role).length
+
+/** In how many different spots these put this card. */
+function spots(all: readonly Placed[], role: Role, { names, cards }: Talk): number {
+  const mine = all.filter((p) => p.role === role && p.at !== null)
+  const at = new Set(mine.map((p) => p.at!))
+  // "In a vat" is one more spot, unless somebody saw which vat.
+  const unknown = all.some((p) => p.role === role && p.at === null) && ![...at].some((spot) => spot >= names.length)
+  // One Clone that others only met may be the Copycat, and then it holds no such card. Unless the Copycat is somebody else.
+  const copycat = cards.includes('copycat') && !all.some((p) => p.role === 'copycat') && mine.some((p) => p.met && !mine.some((q) => !q.met && q.at === p.at))
+  return at.size + (unknown ? 1 : 0) - (copycat ? 1 : 0)
+}
 
 interface Reading {
   placed: Placed[]
-  /** Every Monster somebody put somewhere: where it is now by everybody's swaps, and who moved it there. */
+  /** Every Monster somebody put somewhere, a Copycat that says it copied one too: where it is now by everybody's swaps, and who moved it there. */
   monsters: { from: Placed; now: number; movers: number[] }[]
   /** A Night Guard who still had that card at dawn, and the one who says they swapped it away. Unless it was swapped back. */
-  kept: { guard: number; mover: number }[]
+  kept: { guard: number; role: Role; mover: number }[]
   told: Map<number, Story>
 }
 
 function read(talk: Talk): Reading {
   const seats = talk.names.length
-  const told = newest(talk)
-  const placed = told.flatMap(({ by, story }) => placedBy(by, story, seats))
-  // The order of the night. Everybody did what the card they were dealt does.
-  const swaps = (['thief-steals', 'tech-swaps', 'chief-swaps'] as const).flatMap((type) =>
-    told.flatMap(({ by, story }) => story.facts.flatMap((f): { by: number; a: number; b: number }[] => {
-      if (f.type !== type) return []
-      if (f.type === 'thief-steals') return [{ by, a: by, b: f.target }]
-      if (f.type === 'tech-swaps') return [{ by, a: f.targets[0], b: f.targets[1] }]
-      return f.type === 'chief-swaps' ? [{ by, a: by, b: seats + f.vat }] : []
-    })))
-  const follow = (from: number): { now: number; movers: number[] } => {
+  const told = newest(talk), storyOf = new Map(told.map(({ by, story }) => [by, story]))
+  const all = told.flatMap(({ by, story }) => placedBy(by, story, seats))
+  // The order of the night: the Copycat's swap, whichever card it copied, then the others. Everybody did what the card they were dealt does.
+  const swaps = ([true, false] as const).flatMap((first) => (['thief-steals', 'tech-swaps', 'chief-swaps'] as const).flatMap((type) =>
+    told.flatMap(({ by, story }) => story.facts.flatMap((f): { by: number; a: number; b: number; first: boolean }[] => {
+      if (f.type !== type || (story.role === 'copycat') !== first) return []
+      if (f.type === 'thief-steals') return [{ by, a: by, b: f.target, first }]
+      if (f.type === 'tech-swaps') return [{ by, a: f.targets[0], b: f.targets[1], first }]
+      return f.type === 'chief-swaps' ? [{ by, a: by, b: seats + f.vat, first }] : []
+    }))))
+  // What was seen where the Copycat says it had swapped is no card that was dealt there. Nor is somebody's own card, seen in another place.
+  const moved = (p: Placed): boolean => p.looked === true && (swaps.some((s) => s.first && (s.a === p.at || s.b === p.at))
+    || (countOf(talk.cards, p.role) === 1 && storyOf.get(p.by)!.role === p.role))
+  /** Whoever met a Clone can't tell it from the Copycat, unless that one says it copied something else. */
+  const isCopycat = (p: Placed): boolean => p.met === true && all.some((q) => q.role === 'copycat' && q.at === p.at) && (storyOf.get(p.at!)?.copied?.role ?? 'pair') === 'pair'
+  const placed = all.filter((p) => !moved(p) && !isCopycat(p))
+  const follow = (from: number, looked = false): { now: number; movers: number[] } => {
     let now = from
     const movers: number[] = []
     for (const s of swaps) {
-      if (now !== s.a && now !== s.b) continue
+      if ((looked && s.first) || (now !== s.a && now !== s.b)) continue
       now = now === s.a ? s.b : s.a
       movers.push(s.by)
     }
     return { now, movers }
   }
-  const monsters = placed.flatMap((from) => (from.role !== 'monster' || from.at === null ? [] : [{ from, ...follow(from.at) }]))
-  const kept = countOf(talk.cards, 'guard') > 1 ? [] : told.flatMap(({ by, story }) => {
-    if (!story.facts.some((f) => f.type === 'guard-checks' && f.saw === 'guard')) return []
+  const copies = told.flatMap(({ by, story }): Placed[] => (story.copied?.role === 'monster' ? [{ by, role: 'monster', at: by }] : []))
+  const monsters = [...all, ...copies].flatMap((from) => (from.role !== 'monster' || from.at === null ? [] : [{ from, ...follow(from.at, from.looked) }]))
+  const kept = told.flatMap(({ by, story: { role, facts } }) => {
+    if (countOf(talk.cards, role) > 1 || !facts.some((f) => f.type === 'guard-checks' && f.saw === role)) return []
     const { now, movers } = follow(by)
-    return now === by ? [] : [{ guard: by, mover: movers[0]! }]
+    return now === by ? [] : [{ guard: by, role, mover: movers[0]! }]
   })
-  return { placed, monsters, kept, told: new Map(told.map(({ by, story }) => [by, story])) }
+  return { placed, monsters, kept, told: storyOf }
 }
 
 /** A talk only grows, so the same list at the same length says the same. */
@@ -185,7 +209,7 @@ export function tooMany(talk: Talk, role: Role, about: number): { claimants: num
   const { placed } = reading(talk), all = placed.filter((p) => p.role === role)
   const claimants = all.flatMap((p) => (p.at === p.by ? [p.by] : []))
   const seen = all.filter((p) => p.at === null || !claimants.includes(p.at))
-  return { claimants, places: spots(placed, role, talk.names.length), seen: seen.find((p) => p.by === about) ?? seen[0] ?? null }
+  return { claimants, places: spots(placed, role, talk), seen: seen.find((p) => p.by === about) ?? seen[0] ?? null }
 }
 
 /** The three that make a story false. The next two say who holds a Monster now, which is nobody's lie. */
@@ -208,12 +232,12 @@ export function reasons(talk: Talk, seat: number): Why[] {
     const other = theirs.filter((q) => q.role === p.role && q.at !== p.at)
     // Their own card first: "Toner says Chief too" is easier to follow than what somebody saw.
     const first = other.find((q) => q.at === q.by) ?? other[0]
-    if (first && spots(placed, p.role, seats) > countOf(talk.cards, p.role)) { against('two-claims', first); break }
+    if (first && spots(placed, p.role, talk) > countOf(talk.cards, p.role)) { against('two-claims', first); break }
   }
   const clash = mine.flatMap((p) => theirs.filter((q) => q.at !== null && q.at === p.at && q.role !== p.role))[0]
   if (clash) against('stories-clash', clash)
   const swapped = kept.find((k) => k.guard === seat || k.mover === seat)
-  if (swapped) out.push({ type: 'guard-kept', by: [swapped.guard === seat ? swapped.mover : swapped.guard], role: 'guard', at: swapped.guard })
+  if (swapped) out.push({ type: 'guard-kept', by: [swapped.guard === seat ? swapped.mover : swapped.guard], role: swapped.role, at: swapped.guard })
 
   const here = monsters.filter((m) => m.now === seat)
   const still = here.find((m) => m.movers.length === 0), moved = here.find((m) => m.movers.length > 0)
@@ -286,17 +310,24 @@ const NONSENSE = 'The station can’t follow that. Say it again.'
 /** A sentence for a phone whose claim can't be written down, or null when it can. */
 export function claimProblem(talk: Talk, by: number, says: readonly Said[]): string | null {
   const seats = talk.names.length
-  const [first, second] = says
+  const [first] = says
+  const copied = says[1]?.is === 'copied' ? says[1] : null, second = says[copied ? 2 : 1]
   const isSeat = (s: number) => Number.isInteger(s) && s >= 0 && s < seats
   const isVat = (v: number) => Number.isInteger(v) && v >= 0 && v < VATS
-  if (!first || says.length > 2) return NONSENSE
+  if (!first || says.length > (copied ? 3 : 2)) return NONSENSE
   if (first.is === 'nobody') return second ? NONSENSE : null
   if (first.is === 'suspect') return second || !isSeat(first.seat) ? NONSENSE : first.seat === by ? 'You can’t pick yourself.' : null
   if (first.is !== 'dealt') return NONSENSE
   const notHere = (role: Role) => (talk.cards.includes(role) ? null : `${CARD[role].name} isn’t in this round.`)
   if (notHere(first.role)) return notHere(first.role)
+  if (copied) {
+    if (first.role !== 'copycat' || copied.role === 'copycat' || !isSeat(copied.seat)) return NONSENSE
+    if (copied.seat === by) return 'You can’t pick yourself.'
+    if (notHere(copied.role)) return notHere(copied.role)
+  }
   if (!second) return null
-  if (second.is !== 'night' || !TELLS[first.role]?.includes(second.fact.type)) return NONSENSE
+  // The Copycat had the night of the card it copied.
+  if (second.is !== 'night' || !TELLS[copied?.role ?? first.role]?.includes(second.fact.type)) return NONSENSE
   const f = second.fact
   const who = f.type === 'psychic-player' || f.type === 'thief-steals' ? [f.target] : f.type === 'tech-swaps' ? f.targets : f.type === 'pair-meets' ? f.others : []
   const vats = f.type === 'psychic-vats' ? f.vats : f.type === 'chief-swaps' ? [f.vat] : []
@@ -304,7 +335,11 @@ export function claimProblem(talk: Talk, by: number, says: readonly Said[]): str
   if (!who.every(isSeat) || !vats.every(isVat) || new Set(who).size < who.length || new Set(vats).size < vats.length) return NONSENSE
   if (who.includes(by)) return 'You can’t pick yourself.'
   for (const card of cards) if (notHere(card)) return notHere(card)
-  const puts = placedBy(by, { role: first.role, facts: [f] }, seats)
-  const over = puts.find((p) => spots(puts, p.role, seats) > countOf(talk.cards, p.role))
+  const puts = placedBy(by, { role: first.role, copied, facts: [f] }, seats)
+  const two = puts.find((p) => puts.some((q) => q.at === p.at && q.role !== p.role))
+  if (two) return two.at! < seats ? `${talk.names[two.at!]} was dealt one card, not two.` : NONSENSE
+  // The Copycat may have moved this player's own card to where they looked, so then the two are counted apart.
+  const groups = talk.cards.includes('copycat') ? [puts.filter((p) => !p.looked), puts.filter((p) => p.looked)] : [puts]
+  const over = groups.flatMap((g) => g.filter((p) => spots(g, p.role, talk) > countOf(talk.cards, p.role)))[0]
   return over ? `There aren’t that many cards like ${CARD[over.role].name.replace(/^The /, 'the ')} in this round.` : null
 }

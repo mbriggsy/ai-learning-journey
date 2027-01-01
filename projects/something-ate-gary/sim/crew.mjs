@@ -2,6 +2,7 @@
 // 008's Verification Contract. About ten minutes for all sizes at full length, less than one for a quick look.
 //   node sim/crew.mjs            every size, 3,600 rounds
 //   node sim/crew.mjs 5 600      one size, 600 rounds
+//   node sim/crew.mjs "" 1500 copycat   only the card lists with that card
 import { fork } from 'node:child_process'
 import { registerHooks } from 'node:module'
 import { availableParallelism } from 'node:os'
@@ -11,6 +12,7 @@ import { Rng } from './gary.mjs'
 registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('.') && !/\.\w+$/.test(spec) ? `${spec}.ts` : spec, ctx) })
 const { MIXES } = await import('../src/game/mixes.ts')
 const { SIDE } = await import('../src/game/roles.ts')
+const { acting, counted } = await import('../src/game/engine.ts')
 const { newRoom, nextDeadline, step } = await import('../src/game/round.ts')
 const { lastCard, reasonAgainst, stories, talkIn } = await import('../src/game/claims.ts')
 const { movesDue, nextMove } = await import('../src/server/bots.ts')
@@ -18,7 +20,11 @@ const { learned, publicView } = await import('../src/server/views.ts')
 const { MACHINES } = await import('../src/bots/crew.ts')
 const { canPlay } = await import('../src/bots/deck.ts')
 
-const crew = (r) => SIDE[r] === 'crew'
+// Every dealt or final card below is what it counts as, so the Copycat's own name only comes up in what somebody says.
+const crew = (r) => r === 'copycat' || SIDE[r] === 'crew'
+// The game goes on when a machine fails to think, with a plain move. Here that is a fault, or the marks would be about those moves.
+const log = console.error
+console.error = (...words) => { log(...words); throw new Error('a machine could not think') }
 /** One round. `person`: nobody (machines only), or how the one person at the table behaves. They vote at random. */
 function play(N, mix, seed, person) {
   const dice = new Rng(seed), rng = () => dice.u()
@@ -30,7 +36,7 @@ function play(N, mix, seed, person) {
   go({ type: 'start', by: 'p0', phaseNo: room.phaseNo })
   // A table of machines only never happens in the game, so a person has to start it here and then becomes one.
   if (!person) { const key = MACHINES.find((m) => !room.players.some((p) => p.bot === m.key))?.key ?? 'extra'; room.players[0].bot = key; room.round.seats[0].bot = key }
-  const r = () => room.round, dealt = () => r().dealt.seats
+  const r = () => room.round, copied = () => r().first?.copied ?? null, dealt = () => acting(r().dealt, copied()?.seat).seats
   const early = seed % 2 === 0
   let said = false, victim = null
   const talkOf = () => talkIn(publicView(room))
@@ -41,13 +47,14 @@ function play(N, mix, seed, person) {
     said = true
     // What their phone told them. The night of a Monster or a Superfan can't be claimed, so those only name the card.
     const facts = crew(dealt()[0]) ? learned(r().night.events, 0) : []
-    const says = [{ is: 'dealt', role: dealt()[0] }]
+    const says = [{ is: 'dealt', role: r().dealt.seats[0] }]
+    if (r().dealt.seats[0] === 'copycat') says.push({ is: 'copied', seat: copied().seat, role: copied().card })
     if (person === 'honest' && facts[0]) says.push({ is: 'night', fact: facts[0] })
     if (person === 'fish') {
       victim = dealt().findIndex((c, i) => i > 0 && c === 'monster')
       if (victim < 0 || !mix.includes('thief') || r().seats.some((_, i) => lastCard(claims, i) === 'thief')) { victim = null; return }
       const claimed = lastCard(claims, victim)
-      says.splice(0, 1, { is: 'dealt', role: 'thief' }, { is: 'night', fact: { type: 'thief-steals', target: victim, got: claimed && claimed !== 'thief' && crew(claimed) ? claimed : mix.find((c) => crew(c) && c !== 'thief') } })
+      says.splice(0, 2, { is: 'dealt', role: 'thief' }, { is: 'night', fact: { type: 'thief-steals', target: victim, got: claimed && claimed !== 'thief' && crew(claimed) ? claimed : mix.find((c) => crew(c) && c !== 'thief') } })
     }
     now += 1_500
     const heard = room.round.claims.length
@@ -67,13 +74,15 @@ function play(N, mix, seed, person) {
     go({ type: 'tick', moves: movesDue(room, now, rng) })
     if (before >= 0 && room.round.claims.length > before) lines.push({ claim: room.round.claims.at(-1), talk })
   }
-  return { room, lines, victim, dealt: dealt(), final: r().night.final.seats, votes: r().votes, verdict: r().verdict }
+  return { room, lines, victim, dealt: dealt(), final: counted(r().night.final, copied()?.card).seats, votes: r().votes, verdict: r().verdict }
 }
 
 /** What kind of story an opening is. Null for one that names the other Clone: that one clears its teller, and we know it. */
-function kindOf(says) {
-  const role = says.find((s) => s.is === 'dealt')?.role, f = says.find((s) => s.is === 'night')?.fact
+function kindOf(says, talk) {
+  const role = says.find((s) => s.is === 'dealt')?.role, f = says.find((s) => s.is === 'night')?.fact, copy = says.find((s) => s.is === 'copied')
   if (!role) return 'no story'
+  // Whoever copied a Clone is known to that Clone.
+  if (copy) return copy.role === 'pair' ? null : `copycat, of somebody ${lastCard(talk.claims, copy.seat) ? 'who had spoken' : 'silent'}`
   if (f?.type === 'pair-meets') return f.others.length ? null : 'pair alone'
   if (f?.type === 'psychic-vats') return 'psychic two vats'
   if (f?.type === 'psychic-player') return `psychic saw ${crew(f.saw) ? 'crew' : f.saw}`
@@ -81,10 +90,11 @@ function kindOf(says) {
   return role
 }
 
+const mixesOf = (N, card) => MIXES[N].filter((m) => canPlay(m.cards) && (!card || m.cards.includes(card)))
 const MODES = { bots: null, honest: 'honest', silent: 'silent', fish: 'fish' }
-function shard(N, mode, from, to) {
+function shard(N, mode, from, to, card) {
   const t = {}, add = (k, x = 1) => { t[k] = (t[k] ?? 0) + Number(x) }
-  const mixes = MIXES[N].filter((m) => canPlay(m.cards))
+  const mixes = mixesOf(N, card)
   for (let k = from; k < to; k++) {
     const m = k % mixes.length, mix = mixes[m].cards
     const r = play(N, mix, Object.keys(MODES).indexOf(mode) * 1e13 + k * 1e9 + N, MODES[mode])
@@ -105,11 +115,11 @@ function shard(N, mode, from, to) {
       const { by, says } = claim, card = r.dealt[by], now = r.final[by]
       if (!seen.has(by)) {
         seen.add(by)
-        const kind = kindOf(says)
+        const kind = kindOf(says, talk), copy = says.find((s) => s.is === 'copied')
         openers.push([by, says.find((s) => s.is === 'dealt')?.role, kind === 'pair alone'])
         const swap = says.find((s) => s.fact?.type === 'tech-swaps')?.fact.targets
         if (swap) { add('swap|n'); const z = swap[0] > swap[1] ? 'swap|down' : 'swap|up'; add(`${z}n`); add(z, !crew(card)) }
-        if (kind) for (const z of [`o|${q}|${kind}`, `o|${q}|*`]) { add(`${z}|n`); add(`${z}|M`, card === 'monster'); add(`${z}|F`, card === 'superfan'); add(`${z}|Q`, card === 'leaver') }
+        if (kind) for (const z of [`o|${q}|${kind}`, `o|${q}|*`, ...(copy ? [`o|${q}|copied ${copy.role}`] : [])]) { add(`${z}|n`); add(`${z}|M`, card === 'monster'); add(`${z}|F`, card === 'superfan'); add(`${z}|Q`, card === 'leaver') }
         continue
       }
       if (says.some((s) => s.is === 'taken')) { add('own'); add('ownTrue', now !== 'monster'); continue }
@@ -137,16 +147,16 @@ function shard(N, mode, from, to) {
 }
 
 if (process.argv[2] === 'shard') {
-  const [, , , N, mode, from, to] = process.argv
-  process.send(shard(+N, mode, +from, +to), () => process.disconnect())
+  const [, , , N, mode, from, to, card] = process.argv
+  process.send(shard(+N, mode, +from, +to, card), () => process.disconnect())
 } else {
-  const sizes = process.argv[2] ? [+process.argv[2]] : [3, 4, 5, 6, 7, 8, 9, 10], G = +(process.argv[3] ?? 3600)
+  const sizes = process.argv[2] ? [+process.argv[2]] : [3, 4, 5, 6, 7, 8, 9, 10].filter((N) => mixesOf(N, process.argv[4]).length), G = +(process.argv[3] ?? 3600), card = process.argv[4] ?? ''
   const jobs = [], size = Math.max(25, Math.min(300, Math.ceil(G / 24)))
   for (const N of [...sizes].reverse()) for (const [mode, n] of [['bots', G], ['honest', G / 2], ['silent', G / 2], ['fish', G / 6]]) for (let f = 0; f < n; f += size) jobs.push([N, mode, f, Math.min(n, f + size)])
   const box = {}
   await Promise.all(Array.from({ length: Math.max(2, Math.min(12, availableParallelism() - 2)) }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
-      const t = await new Promise((ok, no) => { let got; const p = fork(fileURLToPath(import.meta.url), ['shard', ...job.map(String)]); p.on('message', (m) => { got = m }); p.on('close', () => (got ? ok(got) : no(new Error(`shard ${job} died`)))) })
+      const t = await new Promise((ok, no) => { let got; const p = fork(fileURLToPath(import.meta.url), ['shard', ...job.map(String), card]); p.on('message', (m) => { got = m }); p.on('close', () => (got ? ok(got) : no(new Error(`shard ${job} died`)))) })
       const b = ((box[job[0]] ??= {})[job[1]] ??= {})
       for (const [k, v] of Object.entries(t)) b[k] = (b[k] ?? 0) + v
     }
@@ -158,7 +168,7 @@ if (process.argv[2] === 'shard') {
   for (const N of sizes) {
     const { bots: b, honest, silent, fish } = box[N], miss = (what) => misses.push(`${N} seats: ${what}`)
     const rate = (z) => (z.a / z.an) / (z.b / z.bn), se = (z) => rate(z) * Math.sqrt(1 / Math.max(1, z.a) + 1 / Math.max(1, z.b))
-    const mixes = MIXES[N].map((_, m) => [b[`m${m}c`] / b[`m${m}n`], b[`m${m}m`] / b[`m${m}n`]]).filter(([c]) => !Number.isNaN(c))
+    const mixes = mixesOf(N, card).map((_, m) => [b[`m${m}c`] / b[`m${m}n`], b[`m${m}m`] / b[`m${m}n`]]).filter(([c]) => !Number.isNaN(c))
     console.log(`${N} seats | crew win ${pc(b.crew, b.n)}, Monster side ${pc(b.mon, b.n)} | by mix ${mixes.map(([c, m]) => `${(100 * c).toFixed(0)}/${(100 * m).toFixed(0)}`).join(' ')} | with a silent person ${pc(silent.crew, silent.n)}, an honest one ${pc(honest.crew, honest.n)}
     votes x${(b.hit / b.blind).toFixed(2)}, alike ${pc(b.alike, b.big)} | goes out against a machine: honest x${rate(honest).toFixed(2)}, silent x${rate(silent).toFixed(2)} | two on one card, bad: first ${pc(b['two|1'], b['two|n'])}, second ${pc(b['two|2'], b['two|n'])} (${b['two|n'] ?? 0})
     owned up ${((b.own ?? 0) / b.n).toFixed(2)} a round, rightly ${pc(b.ownTrue, b.own)}; to one false story ${pc(fish.f, fish.fn)} (${fish.fn ?? 0}) | accusers, bad side / Quitter: ${['*', 'reason', 'bare', 'bare though', 'nobody'].map((z) => `${z} ${pc(b[`a|${z}|B`], b[`a|${z}|n`])}/${pc(b[`a|${z}|Q`], b[`a|${z}|qn`])} (${b[`a|${z}|n`] ?? 0})`).join(', ')}`)
@@ -167,7 +177,7 @@ if (process.argv[2] === 'shard') {
     for (const key of Object.keys(b)) {
       const [, q, kind, end] = key.match(/^o\|(.)\|([^|]+)\|(n)$/) ?? []
       if (!end) continue
-      const isRare = /saw (superfan|leaver)|^\*$/.test(kind)
+      const isRare = /saw (superfan|leaver)|^copied |^\*$/.test(kind)
       if (isRare) { const z = (rare[kind] ??= { n: 0, bad: 0 }); z.n += b[key]; z.bad += ['M', 'F', 'Q'].reduce((s, w) => s + (b[`o|${q}|${kind}|${w}`] ?? 0), 0); continue }
       for (const w of ['M', 'F', 'Q']) { const v = off(b[`o|${q}|${kind}|${w}`], b[key], b[`o|${q}|*|${w}`], b[`o|${q}|*|n`]); if (v) miss(`opening "${kind}" comes from ${{ M: 'a Monster', F: 'the Superfan', Q: 'the Quitter' }[w]} x${v}`) }
     }

@@ -160,6 +160,96 @@ describe('three swaps in one night', () => {
   })
 })
 
+describe('a round with the Copycat', () => {
+  const CATS: Role[] = ['monster', 'monster', 'copycat', 'pair', 'pair', 'psychic', 'thief', 'tech', 'chief', 'guard', 'crew']
+  const cats = (...lines: Line[]): Talk => ({ ...talk(...lines), cards: CATS })
+  const copied = (seat: number, role: Role): Said => ({ is: 'copied', seat, role })
+  const all = (t: Talk) => [ANN, BO, DI, VIC, DECAF].map((s) => types(t, s).filter((x) => x !== 'unbacked'))
+  const none = [[], [], [], [], []]
+
+  it('puts the card it copied where it copied it', () => {
+    const clash = cats([BO, 'copycat', copied(VIC, 'chief')], [VIC, 'tech', swapped(ANN, DI)])
+    expect([types(clash, BO), types(clash, VIC)]).toEqual([['stories-clash'], ['stories-clash']])
+    expect(accuse(clash, DECAF, VIC)).toBe('Vic, I think it’s you. Bo says you were the Chief.')
+    expect(accuse(clash, VIC, BO)).toBe('Bo, I think it’s you. I was dealt the Swap Tech, and you say I was the Chief.')
+    const fits = cats([BO, 'copycat', copied(VIC, 'chief'), { type: 'chief-swaps', vat: 1 }], [VIC, 'chief'])
+    expect([all(fits), types(fits, BO), types(fits, VIC)]).toEqual([none, [], []])
+  })
+  it('swaps before anybody looks, so a look there is no lie, and a Monster seen there is still there', () => {
+    // The Copycat swapped Vic and Ann first. Then Di looked at Vic, and saw the card Ann was dealt.
+    const cat: Line = [BO, 'copycat', copied(DECAF, 'tech'), swapped(VIC, ANN)]
+    const truth = cats([DI, 'psychic', looked(VIC, 'crew')], [VIC, 'chief'], [ANN, 'crew'], cat)
+    expect(all(truth)).toEqual(none)
+    expect(all(cats([DI, 'psychic', looked(VIC, 'crew')], [VIC, 'chief'], [ANN, 'crew'])), 'until it has spoken, it looks like one').not.toEqual(none)
+    const monster = cats([DI, 'psychic', looked(VIC, 'monster')], cat)
+    expect([types(monster, VIC), types(monster, ANN)]).toEqual([['saw-monster'], []])
+    // Its own look comes before its swap, and an own-up starts at the deal.
+    const own = cats([DECAF, 'crew'], [VIC, 'monster'], cat)
+    expect([types(own, VIC), types(own, ANN)]).toEqual([['unbacked'], ['monster-moved']])
+    const thief = cats([BO, 'copycat', copied(DECAF, 'thief'), took(VIC, 'chief')], [VIC, 'chief'], [DECAF, 'thief', took(ANN, 'crew')], [ANN, 'crew'])
+    expect(all(thief)).toEqual(none)
+  })
+  it('may have taken somebody’s own card to where they look for it', () => {
+    // Bo copied Vic’s Brain Thief and took that very card. Then Vic took a card from Bo: their own.
+    const says: Said[] = [{ is: 'dealt', role: 'thief' }, { is: 'night', fact: took(BO, 'thief') }], cat: Line = [BO, 'copycat', copied(VIC, 'thief'), took(VIC, 'thief')]
+    expect(claimProblem(cats(), VIC, says)).toBeNull()
+    expect(claimProblem(talk(), VIC, says), 'without a Copycat, nobody can').toMatch(/aren’t that many/)
+    for (const t of [cats([VIC, ...says]), cats([VIC, ...says], cat), cats(cat, [VIC, ...says]), cats([VIC, ...says], [BO, 'copycat', copied(VIC, 'thief')])]) expect(all(t)).toEqual(none)
+  })
+  it('makes no liar of a Clone that met it, whoever speaks first', () => {
+    const met = (...others: number[]): Fact => ({ type: 'pair-meets', others })
+    const three: Line[] = [[VIC, 'pair', met(BO, ANN)], [ANN, 'pair', met(BO, VIC)], [BO, 'copycat', copied(VIC, 'pair'), met(ANN, VIC)]]
+    for (const order of [[0, 1, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1]]) for (let n = 1; n <= 3; n++) expect(all(cats(...order.slice(0, n).map((i) => three[i]!))), `${order} ${n}`).toEqual(none)
+    expect(all(cats([VIC, 'pair', met(BO)], [BO, 'copycat'])), 'a bare card').toEqual(none)
+    expect(all(cats([VIC, 'pair', met(BO)], [DI, 'psychic', looked(BO, 'copycat')])), 'seen by somebody else').toEqual(none)
+    expect(types(cats([VIC, 'pair', met(BO)], [BO, 'copycat', copied(DI, 'chief')]), VIC), 'it says it was no Clone').toEqual(['stories-clash'])
+    expect(types(cats([VIC, 'pair', met(ANN)], [ANN, 'pair', met(VIC)], [DI, 'pair']), DI)).toEqual(['two-claims'])
+    expect(lineText(cats(three[2]!), 0).text).toBe('I was dealt the Copycat. I copied Vic’s card: the Clone. The other ones are Ann and Vic.')
+  })
+  it('that copied a Monster counts as one, and the sentences say how it came by it', () => {
+    const cat: Line = [BO, 'copycat', copied(VIC, 'monster')]
+    expect([types(cats(cat), BO), types(cats(cat), VIC)]).toEqual([['saw-monster'], ['saw-monster']])
+    expect(answer(cats(cat), DECAF, BO)).toBe('Bo, that fits. Then the Monster is you.')
+    const moved = cats(cat, [DI, 'tech', swapped(BO, ANN)])
+    expect(accuse(moved, DECAF, ANN)).toBe('Ann, I think it’s you. Bo copied the Monster, and Di swapped it to you.')
+    expect(answer(cats([BO, 'copycat', copied(VIC, 'monster')], [DI, { is: 'nobody' }]), DECAF, DI)).toBe('Di, Bo saw one at Vic.')
+  })
+  it('that checked its card like the Night Guard says it was still the Copycat', () => {
+    const still: Line = [BO, 'copycat', copied(VIC, 'guard'), { type: 'guard-checks', saw: 'copycat' }]
+    expect(lineText(cats(still), 0).text).toBe('I was dealt the Copycat. I copied Vic’s card: the Night Guard. At dawn I was still the Copycat.')
+    const t = cats(still, [DI, 'thief', took(BO, 'copycat')])
+    expect([types(t, BO), types(t, DI)]).toEqual([['guard-kept'], ['guard-kept']])
+    expect(accuse(t, BO, DI)).toBe('Di, I think it’s you. I still had the Copycat at dawn, and you say you swapped it.')
+    expect(lineText(cats([BO, 'guard', { type: 'guard-checks', saw: 'copycat' }]), 0).text).toBe('I was dealt the Night Guard. At dawn my card was the Copycat.')
+  })
+  it('tells a second story when it changes the copy, and none when it adds to it', () => {
+    const t = cats([BO, 'copycat'], [BO, 'copycat', copied(VIC, 'chief')], [BO, 'copycat', copied(VIC, 'chief'), { type: 'chief-swaps', vat: 1 }], [BO, 'copycat'])
+    expect(stories(t.claims, BO)).toEqual([{ role: 'copycat', copied: { seat: VIC, role: 'chief' }, facts: [{ type: 'chief-swaps', vat: 1 }] }])
+    const other: Said[] = [{ is: 'dealt', role: 'copycat' }, copied(VIC, 'crew')]
+    expect(wordsOf(t, BO, other)).toBe('I lied before. I was dealt the Copycat. I copied Vic’s card: Regular Crew.')
+    expect(wordsOf(cats([BO, 'copycat']), BO, other)).toBe('I was dealt the Copycat. I copied Vic’s card: Regular Crew.')
+    expect(stories(cats([BO, 'copycat', copied(VIC, 'chief')], [BO, ...other]).claims, BO)).toHaveLength(2)
+  })
+  it('nobody is told that every Monster is in a vat: the Copycat may count as one', () => {
+    expect([wordsOf(cats(), DI, [{ is: 'nobody' }]), wordsOf(talk(), DI, [{ is: 'nobody' }])]).toEqual(['I think nobody here is a Monster. Nobody should go.', 'I think every Monster is in the vats. Nobody should go.'])
+  })
+  it('may be claimed from a phone, with the night of the card it copied', () => {
+    const t = cats(), cat: Said = { is: 'dealt', role: 'copycat' }, night = (fact: Fact): Said => ({ is: 'night', fact })
+    const ok: Said[][] = [[cat], [cat, copied(BO, 'chief')], [cat, copied(BO, 'monster')], [cat, copied(BO, 'pair')], [cat, copied(BO, 'chief'), night({ type: 'chief-swaps', vat: 2 })],
+      [cat, copied(BO, 'psychic'), night(looked(BO, 'psychic'))], [cat, copied(BO, 'guard'), night({ type: 'guard-checks', saw: 'copycat' })], [{ is: 'dealt', role: 'pair' }, night({ type: 'pair-meets', others: [BO, DI] })]]
+    for (const says of ok) {
+      expect(parseMessage(JSON.stringify({ type: 'say', phaseNo: 3, says }))).toEqual({ type: 'say', phaseNo: 3, says })
+      expect(claimProblem(t, VIC, says), JSON.stringify(says)).toBeNull()
+    }
+    const no: [Said[], RegExp][] = [
+      [[cat, copied(VIC, 'chief')], /pick yourself/], [[cat, copied(BO, 'copycat')], /can’t follow/], [[cat, copied(BO, 'superfan')], /isn’t in this round/], [[{ is: 'dealt', role: 'chief' }, copied(BO, 'crew')], /can’t follow/],
+      [[cat, night(looked(BO, 'chief'))], /can’t follow/], [[cat, copied(BO, 'crew'), night(looked(BO, 'chief'))], /can’t follow/], [[cat, copied(BO, 'psychic'), night(looked(BO, 'chief'))], /Bo was dealt one card, not two/],
+      [[cat, copied(BO, 'psychic'), night(looked(DI, 'psychic'))], /aren’t that many/], [[cat, copied(9, 'chief')], /can’t follow/],
+    ]
+    for (const [says, problem] of no) expect(claimProblem(t, VIC, says), JSON.stringify(says)).toMatch(problem)
+  })
+})
+
 describe('saying the same again', () => {
   it('is shorter, and gives a reason only when there is a new one', () => {
     const t = talk([BO, 'psychic', looked(VIC, 'monster')]), why = reasonAgainst(t, VIC)

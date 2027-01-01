@@ -48,15 +48,15 @@ export function ClaimButtons({ tap }: { tap: (about: 'card' | 'suspect') => void
 // --- The list -----------------------------------------------------------------------------------
 
 /** What somebody says they did, told by somebody else. */
-function didText(f: Fact, name: (seat: number) => string): string {
+function didText(f: Fact, card: Role, name: (seat: number) => string): string {
   switch (f.type) {
-    case 'pair-meets': return f.others.length ? `The other one is ${f.others.map(name).join(' and ')}.` : 'The other one is in a vat.'
+    case 'pair-meets': return f.others.length ? `The other ${f.others.length > 1 ? 'ones are' : 'one is'} ${f.others.map(name).join(' and ')}.` : 'The other one is in a vat.'
     case 'psychic-player': return `Looked at ${name(f.target)}: ${bare(f.saw)}.`
     case 'psychic-vats': return `${vat(f.vats[0])}: ${bare(f.saw[0])}. ${vat(f.vats[1])}: ${bare(f.saw[1])}.`
     case 'thief-steals': return `Took ${name(f.target)}’s card: ${bare(f.got)}.`
     case 'tech-swaps': return `Swapped ${name(f.targets[0])} and ${name(f.targets[1])}.`
     case 'chief-swaps': return `Swapped with ${vat(f.vat)}.`
-    case 'guard-checks': return f.saw === 'guard' ? 'Still that at dawn.' : `At dawn: ${bare(f.saw)}.`
+    case 'guard-checks': return f.saw === card ? 'Still that at dawn.' : `At dawn: ${bare(f.saw)}.`
     default: return ''
   }
 }
@@ -74,7 +74,7 @@ export function WhatTheySaid({ view, now }: { view: PhoneView; now: number }) {
           const story = stories(claims, p.seat!).at(-1), thinks = opinion(claims, p.seat!)
           const taken = claims.flatMap((c) => (c.by === p.seat ? c.says : [])).find((s) => s.is === 'taken')
           const lines = [
-            taken ? `Was dealt ${the('monster')}. ${taken.how === 'stole' ? `${name(taken.seat)} took it.` : `${name(taken.seat)} swapped it away.`}` : story ? `${bare(story.role)}. ${story.facts.map((f) => didText(f, name)).join(' ')}` : '',
+            taken ? `${story?.role === 'copycat' ? 'Copied' : 'Was dealt'} ${the('monster')}. ${taken.how === 'stole' ? `${name(taken.seat)} took it.` : `${name(taken.seat)} swapped it away.`}` : story ? [`${bare(story.role)}.`, ...(story.copied ? [`Copied ${name(story.copied.seat)}: ${bare(story.copied.role)}.`] : []), ...story.facts.map((f) => didText(f, story.role, name))].join(' ') : '',
             thinks === 'nobody' ? 'Says it was nobody.' : thinks !== null ? `Suspects ${name(thinks)}.` : '',
           ]
           return <li key={p.id}><Badge n={p.badge} bot={p.bot} /><p><b>{p.name}</b> {lines.join(' ')}</p></li>
@@ -87,16 +87,24 @@ export function WhatTheySaid({ view, now }: { view: PhoneView; now: number }) {
 // --- The steps ----------------------------------------------------------------------------------
 
 /** What has been tapped so far. `bare`: only the card, and nothing about the night. */
-interface Draft { role?: Role; mate?: number | 'vat'; seats: number[]; vats: number[]; saw: Role[]; bare?: boolean; suspect?: number | 'nobody' }
-type Step = 'role' | 'mate' | 'look' | 'victim' | 'two' | 'vat' | 'saw' | 'suspect' | 'say'
+interface Draft { role?: Role; copy?: number; copied?: Role; mate?: number | 'vat'; seats: number[]; vats: number[]; saw: Role[]; bare?: boolean; suspect?: number | 'nobody' }
+type Step = 'role' | 'copy' | 'copied' | 'mate' | 'look' | 'victim' | 'two' | 'vat' | 'saw' | 'suspect' | 'say'
 const EMPTY: Draft = { seats: [], vats: [], saw: [] }
+/** The card whose night it was: the Copycat had that of the card it copied. */
+const actedAs = (d: Draft): Role => d.copied ?? d.role!
 
 function stepOf(d: Draft, about: 'card' | 'suspect'): Step {
   if (about === 'suspect') return d.suspect === undefined ? 'suspect' : 'say'
   if (!d.role) return 'role'
   if (d.bare) return 'say'
+  if (d.role === 'copycat') {
+    if (d.copy === undefined) return 'copy'
+    if (!d.copied) return 'copied'
+    // Whoever it copied is the other Clone. That is said already.
+    if (d.copied === 'pair') return 'say'
+  }
   const looked = d.seats.length === 1 || d.vats.length === 2
-  switch (d.role) {
+  switch (actedAs(d)) {
     case 'pair': return d.mate === undefined ? 'mate' : 'say'
     case 'psychic': return !looked ? 'look' : d.saw.length < (d.seats.length || 2) ? 'saw' : 'say'
     case 'thief': return d.seats.length < 1 ? 'victim' : d.saw.length < 1 ? 'saw' : 'say'
@@ -109,16 +117,17 @@ function stepOf(d: Draft, about: 'card' | 'suspect'): Step {
 
 function saysOf(d: Draft): Said[] {
   if (d.suspect !== undefined) return [d.suspect === 'nobody' ? { is: 'nobody' } : { is: 'suspect', seat: d.suspect, why: null }]
-  const role = d.role!, night = (fact: Fact): Said[] => [{ is: 'dealt', role }, { is: 'night', fact }]
-  if (d.bare) return [{ is: 'dealt', role }]
-  switch (role) {
+  const card: Said[] = [{ is: 'dealt', role: d.role! }, ...(d.copied ? [{ is: 'copied', seat: d.copy!, role: d.copied } as const] : [])]
+  const night = (fact: Fact): Said[] => [...card, { is: 'night', fact }]
+  if (d.bare || (d.role === 'copycat' && actedAs(d) === 'pair')) return card
+  switch (actedAs(d)) {
     case 'pair': return night({ type: 'pair-meets', others: d.mate === 'vat' ? [] : [d.mate!] })
     case 'psychic': return night(d.seats.length ? { type: 'psychic-player', target: d.seats[0]!, saw: d.saw[0]! } : { type: 'psychic-vats', vats: [d.vats[0]!, d.vats[1]!], saw: [d.saw[0]!, d.saw[1]!] })
     case 'thief': return night({ type: 'thief-steals', target: d.seats[0]!, got: d.saw[0]! })
     case 'tech': return night({ type: 'tech-swaps', targets: [d.seats[0]!, d.seats[1]!] })
     case 'chief': return night({ type: 'chief-swaps', vat: d.vats[0]! })
     case 'guard': return night({ type: 'guard-checks', saw: d.saw[0]! })
-    default: return [{ is: 'dealt', role }]
+    default: return card
   }
 }
 
@@ -179,13 +188,19 @@ export function Claiming({ view, about, now, send, problem, close }: { view: Pho
   const cards = (list: Role[], pick: (r: Role) => void) => (
     <ul className="mix claim-cards">{list.map((r) => <li key={r}><Tap className="choice" tap={() => pick(r)}><Face role={r} /><span>{bare(r)}</span></Tap></li>)}</ul>
   )
-  /** A card can be seen as often as the round has it. Your own counts, but the Night Guard looked at that very one. */
-  const left = view.mix!.filter((c) => c.count > (d.role === 'guard' ? 0 : [d.role, ...d.saw].filter((r) => r === c.role).length)).map((c) => c.role)
+  /**
+   * A card can be seen as often as the round has it. Your own counts and the one you copied, but the Night Guard looked at
+   * that very one, and the Copycat may have moved your own to where you looked.
+   */
+  const own = d.role !== 'copycat' && view.mix!.some((c) => c.role === 'copycat') ? undefined : d.role
+  const left = view.mix!.filter((c) => c.count > (d.role && actedAs(d) === 'guard' ? 0 : [own, d.copied, ...d.saw].filter((r) => r === c.role).length)).map((c) => c.role)
+  /** Whoever the Copycat copied had that card, also when it looks there again. */
+  const seen = d.copied && d.seats.length === 1 && d.seats[0] === d.copy ? [d.copied] : left
 
   const talk = talkIn(view)
   const title = {
-    role: 'What do you say you were dealt?', mate: `Who is the other ${bare('pair')}?`, look: 'Where did you look?', victim: 'Whose card did you take?', two: 'Whose cards did you swap?', vat: 'Which vat?',
-    saw: d.role === 'guard' ? 'What was your card at dawn?' : d.role === 'thief' ? `What did you get from ${d.seats.length ? name(d.seats[0]!) : ''}?` : d.seats.length ? `What did ${name(d.seats[0]!)} have?` : `What was in ${vat(d.vats[d.saw.length] ?? 0)}?`,
+    role: 'What do you say you were dealt?', copy: 'Whose card did you copy?', copied: `What did ${d.copy !== undefined ? name(d.copy) : ''} have?`, mate: `Who is the other ${bare('pair')}?`, look: 'Where did you look?', victim: 'Whose card did you take?', two: 'Whose cards did you swap?', vat: 'Which vat?',
+    saw: d.role && actedAs(d) === 'guard' ? 'What was your card at dawn?' : d.role && actedAs(d) === 'thief' ? `What did you get from ${d.seats.length ? name(d.seats[0]!) : ''}?` : d.seats.length ? `What did ${name(d.seats[0]!)} have?` : `What was in ${vat(d.vats[d.saw.length] ?? 0)}?`,
     suspect: 'Who do you think it is?', say: 'You are about to say',
   }[step]
   return (
@@ -193,13 +208,15 @@ export function Claiming({ view, about, now, send, problem, close }: { view: Pho
       <h1>{title}</h1>
       <main className="claiming">
         {step === 'role' && cards(view.mix!.map((c) => c.role), (role) => go({ role }))}
+        {step === 'copy' && seats((copy) => go({ copy }))}
+        {step === 'copied' && cards(left, (copied) => go({ copied }))}
         {step === 'mate' && <>{seats((mate) => go({ mate }))}<Tap className="choice claim-wide" tap={() => go({ mate: 'vat' })}>It was in a vat</Tap></>}
         {step === 'look' && <><p>One player, or two vats.</p>{vats((v) => tick({ vats: toggled(d.vats, v), seats: [] }), d.vats)}{seats((s) => go({ seats: [s], vats: [] }))}</>}
         {step === 'victim' && seats((s) => go({ seats: [s] }))}
         {step === 'two' && <><p>Two players.</p>{seats((s) => tick({ seats: toggled(d.seats, s) }), d.seats)}</>}
         {step === 'vat' && vats((v) => go({ vats: [v] }))}
-        {step === 'saw' && cards(left, (r) => go({ saw: [...d.saw, r] }))}
-        {step === 'suspect' && <>{seats((s) => go({ suspect: s }))}<Tap className="choice claim-wide" tap={() => go({ suspect: 'nobody' })}>Nobody. They are all in the vats.</Tap></>}
+        {step === 'saw' && cards(seen, (r) => go({ saw: [...d.saw, r] }))}
+        {step === 'suspect' && <>{seats((s) => go({ suspect: s }))}<Tap className="choice claim-wide" tap={() => go({ suspect: 'nobody' })}>{talk.cards.includes('copycat') ? 'Nobody. No Monster is here.' : 'Nobody. They are all in the vats.'}</Tap></>}
         {step === 'say' && <><blockquote className="about-to">{wordsOf({ ...talk, claims: makeRoom(talk, view.you.seat!, saysOf(d), (view.pausedAt ?? now) - view.startedAt) }, view.you.seat!, saysOf(d))}</blockquote><p>It doesn’t have to be true. The main board says it out loud.</p></>}
       </main>
       <footer className="claim-foot">

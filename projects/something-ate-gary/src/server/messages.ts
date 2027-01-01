@@ -58,6 +58,7 @@ function readFact(f: Record<string, unknown> | null | undefined): Fact | null {
 function readSaid(s: Record<string, unknown> | null): Said | null {
   switch (s?.is) {
     case 'dealt': return isRole(s.role) ? { is: 'dealt', role: s.role } : null
+    case 'copied': return isSeat(s.seat) && isRole(s.role) ? { is: 'copied', seat: s.seat, role: s.role } : null
     case 'night': { const fact = readFact(s.fact as Record<string, unknown>); return fact && { is: 'night', fact } }
     case 'suspect': return isSeat(s.seat) && (s.why ?? null) === null ? { is: 'suspect', seat: s.seat, why: null } : null
     case 'nobody': return { is: 'nobody' }

@@ -284,7 +284,7 @@ class Mixed extends Table {
   /** Until the middle of the talk, with a claim from a phone and its answer. */
   async talk() {
     await this.startRound('start')
-    await this.tv.untilPhase('talk')
+    await this.tv.untilPhase('talk', 150_000) // two questions, and a person who answers neither
     const phone = this.phones.at(-1)
     await this.tv.until('a machine to speak', (s) => s.view.claims.length > 0)
     assert(this.tv.view.startedAt + 20_000 <= Date.now(), 'somebody spoke in the morning')
@@ -487,7 +487,7 @@ async function solo() {
     await phone.tap('footer .go')
     await phone.waitForSelector('.deal')
     await phone.tap('footer .go')
-    await phone.waitForSelector('.night', { timeout: 60_000 })
+    await phone.waitForSelector('.night', { timeout: 90_000 })
     const board = new Tv(server.url, code)
     await board.open().untilPhase('talk')
     await phone.waitForSelector('.claim-buttons')

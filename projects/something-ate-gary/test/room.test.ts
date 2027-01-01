@@ -132,7 +132,7 @@ describe('a round with machines', () => {
   it('has every machine done within the shortest time of each phase, also while people tap', async () => {
     const w = await new World(5).sit(1, 10)
     await w.tap(0, 'start')
-    for (const [phase, shortest] of [['deal', 6_000], ['night', 12_000], ['vote', 5_000]] as const) {
+    for (const [phase, shortest] of [['deal', 6_000], ...(w.room.round!.first ? [['copy', 20_000] as const] : []), ['night', 12_000], ['vote', 5_000]] as const) {
       await w.to(phase)
       for (let t = 250; t < shortest; t += 250) { await w.run(250 - (w.now % 250)); if (w.room.phase === phase) { await w.tap(0, 'pause'); await w.tap(0, 'resume') } }
       if (w.room.phase === phase) for (const m of machines(w)) expect(w.room.round!.done[m], `${phase}, seat ${m}`).toBe(true)

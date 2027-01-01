@@ -2,6 +2,7 @@
 // speaks or from when: the same talk gives the same turns, whatever anybody holds. See docs/plans/008, "How it runs".
 import { lastCard, opinion, talkIn, unanswered, type About, type Claim } from '../game/claims'
 import { goesUp, READING } from '../game/said'
+import type { Phase } from '../game/round'
 import type { PublicView } from '../server/views'
 
 const S = 1000
@@ -23,9 +24,12 @@ export const PACE = {
   many: 6,
 } as const
 
-/** When a machine has looked at its card, answered its question and voted: from and to, inside each phase's shortest time. */
-const MOMENTS = { deal: [1.5 * S, 5 * S], night: [3 * S, 11 * S], vote: [2 * S, 4.5 * S] } as const
-export type Silent = keyof typeof MOMENTS
+export type Silent = Exclude<Phase, 'lobby' | 'talk' | 'result'>
+/**
+ * When a machine has looked at its card, answered its question or questions and voted: from and to, inside each phase's
+ * shortest time. A phase that is missing here would count as the talk, so a new one has to say what it is.
+ */
+const MOMENTS: Readonly<Record<Silent, readonly [number, number]>> = { deal: [1.5 * S, 5 * S], copy: [3 * S, 11 * S], night: [3 * S, 11 * S], vote: [2 * S, 4.5 * S] }
 export const isSilent = (phase: PublicView['phase']): phase is Silent => phase in MOMENTS
 
 /** Dice everybody could throw: always the same for the same words. */

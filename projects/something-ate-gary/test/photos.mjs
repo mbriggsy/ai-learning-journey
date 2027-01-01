@@ -494,6 +494,10 @@ const TEN_SAID = [
   [5, [{ is: 'suspect', seat: 0, why: { type: 'two-claims', by: [8], role: 'psychic', at: 8 } }], 'Nine more minutes will not save you, either.'],
   [2, [{ is: 'dealt', role: 'monster' }, { is: 'taken', seat: 4, how: 'stole' }]],
 ]
+const copied = (seat, role, ...facts) => [{ is: 'dealt', role: 'copycat' }, { is: 'copied', seat, role }, ...facts.map((fact) => ({ is: 'night', fact }))]
+/** The same table with the Copycat on its card list, in the place of the Quitter. Its longest story is on the board, or the one before it. */
+const WITH_CAT = { mix: [...KINDS.filter(([role]) => role !== 'leaver'), ['copycat', 1]].map(([role, count]) => ({ role, count })) }
+const CAT_SAID = [...TEN_SAID.slice(0, 5), [7, dealt('pair', { type: 'pair-meets', others: [0, 1] })], [8, copied(1, 'pair', { type: 'pair-meets', others: [0, 1] })], [9, copied(1, 'psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['dragger', 'guard'] }), 'Nine more minutes will not save you, either.']]
 const judge = (seat) => [{ is: 'suspect', seat, why: null }]
 /** Two machines who have said it all. */
 const ALL_SAID = [[1, dealt('chief', { type: 'chief-swaps', vat: 0 })], [2, dealt('crew')], [1, [{ is: 'ask', seat: 0, about: 'card' }]], [2, judge(1)], [1, judge(2)], [2, judge(1)], [1, [{ is: 'ask', seat: 0, about: 'suspect' }]], [1, judge(2)]]
@@ -519,6 +523,8 @@ async function machineBoard(browser) {
   const asleep = withMachines('talk', two, 10, [...TEN_SAID.slice(0, 10), [9, LONGEST[1], LONGEST[2]]])
   asleep.players[0].connected = false
   await onBoard('longest', asleep)
+  await onBoard('copycat', withMachines('talk', two, 10, CAT_SAID, WITH_CAT))
+  await onBoard('copycat-clones', withMachines('talk', two, 10, CAT_SAID.slice(0, -1), WITH_CAT))
   await onBoard('over', withMachines('talk', ['Vic'], 3, ALL_SAID))
   await onBoard('vote', withMachines('vote', two, 10, TEN_SAID))
   await onBoard('paused', withMachines('talk', two, 10, TEN_SAID, { pausedAt: Date.now() }))
@@ -546,6 +552,8 @@ async function machinePhone(browser) {
   await shoot(page, SIZES, 'phone-machines-talk-quiet')
   await onPhone(withMachines('talk', two, 10, TEN_SAID))
   await shoot(page, SIZES, 'phone-machines-talk-ten')
+  await onPhone(withMachines('talk', two, 10, CAT_SAID, WITH_CAT))
+  await shoot(page, SIZES, 'phone-machines-talk-copycat')
   await onPhone(withMachines('talk', ['Vic'], 3, ALL_SAID))
   await shoot(page, SIZES, 'phone-machines-over')
   await onPhone(withMachines('vote', two, 10, TEN_SAID))
@@ -567,6 +575,15 @@ async function machinePhone(browser) {
     ['about-to', [say, 'text=Psychic', '.vat >> nth=0', '.vat >> nth=2', 'text=Safety Officer', 'text=Night Guard']],
   ]) {
     await onPhone(withMachines('talk', two, 10, TEN_SAID))
+    for (const what of taps) await page.tap(what)
+    await shoot(page, SIZES, `phone-machines-claim-${name}`)
+  }
+  const cat = [say, '.claim-cards >> text=Copycat'], first = '.people .choice >> nth=0'
+  for (const [name, taps] of [
+    ['copy', cat], ['copied', [...cat, first]], ['copy-clone', [...cat, first, 'text=Clone']], ['copy-look', [...cat, first, 'text=Psychic']], ['copy-same', [...cat, first, 'text=Psychic', first]],
+    ['copy-about-to', [...cat, first, 'text=Psychic', '.vat >> nth=0', '.vat >> nth=2', 'text=Safety Officer', 'text=Night Guard']], ['copy-suspect', [suspect]],
+  ]) {
+    await onPhone(withMachines('talk', two, 10, CAT_SAID, WITH_CAT))
     for (const what of taps) await page.tap(what)
     await shoot(page, SIZES, `phone-machines-claim-${name}`)
   }
@@ -1024,17 +1041,21 @@ NIGHTS.push(
   { ...night('five-a'), name: 'five-m', bots: true, said: ['dragger', 'thief', 'dragger', 'crew', 'guard'] },
   { ...night('five-c'), name: 'five-n', bots: true, said: ['chief', 'dragger', 'psychic', 'crew', 'superfan'] }, // the first one's card stays face down, so nothing may say that they lied
   { ...night('three-a'), name: 'three-m', bots: true, said: ['chief', 'dragger', 'chief'] },
+  // The Copycat owned up to its card and lied about the copy, or somebody else said they were the Copycat. Four and five out: "counts as" and a last word together.
+  { ...night('ten-cat-monster'), name: 'ten-cat-m', bots: true, out: [0, 2, 3, 5, 9], said: [['dragger', 1], 'dragger', 'pair', 'copycat', 'copycat', 'psychic', 'thief', 'tech', 'pair', 'crew'] },
+  { ...night('ten-cat-fan'), name: 'ten-cat-n', bots: true, out: [1, 2, 4, 5], said: ['copycat', ['dragger', 0], 'guard', 'crew', 'psychic', 'thief', 'tech', 'crew', 'crew', 'crew'] },
+  { ...night('five-cat-vat'), name: 'five-cat-m', bots: true, said: ['chief', 'copycat', 'crew', 'guard', 'tech'] },
 )
 const NAMES = [['WWWWWWWWWWWW', 'MMMMMMMMMMMM', 'Grandma Jean', 'Bartholomew', 'WMWMWMWMWMWM', 'Maximilian M', 'Uncle Joe'], ['WWWWWWWWWWWW', 'Bo', 'Christopher', 'Di', 'Ed', 'Maximiliano', 'WMWMWMWMWMWM', 'Theodora', 'Gus', 'MMMMMMMMMMMM'], ['Ann', 'Christopher', 'Cy', 'WWWWWWWWWWWW', 'Grandma Jean'], ['WWWWWWWWWWWW', 'Uncle Joe', 'Bartholomew'], ['Grandma Jean', 'Bo', 'WWWWWWWWWWWW', 'Uncle Joe'], ['Maggie', 'Christopher', 'WWWWWWWWWWWW', 'Ed', 'Bartholomew', 'Theo']]
 function resultOf(night) {
   const mixed = NAMES.find((list) => list.length === night.dealt.length)
   const names = night.bots ? [mixed[0], ...CREW.slice(0, mixed.length - 1).map((b) => b[0].toUpperCase() + b.slice(1))] : mixed
   const seats = night.dealt.map((dealt, i) => ({ id: `p${i}`, name: names[i], badge: i + 1, dealt, vote: night.out[0] ?? (i + 1) % names.length, out: night.out.includes(i) || night.along === i, won: false, takenBy: night.along === i ? 0 : null, ...(night.bots && i ? { bot: CREW[i - 1] } : {}) }))
-  const claims = (night.said ?? []).flatMap((role, by) => (role ? [{ by, at: 30_000 + by * 5_000, says: [{ is: 'dealt', role }], joke: null }] : []))
-  const copied = 'copied' in night ? { copied: night.copied } : {}
-  const { scenes, dealt, moved } = filmOf({ seats, vats: { dealt: night.vats }, events: night.events, ...copied })
+  const claims = (night.said ?? []).flatMap((role, by) => (role ? [{ by, at: 30_000 + by * 5_000, says: typeof role === 'string' ? [{ is: 'dealt', role }] : copied(role[1], role[0]), joke: null }] : []))
+  const copies = 'copied' in night ? { copied: night.copied } : {}
+  const { scenes, dealt, moved } = filmOf({ seats, vats: { dealt: night.vats }, events: night.events, ...copies })
   const final = scenes.at(-1).after.cards.map((card) => dealt[card]), n = names.length
-  return { scenes, claims, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out', ...copied } }
+  return { scenes, claims, result: { seats: seats.map((s, i) => ({ ...s, final: final[i], moved: moved[i] })), vats: { dealt: night.vats, final: final.slice(n), moved: moved.slice(n) }, events: night.events, winner: 'nobody', why: 'no-monster-crew-out', ...copies } }
 }
 /** The moments worth a photo in each shape of scene, in seconds from its cut. */
 const MOMENTS = { title: [3], meet: [3.6], look: [2.6, 3.95], swap: [2.4, 5.6], closing: [3.5] }

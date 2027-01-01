@@ -1,7 +1,7 @@
 // Every word of the film, on the main board. True on any night: names come from the round's seats, and "the Chief" from
 // the card that was dealt, never from the kind of event: the Copycat acts in other cards' events. Only the news goes by
 // who acts in the scene. Who had or has a Monster goes by what a card counts as.
-import { lastCard, type Claim } from '../game/claims'
+import { stories, type Claim } from '../game/claims'
 import { countsAs, type Counted, type Role } from '../game/roles'
 import type { NightEvent } from '../game/engine'
 import type { RoundResult } from '../server/views'
@@ -188,12 +188,15 @@ export function bubblesOf(film: Film, s: Scene, choose: Choose): Bubble[] {
 }
 
 /**
- * The card a player last said they were dealt, when it was another one. Not while their own card is still face down in this
+ * The card a player last said they were dealt, when it was another one. The Copycat may own up to that card and lie about
+ * the copy: then it is the card it said it copied, or it would look honest here. Not while their own card is still face down in this
  * scene: whoever remembers the talk would know the card from the strip, or from there being none.
  */
 export function falseClaim(film: Film, scene: Scene, claims: readonly Claim[], seat: number): Role | null {
-  const said = scene.after.up[seat] ? lastCard(claims, seat) : null
-  return said === film.dealt[seat] ? null : said
+  const said = scene.after.up[seat] ? stories(claims, seat).at(-1) : undefined
+  if (!said) return null
+  if (said.role !== film.dealt[seat]) return said.role
+  return said.copied && said.copied.role !== film.copied ? said.copied.role : null
 }
 
 /** One of a list. A refresh gives the same one, and the next round the next. */

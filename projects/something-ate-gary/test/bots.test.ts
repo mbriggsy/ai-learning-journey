@@ -7,7 +7,7 @@ import { ROLES } from '../src/game/roles'
 import { goesUp, READING } from '../src/game/said'
 import { movesDue, nextMove } from '../src/server/bots'
 import { publicView } from '../src/server/views'
-import { mixes, Table } from './helpers'
+import { copycatMixes, mixes, Table } from './helpers'
 import { mulberry } from './rng'
 
 // These rounds are about turns, so the thinking is short. What the machines think is in think.test.ts.
@@ -128,13 +128,15 @@ describe('who moves and when gives nothing away', () => {
     r.dealt = { seats: r.seats.map(role), vats: [role(), role(), role()] }
     r.picks = r.seats.map(() => null)
     r.votes = r.seats.map(() => null)
+    if (r.first) { r.first.answers = r.seats.map(() => null); r.first.copied = rng() < 0.2 ? null : { seat: Math.floor(rng() * r.seats.length), card: 'crew', byStation: false } }
     if (r.night) r.night = { dealt: r.dealt, final: { seats: r.seats.map(role), vats: [role(), role(), role()] }, events: [] }
     return other
   }
   it('the same order and the same moments, whatever anybody holds', () => {
     let lines = 0
     for (let seed = 1; seed <= 60; seed++) {
-      const t = table(1 + (seed % 2), 4 + (seed % 7), seed).to('talk'), rng = mulberry(seed * 977)
+      // Every second round has the Copycat on its card list.
+      const t = new Table(1 + (seed % 2), seed, seed % 4 < 2 ? mixes : copycatMixes).fill(4 + (seed % 7)).to('talk'), rng = mulberry(seed * 977)
       for (let i = 0; i < 25; i++) {
         const next = nextLine(publicView(t.room))
         expect(nextLine(publicView(scramble(t.room, rng)))).toEqual(next)
@@ -147,12 +149,32 @@ describe('who moves and when gives nothing away', () => {
     expect(lines).toBeGreaterThan(600)
   })
   it('a moment inside each phase that is no machine’s own: it changes from round to round', () => {
-    for (const [phase, from, to] of [['deal', 1_500, 5_000], ['night', 3_000, 11_000], ['vote', 2_000, 4_500]] as const) {
+    for (const [phase, from, to] of [['deal', 1_500, 5_000], ['copy', 3_000, 11_000], ['night', 3_000, 11_000], ['vote', 2_000, 4_500]] as const) {
       const all = Array.from({ length: 400 }, (_, i) => momentOf({ code: 'BCDF', phaseNo: i }, phase, 3))
       expect(Math.min(...all)).toBeGreaterThanOrEqual(from)
       expect(Math.max(...all)).toBeLessThanOrEqual(to)
       expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan((to - from) * 0.9)
     }
+  })
+  it('every machine answers both questions of a night with the Copycat, each at a time of its own, whoever it is', () => {
+    let cats = 0
+    for (let seed = 1; seed <= 20; seed++) {
+      const t = new Table(1, seed, copycatMixes).fill(4 + (seed % 7)).to('copy'), other = scramble(t.room, mulberry(seed))
+      const moments = (room: Room) => bots(t).map((b) => momentOf(room, 'copy', b))
+      expect(moments(other)).toEqual(moments(t.room))
+      const answered = () => bots(t).every((b) => t.room.round!.picks[b] !== null)
+      for (const phase of ['copy', 'night'] as const) {
+        t.to(phase)
+        expect(answered()).toBe(false)
+        // The plug is pulled between the two: the room comes back from what was saved.
+        t.room = structuredClone(t.room)
+        while (nextMove(t.room) !== null && t.room.phase === phase) { t.now = nextMove(t.room)!; t.do({ type: 'tick', moves: movesDue(t.room, t.now, t.rng) }) }
+        expect([t.room.phase, answered()]).toEqual([phase, true])
+      }
+      const { dealt, first } = t.room.round!
+      if (dealt.seats.indexOf('copycat') > 0) { expect(first!.copied!.byStation).toBe(false); cats++ }
+    }
+    expect(cats, 'a machine was the Copycat, and chose for itself').toBeGreaterThan(5)
   })
   it('a late move never ends a phase before the other late ones are in', () => {
     const t = table(1, 6, 3).to('vote')

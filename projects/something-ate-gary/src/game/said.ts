@@ -1,7 +1,7 @@
 // What was said, in words, and how long it stays on the main board. The server needs the length too, to know when the next
 // line is due, so this is no screen's business. Everything comes from the public record: see claims.ts.
 import type { Fact } from '../server/views'
-import { lastCard, opinion, putsAt, tooMany, type Claim, type Said, type Talk, type Why } from './claims'
+import { lastCard, opinion, putsAt, stories, tooMany, type Claim, type Said, type Talk, type Why } from './claims'
 import { CARD, type Role } from './roles'
 
 const S = 1000
@@ -66,7 +66,7 @@ function evidence(b: Between, why: Why, about: number): string {
     case 'monster-moved': {
       const at = why.at!, seats = talk.names.length
       if (by === about && movers.every((m) => m === about)) return about === b.you ? 'You said so yourself.' : `${cap(who(b, by))} said so.`
-      const first = own ? `${was(b, by)} dealt the Monster` : `${who(b, by)} saw the Monster ${at < seats ? `at ${whom(b, at)}` : `in ${vat(at - seats)}`}`
+      const first = own ? (lastCard(talk.claims, by) === 'copycat' ? `${who(b, by)} copied the Monster` : `${was(b, by)} dealt the Monster`) : `${who(b, by)} saw the Monster ${at < seats ? `at ${whom(b, at)}` : `in ${vat(at - seats)}`}`
       const by2 = [...new Set(movers)]
       const then = at === about ? `it came back to ${whom(b, about)}` : by2.length > 1 ? `it was swapped to ${whom(b, about)}` : by2[0] === about ? `${who(b, about)} took it` : `${who(b, by2[0]!)} swapped it to ${whom(b, about)}`
       return `${cap(first)}, and ${then}.`
@@ -74,17 +74,26 @@ function evidence(b: Between, why: Why, about: number): string {
   }
 }
 
-function factText(f: Fact, name: (seat: number) => string): string {
+/** `card`: what the speaker says they were dealt. A Night Guard and a Copycat can both find it still there. */
+function factText(f: Fact, card: Role | undefined, name: (seat: number) => string): string {
   switch (f.type) {
-    case 'pair-meets': return f.others.length ? `The other one is ${f.others.map(name).join(' and ')}.` : 'The other one is in a vat.'
+    // Two, when the Copycat copied a Clone as well.
+    case 'pair-meets': return f.others.length ? `The other ${f.others.length > 1 ? 'ones are' : 'one is'} ${f.others.map(name).join(' and ')}.` : 'The other one is in a vat.'
     case 'psychic-player': return `I looked at ${name(f.target)}’s card: ${the(f.saw)}.`
     case 'psychic-vats': return `I looked in ${vat(f.vats[0])} and ${vat(f.vats[1])}: ${the(f.saw[0])} and ${the(f.saw[1])}.`
     case 'thief-steals': return `I took ${name(f.target)}’s card: ${the(f.got)}.`
     case 'tech-swaps': return `I swapped ${name(f.targets[0])}’s card with ${name(f.targets[1])}’s.`
     case 'chief-swaps': return `I swapped my card with ${vat(f.vat)}.`
-    case 'guard-checks': return f.saw === 'guard' ? `At dawn I was still ${the(f.saw)}.` : `At dawn my card was ${the(f.saw)}.`
+    case 'guard-checks': return f.saw === card ? `At dawn I was still ${the(f.saw)}.` : `At dawn my card was ${the(f.saw)}.`
     default: return '' // the nights nobody can claim
   }
+}
+
+/** How somebody came by a Monster that nobody else put there. */
+function ownMonster(b: Between, by: number): string {
+  const story = stories(b.talk.claims, by).at(-1)
+  // A Night Guard who found one was dealt the Night Guard.
+  return story?.role === 'monster' ? `${was(b, by)} dealt one` : story?.copied?.role === 'monster' ? `${who(b, by)} copied one` : `${who(b, by)} had one at dawn`
 }
 
 function reply(b: Between, s: Extract<Said, { is: 'reply' }>, before: Talk): string {
@@ -108,23 +117,23 @@ function reply(b: Between, s: Extract<Said, { is: 'reply' }>, before: Talk): str
   }
   if (!why) return `${name}, could be. Nobody has seen one.`
   const at = why.at!, by = why.by[0]!, moved = why.type === 'monster-moved'
-  // A Night Guard who found one was dealt the Night Guard.
-  const seen = at === by ? (lastCard(talk.claims, by) === 'monster' ? `${was(b, by)} dealt one` : `${who(b, by)} had one at dawn`) : `${who(b, by)} saw one ${at < talk.names.length ? `at ${whom(b, at)}` : `in ${vat(at - talk.names.length)}`}`
+  const seen = at === by ? ownMonster(b, by) : `${who(b, by)} saw one ${at < talk.names.length ? `at ${whom(b, at)}` : `in ${vat(at - talk.names.length)}`}`
   if (fits) return `${name}, could be. ${cap(seen)}${moved ? ', but it is in a vat now' : ''}.`
   return `${name}, ${seen}${!moved ? '' : at < talk.names.length ? ', and it is still at this table' : ', and it is at this table now'}.`
 }
 
-/** One thing said. `before` is the talk up to this line: what was true when it was said. */
-function sentence(s: Said, me: number, before: Talk): string {
+/** One thing said. `line` is all that is said with it, and `before` the talk up to there: what was true when it was said. */
+function sentence(s: Said, line: readonly Said[], me: number, before: Talk): string {
   const name = (seat: number): string => before.names[seat]!
   const b = (you: number | null): Between => ({ talk: before, me, you })
   switch (s.is) {
     case 'dealt': {
-      const last = lastCard(before.claims, me)
-      return `${last && last !== s.role ? 'I lied before. ' : ''}I was dealt ${the(s.role)}.`
+      const last = stories(before.claims, me).at(-1), copy = line.find((x) => x.is === 'copied')
+      const other = last && (last.role !== s.role || (last.copied && copy && (last.copied.seat !== copy.seat || last.copied.role !== copy.role)))
+      return `${other ? 'I lied before. ' : ''}I was dealt ${the(s.role)}.`
     }
     case 'copied': return `I copied ${name(s.seat)}’s card: ${the(s.role)}.`
-    case 'night': return factText(s.fact, name)
+    case 'night': return factText(s.fact, line.find((x) => x.is === 'dealt')?.role, name)
     case 'suspect': {
       // The same again is said shorter, and with its reason only when that is a new one.
       const last = before.claims.filter((c) => c.by === me).flatMap((c) => c.says).filter((x) => x.is === 'suspect' || x.is === 'nobody').at(-1)
@@ -133,7 +142,8 @@ function sentence(s: Said, me: number, before: Talk): string {
       if (again && JSON.stringify(again.why) === JSON.stringify(s.why)) return `${name(s.seat)}, I still think it’s you.`
       return `${name(s.seat)}, I ${again ? 'still ' : ''}think it’s you. ${evidence(b(s.seat), s.why, s.seat)}`
     }
-    case 'nobody': return 'I think every Monster is in the vats. Nobody should go.'
+    // By the card list alone: a Copycat may count as a Monster while every Monster card is in a vat.
+    case 'nobody': return `${before.cards.includes('copycat') ? 'I think nobody here is a Monster.' : 'I think every Monster is in the vats.'} Nobody should go.`
     case 'ask': {
       if (s.about === 'suspect') return `${s.seat === null ? 'Whom do you all suspect?' : `${name(s.seat)}, whom do you suspect?`} Tap “Say who I suspect” on your phone.`
       // Whoever has had an answer knows that we hear.
@@ -152,7 +162,7 @@ export function lineText(talk: Talk, i: number): { text: string; joke: string } 
   return { text: wordsOf({ ...talk, claims: talk.claims.slice(0, i) }, by, says), joke: joke ?? '' }
 }
 /** What `by` would be heard to say now. The phone shows it before you say it. */
-export const wordsOf = (before: Talk, by: number, says: readonly Said[]): string => says.map((s) => sentence(s, by, before)).join(' ')
+export const wordsOf = (before: Talk, by: number, says: readonly Said[]): string => says.map((s) => sentence(s, says, by, before)).join(' ')
 
 export const readingTime = (letters: number): number => Math.min(READING.most, READING.base + READING.letter * letters)
 

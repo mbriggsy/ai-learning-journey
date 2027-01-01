@@ -114,6 +114,8 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
 - **T15. The year's cost is split in each future, not once for the plan.** In a year where every living worker is in the year they stop, the cost = months/12 of
   the working-year cost + the rest of the year's retirement spending, at the latest of their months. Otherwise no split. So where the last stopper has
   died, the other one's stop year is still split. Where he chose to start Retirement expenses at the first stop, that year is split at the first stopper's month.
+  A budget line that ends or repeats ("for 10 years", "a car every 8 years") is charged whole that year, never by the month: its years count from
+  the stop, so a part first year would lose the rest of it for good, which is rosy (found in U1's build).
   The retired part carries what a retired year carries: medical's growth, and the care-home stop. Never reuse `retirementSpending` for it: it
   charges 100%, and its presence already means "expenses start at the first stop" in four other files.
 - **T16. Cover before 65 in the stop year is charged by the month only in the plain case:** everyone living is under 65 all that year, nobody is on
@@ -137,6 +139,8 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
 Nothing shows until U5, and nothing reaches him until the promote. Paths are under `src/`.
 
 **U1. The part year in the engine: pay and costs (1.5 days; T13 to T15, and T16's exception).** Nothing writes the months yet.
+- **Built: `eff4192b2` on `ready/typed-stops`.** U3 sends the months as `DateSearchInput.stopYearMonthsByPerson` (one entry a person, 0 for none), and only
+  beside W: the engine refuses them without `workingYearCostReal`. Every row of T13's table has a line in `stopYearMonths.test.ts`.
 - Files: `shared/model.ts`, `engine/` (`benefitYear`, `dateSearch`, `simulate`, `earningsTest`, `healthcareStreams`, `workingYearLedger`, `solver/solveAnchor`),
   `intake/conversionLines.ts`, `intake/stress.ts`, `ui/workbench/tableRun.ts`.
 - Shown by: the year by hand, line by line, at $12,000 of cover and $58,325 drawn. The first of two stoppers equals the same plan typed today with a pay change and a
@@ -144,7 +148,7 @@ Nothing shows until U5, and nothing reaches him until the promote. Paths are und
   stopper dying before the first stop. Someone collecting who stops in the year of full retirement age. Months absent: the same run.
 - Owed: a timing against its parent, since it changes the yearly loop ([insight 228](../../insights/README.md)).
 
-**U2. The part year in the engine: cover by the month (0.5; T16).**
+**U2. The part year in the engine: cover by the month (0.5; T16).** **Built: `0bfb1c4be`.**
 - Files: `engine/healthcareStreams.ts`, the months on `HealthStreamPerson`.
 - Shown by: the year by hand, now at $7,000 and $53,325. A year with a discount is never charged less than the law's month-by-month sum. A 65th birthday that
   year, COBRA, and a worker's death before the stop each charge the whole year.

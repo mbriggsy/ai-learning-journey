@@ -23,7 +23,7 @@ The first line is only needed once. The second prints two addresses: one to open
 
 **Plug the laptop in and set sleep to Never for the evening** (on Windows: Settings, System, Power). Nobody touches it during a game, so it would doze off and take the TV with it. The TV page also asks the laptop to stay awake, but don't count on that alone.
 
-1. **TV:** plug the laptop into the TV and open the `localhost` address in Chrome or Edge, full screen (F11). A TV's own web browser may be too old, but you can try: it needs the phone address with `/tv` on the end.
+1. **TV:** plug the laptop into the TV and open the `localhost` address in Chrome or Edge, full screen (F11). Press any key there once to let the sound in; the speaker in the corner, or the M key, mutes it. A TV's own web browser may be too old, but you can try: it needs the phone address with `/tv` on the end.
 2. **Phones:** scan the code on the TV. They must be on the same Wi-Fi as the laptop.
 3. The first person to join is the captain. Their phone starts the game. If it falls asleep for more than 20 seconds, the next person takes over until it wakes.
 4. **Need a break?** The clock at the top of every phone is a button. Anyone can tap it to stop the clock for everybody, and anyone can start it again. You can still look and answer meanwhile.

@@ -12,7 +12,7 @@ import { filmOf, votedOut } from './film'
 import { FILM_ART, FilmScreen } from './film-screen'
 import { chooser, type Choose } from './film-words'
 import { Link, type LinkState } from './link'
-import { Sound } from './sound'
+import { Sound, type Heard } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
 import { alongText, asleepText, bare, both, cardName, copycatOn, copyOf, countsText, namer, smallName, storyOf, vat, whyText, winnerText } from './words'
 import './tv.css'
@@ -58,12 +58,12 @@ function App() {
   const [offset, setOffset] = useState(0)
   const link = useRef<Link | null>(null)
   const [sound, setSound] = useState<Sound | null>(null)
-  const [loud, setLoud] = useState(false)
+  const [heard, setHeard] = useState<Heard>('blocked')
 
   useEffect(() => {
-    const s = new Sound(setLoud)
+    const s = new Sound(setHeard)
     setSound(s)
-    setLoud(s.on)
+    setHeard(s.heard)
     return () => s.close()
   }, [])
 
@@ -96,7 +96,7 @@ function App() {
       <Screen view={view} offset={offset} origin={phoneOrigin(laptop)} />
       {isPaused(view) && <PausedSign view={view} />}
       {sound && <Listen view={view} offset={offset} sound={sound} />}
-      {!loud && <SoundOff inLobby={view.phase === 'lobby'} />}
+      {sound && (heard === 'blocked' && view.phase === 'lobby' ? <SoundSign /> : <MuteButton sound={sound} heard={heard} />)}
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
@@ -134,12 +134,25 @@ function Listen({ view, offset, sound }: Props & { sound: Sound }) {
 }
 
 /** Browsers keep a page silent until somebody touches it, and nobody touches the laptop once a game is on. */
-function SoundOff({ inLobby }: { inLobby: boolean }) {
+const Speaker = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 9h4l5-4.500v15L7 15H3Z" fill="currentColor" />
+    <path d={on ? 'M15.300 9.200a4 4 0 0 1 0 5.600m2.700-8.300a7.800 7.800 0 0 1 0 11' : 'm15.500 9.500 5.500 5.500m0-5.500-5.500 5.500'} fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" />
+  </svg>
+)
+
+const SoundSign = () => <p className="sound-sign" role="status"><Speaker on={false} />Press any key on the laptop for sound</p>
+
+/** In the corner of every screen of the board. M on the laptop does the same. */
+function MuteButton({ sound, heard }: { sound: Sound; heard: Heard }) {
+  // The press itself lets a blocked sound in, and the click that follows must not mute it again.
+  const blocked = useRef(false)
+  const before = () => { blocked.current = !sound.on }
   return (
-    <p className={`sound-off ${inLobby ? 'sign-up' : ''}`} role="status">
-      <svg viewBox="0 0 24 24" role="img" aria-label="Sound is off"><path d="M3 9h4l5-4.500v15L7 15H3Z" fill="currentColor" /><path d="m15.500 9.500 5.500 5.500m0-5.500-5.500 5.500" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" /></svg>
-      {inLobby && 'Press any key on the laptop for sound'}
-    </p>
+    <button type="button" className="mute" aria-label={heard === 'on' ? 'Mute' : 'Turn the sound on'} title={heard === 'on' ? 'Mute (M)' : 'Sound on (M)'}
+      onPointerDown={before} onKeyDown={before} onClick={() => { if (!blocked.current) sound.mute(heard === 'on'); blocked.current = false }}>
+      <Speaker on={heard === 'on'} />
+    </button>
   )
 }
 

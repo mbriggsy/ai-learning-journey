@@ -5,10 +5,9 @@ import { roundNo } from './beats'
 import { EFFECTS, cues, once, type Cue, type Effect, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
-/** The quiet music under a phase, and how loud. The night's gives nobody away: it is even from end to end. */
-const HUMS = { night: 0.2, lobby: 0.35 } as const
-/** One turn of it, in seconds. The file goes on a little longer, because an mp3 always has a gap at its two ends. */
-const TURN = 40
+/** The quiet music under a phase: how loud, and how long one turn of it is, in seconds. The night's gives nobody away: it
+ *  is even from end to end. The file goes on a little longer than its turn, because an mp3 always has a gap at its two ends. */
+const HUMS = { night: { loud: 0.2, turn: 40 }, lobby: { loud: 0.35, turn: 40 } } as const
 /** The music a phase has. Question 1 is night as well, and the night's music runs on through both questions. */
 export const humOf = ({ phase, pausedAt }: Pick<PublicView, 'phase' | 'pausedAt'>): keyof typeof HUMS | null => {
   const name = phase === 'copy' ? 'night' : phase
@@ -34,12 +33,21 @@ export function lineNo(moment: Moment, code: string, round: number): number {
 export const clipOf = (line: Moment, view: Pick<PublicView, 'code' | 'phaseNo' | 'pausedAt'>, again = 0): string =>
   `${line}-${lineNo(line, view.code, roundNo(view.phaseNo + (view.pausedAt ?? 0)) + again) + 1}`
 
+/** What the board says about its sound: the browser hasn't allowed it yet, somebody muted it, or it plays. */
+export type Heard = 'blocked' | 'muted' | 'on'
+/** Muted stays muted when the page is refreshed, and a new evening starts with sound. */
+const MUTED = 'gary-muted'
+const remembered = (): boolean => { try { return sessionStorage.getItem(MUTED) === 'yes' } catch { return false } }
+
 interface Playing { source: AudioBufferSourceNode; gain: GainNode }
 
 export class Sound {
   private ctx = new AudioContext()
   /** Everything goes through here, so a voice over an orchestra never crackles. */
   private out = new DynamicsCompressorNode(this.ctx, { threshold: -2, knee: 0, ratio: 20, attack: 0.002, release: 0.2 })
+  /** The mute button turns only this. Everything plays on underneath, so the sound comes back where the game is. */
+  private volume = new GainNode(this.ctx)
+  private muted = remembered()
   private clips = new Map<string, AudioBuffer>()
   private played = new Set<string>()
   private last: Seen | null = null
@@ -48,18 +56,37 @@ export class Sound {
   private music: Playing | null = null
   private hum: (Playing & { name: string }) | null = null
 
-  constructor(private readonly onChange: (on: boolean) => void) {
-    this.out.connect(this.ctx.destination)
+  constructor(private readonly onChange: (heard: Heard) => void) {
+    this.out.connect(this.volume).connect(this.ctx.destination)
+    this.volume.gain.value = this.muted ? 0 : 1
     // The browser decides when sound may start. It is on when the browser says so, not when somebody clicked.
-    this.ctx.onstatechange = () => { this.onChange(this.on); if (this.on && this.last) this.setHum(this.last.view) }
-    for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, this.wake)
+    this.ctx.onstatechange = () => { this.onChange(this.heard); if (this.on && this.last) this.setHum(this.last.view) }
+    window.addEventListener('pointerdown', this.wake)
+    window.addEventListener('keydown', this.key)
     const lines = Object.entries(LINES).flatMap(([moment, list]) => list.map((_, i) => `line/${moment}-${i + 1}`))
     for (const name of [...EFFECTS.map((e) => `effect/${e}`), ...Object.keys(HUMS).map((h) => `hum/${h}`), ...lines]) void this.load(name)
   }
 
   get on(): boolean { return this.ctx.state === 'running' }
+  get heard(): Heard { return !this.on ? 'blocked' : this.muted ? 'muted' : 'on' }
+
+  mute(muted: boolean): void {
+    this.muted = muted
+    try { sessionStorage.setItem(MUTED, muted ? 'yes' : 'no') } catch { /* it is only forgotten on a refresh */ }
+    const { gain } = this.volume, t = this.ctx.currentTime
+    gain.cancelScheduledValues(t)
+    gain.setValueAtTime(gain.value, t)
+    gain.linearRampToValueAtTime(muted ? 0 : 1, t + 0.15)
+    this.onChange(this.heard)
+  }
 
   private wake = (): void => { if (!this.on) void this.ctx.resume().catch(() => { /* still not allowed: the sign stays up */ }) }
+
+  /** Any key lets the sound in. After that, M is the mute button. */
+  private key = (e: KeyboardEvent): void => {
+    if (!this.on) this.wake()
+    else if (e.key.toLowerCase() === 'm' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.mute(!this.muted)
+  }
 
   private async load(name: string): Promise<void> {
     try {
@@ -115,10 +142,11 @@ export class Sound {
     if (this.hum && this.hum.name !== name) { this.fade(this.hum); this.hum = null }
     const clip = name && this.clips.get(`hum/${name}`)
     if (!name || !clip || this.hum || !this.on) return
-    this.hum = { ...this.start(clip, HUMS[name]), name }
+    const { loud, turn } = HUMS[name]
+    this.hum = { ...this.start(clip, loud), name }
     const { source } = this.hum
     source.loop = true
-    if (clip.duration > TURN + 1) { source.loopStart = 0.5; source.loopEnd = 0.5 + TURN }
+    if (clip.duration > turn + 1) { source.loopStart = 0.5; source.loopEnd = 0.5 + turn }
   }
 
   private start(clip: AudioBuffer, loud: number, wait = 0): Playing {
@@ -139,7 +167,8 @@ export class Sound {
   }
 
   close(): void {
-    for (const event of ['pointerdown', 'keydown']) window.removeEventListener(event, this.wake)
+    window.removeEventListener('pointerdown', this.wake)
+    window.removeEventListener('keydown', this.key)
     void this.ctx.close().catch(() => {})
   }
 }

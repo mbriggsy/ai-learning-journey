@@ -33,3 +33,20 @@
 @media (prefers-reduced-motion: no-preference) { .crew .badge { transition: scale 0.18s cubic-bezier(0.23, 1, 0.32, 1); } }
 @keyframes spoken-in { from { transform: scale(0.94); opacity: 0; } }
 @keyframes spoken-joke { from { opacity: 0; } }
+
+/* A machine's last word at the airlock. One or two windows leave the wall beside them free; under more of them, it hangs below the side. */
+.out li { position: relative; }
+.last-word { position: relative; margin-top: 1.5rem; padding: 0.4rem 0.8rem 0.5rem; max-width: 100%; background: var(--cream); color: var(--ink); border: 0.24rem solid var(--ink); border-radius: 1.1rem; font-size: 1.3rem; line-height: 1.12; font-weight: 700; text-align: center; text-wrap: balance; }
+.last-word svg { position: absolute; left: 50%; bottom: calc(100% - 0.06rem); width: 1.5rem; height: 1.5rem; margin-left: -0.75rem; overflow: visible; }
+.last-word path { fill: var(--cream); stroke: var(--ink); stroke-width: 3.6; stroke-linejoin: round; }
+.of-3 .last-word { font-size: 1.5rem; }
+:is(.of-1, .of-2) .last-word { position: absolute; top: 4.5rem; margin: 0; width: max-content; max-width: 16.5rem; padding: 0.8rem 1.1rem 0.9rem; border-width: 0.28rem; border-radius: 1.5rem; font-size: 1.8rem; line-height: 1.15; }
+.of-1 .last-word { left: 37.6rem; top: 5.4rem; max-width: 25rem; padding: 1.1rem 1.6rem 1.2rem; font-size: 2.5rem; }
+.of-2 li:first-child .last-word { right: calc(100% + 1.9rem); }
+.of-2 li:last-child .last-word { left: calc(100% + 1.9rem); }
+/* Beside a window the tail points sideways, at whoever is behind the glass. */
+:is(.of-1, .of-2) .last-word svg { left: auto; bottom: auto; top: 50%; width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0; }
+:is(.of-1, .of-2 li:last-child) .last-word svg { right: calc(100% - 0.06rem); rotate: -90deg; }
+.of-2 li:first-child .last-word svg { left: calc(100% - 0.06rem); rotate: 90deg; }
+.out:has(.of-4 .last-word, .of-5 .last-word) .sign { top: 36.5rem; }
+@media (prefers-reduced-motion: no-preference) { .last-word { animation: spoken-in 0.2s cubic-bezier(0.23, 1, 0.32, 1) 0.9s backwards; } }

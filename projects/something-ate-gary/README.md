@@ -40,6 +40,10 @@ Do this before the family sits down.
 4. Tap **I have seen it** everywhere. At night, answer the question on the laptop tabs, but lock the real phone's screen for ten seconds. Unlock it: it should come back by itself, with the same card.
 5. Finish the round. On the real phone, tap **Call the vote** twice, or you will wait five minutes. Then vote on all three. The TV should show the votes, then last night as a short cartoon (up to a minute), then who went out of the airlock, then who won. If nobody got two votes, it says so before the cartoon and skips the airlock.
 
+## Too few people?
+
+The captain can fill the empty chairs with computer players: tap **Fill the table to 5 with computer players** in the lobby or after a round. They are the station's machines, from a tired coffee machine to a smoke alarm that panics. They get a card like everybody else, and they talk, lie and vote. What they say goes up on the TV. To answer them, tap **Say what I was** or **Say who I suspect** on your phone; it doesn't have to be true. They cost nothing, and one person can play a whole round with them. When the chairs run out, the newest machine gives up its seat to the next person who joins.
+
 ## Try it alone
 
 With the game running, open a second terminal here and run `pnpm solo`. One page opens with the TV and four phones side by side, and each one is its own player. `pnpm solo 3` gives three. At night you have 45 seconds for all of them, and a seat you miss gets a random answer, so tap any phone's clock to pause and take your time.

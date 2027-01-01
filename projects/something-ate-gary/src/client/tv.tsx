@@ -5,12 +5,12 @@ import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
 import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
-import { Bubbles, claimOf, heardSoFar, speakingIn } from './bubbles'
+import { Bubbles, claimOf, heardSoFar, LastWord, speakingIn } from './bubbles'
 import { CROWD } from './crowd'
 import { beatsFor, voteLands } from './beats'
 import { filmOf, votedOut } from './film'
 import { FILM_ART, FilmScreen } from './film-screen'
-import { chooser } from './film-words'
+import { chooser, type Choose } from './film-words'
 import { Link, type LinkState } from './link'
 import { Sound } from './sound'
 import { Badge, Clock, Face, isPaused, Name, PauseMark, PlayerTag, secondsLeft, SideMark, SideTag, sideOf, useNow, useRoundNow } from './parts'
@@ -343,14 +343,15 @@ function ResultScreen({ view, offset }: Props) {
   const r = view.result!
   const beats = beatsFor(r)
   const film = filmOf(r)
+  const choose = chooser(view.code, Math.floor(view.phaseNo / 5))
   const at = useCuts(view.startedAt, offset, [...film.scenes.map((s) => beats.film + s.at), beats.out, beats.ending])
   if (at < beats.film) return <Votes r={r} at={at} />
   if (at >= beats.ending) return <Ending view={view} r={r} />
-  if (at >= beats.out) return <Out r={r} />
+  if (at >= beats.out) return <Out r={r} choose={choose} />
   const scene = film.scenes.findLast((s) => beats.film + s.at <= at)!
   if (scene.shape === 'title' && film.stamped.length === 0) return <Nobody />
   return (
-    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={chooser(view.code, Math.floor(view.phaseNo / 5))}
+    <FilmScreen key={`${view.phaseNo}-${scene.no}`} film={film} scene={scene} seats={r.seats} choose={choose}
       began={view.startedAt + beats.film + scene.at - offset} />
   )
 }
@@ -395,8 +396,8 @@ function Nobody() {
   )
 }
 
-/** Everyone thrown out, at a window of their own, on the wrong side of it. Then space takes them. */
-function Out({ r }: { r: RoundResult }) {
+/** Everyone thrown out, at a window of their own, on the wrong side of it. Then space takes them. A machine gets a last word. */
+function Out({ r, choose }: { r: RoundResult; choose: Choose }) {
   const out = r.seats.filter((s) => s.out)
   return (
     <div className="tv painted out">
@@ -409,6 +410,7 @@ function Out({ r }: { r: RoundResult }) {
             <span className="was"><i>was</i><strong>{cardName(s.final)}</strong></span>
             <SideTag side={sideOf(s.final)} />
             {s.takenBy !== null && <b className="along">{alongText(r.seats[s.takenBy]!.name)}</b>}
+            {s.bot && <LastWord bot={s.bot} choose={choose} />}
           </li>
         ))}
       </ul>

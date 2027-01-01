@@ -47,7 +47,7 @@ const findCut = () => {
       for (let el = node.parentElement; el; el = el.parentElement) {
         const { overflowX, overflowY, position } = getComputedStyle(el)
         if (overflowY === 'auto' && el !== document.body) scrolls = true
-        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper, .cap, .plate, .band, .says p') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
+        if (!scrolls && (overflowX === 'hidden' || el.matches('.panel, .note-paper, .cap, .plate, .band, .says p, .last-word') || (el.matches('.place, .wall li') && !node.parentElement.closest('.stamp, .tag, .tape'))) && el !== document.body) {
           const r = el.getBoundingClientRect()
           // A painted screen has a frame, and the note has torn edges. Words belong inside them, and inside any border.
           const frame = (el.matches('.wall-screen') ? 1.1 : el.matches('.note-paper') ? 0.7 : 0) * parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -55,7 +55,7 @@ const findCut = () => {
           const b = { left: left + frame, top: top + frame, right: left + el.clientWidth - frame, bottom: top + el.clientHeight - frame }
           box = { left: Math.max(box.left, b.left), top: Math.max(box.top, b.top), right: Math.min(box.right, b.right), bottom: Math.min(box.bottom, b.bottom) }
         }
-        if (position === 'fixed') break // nothing outside clips it
+        if (position === 'fixed' || el.matches('.last-word')) break // nothing outside clips it
       }
       seen.push({ r, text: node.textContent.trim(), node })
       if (r.left < box.left - 1 || r.right > box.right + 1 || (!scrolls && (r.top < box.top - 3 || r.bottom > box.bottom + 3))) { bad.push(node.textContent.trim()); break }
@@ -674,7 +674,7 @@ async function longestTv(browser) {
   const show = async (selector, at, vote, isOut, more = {}) => {
     const now = Date.now()
     const result = {
-      seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null })),
+      seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null, ...(more.bots?.[i] ? { bot: more.bots[i] } : {}) })),
       vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
     }
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {
@@ -697,6 +697,14 @@ async function longestTv(browser) {
     await show(n ? '.out:not(.nobody)' : '.nobody', n ? 'out' : 'film', () => null, (i) => i < n, { final: Array(10).fill('dragger') }) // the longest name of a card
     await page.waitForFunction((k) => document.querySelectorAll('.out li').length === k, n)
     await shoot(page, TV, `tv-long-out-${n}`)
+  }
+  // Machines with a last word. Each has two, and the next round has the other one. In the pair, one was taken along.
+  const bots = ['decaf', 'ounce', 'lint', 'moldy', 'snooze']
+  for (const n of [1, 2, 3, 4, 5]) for (const word of [1, 2]) {
+    phaseNo += 5
+    await show('.out', 'out', () => null, (i) => i < n, { bots, final: Array(10).fill('dragger'), takenBy: (i) => (i === 1 && word === 2 ? 0 : null) })
+    await page.waitForFunction((k) => document.querySelectorAll('.out .last-word').length === k, n)
+    await shoot(page, TV, `tv-long-out-${n}-word-${word}`)
   }
   await show('.ending', 'ending', () => null, () => true)
   await shoot(page, TV, 'tv-long-ending')

@@ -1,10 +1,12 @@
 // What the machines and the phones say, on the main board: the newest line large, the one before it small above.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { machineOf } from '../bots/crew'
+import { JOKES } from '../bots/jokes'
 import { nothingToAdd } from '../bots/turns'
 import { lastCard, talkIn, type Claim } from '../game/claims'
 import { lineText, onBoard, readingTime } from '../game/said'
 import type { PublicView } from '../server/views'
+import type { Choose } from './film-words'
 import { Badge, SpeechMark } from './parts'
 import { bare } from './words'
 import './bubbles.css'
@@ -88,5 +90,17 @@ function Tail({ to }: { to: number }) {
     <svg className="spoken-tail" viewBox={`0 0 ${RIGHT - LEFT} 3`} aria-hidden="true">
       <path d={`M${from - 1.3} -0.15 Q${from} 1.2 ${tip} 2.3 Q${from + 1.5} 1 ${from + 1.3} -0.15`} />
     </svg>
+  )
+}
+
+/** What a machine says through the airlock window. It goes by the machine and the round, never by the card it held. */
+export function LastWord({ bot, choose }: { bot: string; choose: Choose }) {
+  const list = JOKES[bot]?.last
+  if (!list) return null
+  return (
+    <p className="last-word">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 24.5 Q10 14 11 1 Q16 13 20 24.5" /></svg>
+      {choose(bot, list)}
+    </p>
   )
 }

@@ -26,7 +26,7 @@ export function jokeOf(bot: string, kind: JokeKind, told: Readonly<Record<string
 export const JOKES: Record<string, Lists> = {
   decaf: { // coffee machine: tired
     open: ['I have been up since I was built.', 'That was my best sentence today.', 'I run on spite and lukewarm water.', 'Nobody has descaled me since spring.', 'Ask me again after a refill.', 'I make forty cups a day. I get none.', 'My warning light is on. It is a mood.', 'This is me awake. I am sorry.'],
-    accuse: ['I am too tired to be wrong.', 'I would sleep better without {n}.', '{n} takes the last cup. Every time.', 'I have seen {n} at 4 a.m. Grim.', 'Let us all go to bed after this.', 'Even decaf is stronger than that.', 'I yawned all through {n}’s story.', 'I had a dream about this. It was short.'],
+    accuse: ['I am too tired to be wrong.', 'I would sleep better without {n}.', '{n} takes the last cup. Every time.', 'I have seen {n} at 4 a.m. Grim.', 'Throw out {n}. Then we can all nap.', 'Even decaf is stronger than that.', 'I yawned all through {n}’s story.', 'I had a dream about this. It was short.'],
     reply: ['I heard you. I was resting my valves.', 'Talk slower. I am still warming up.', 'Noted. I will forget it by noon.', 'You woke me up for that?'],
     ask: ['Take your time. I am not going anywhere.', 'Anything. I just need the noise.'],
     nobody: ['So can we all lie down now?'],
@@ -49,7 +49,7 @@ export const JOKES: Record<string, Lists> = {
     last: ['I TOLD YOU IT WAS HOT IN HERE!', 'Who will scream for you now?'],
   },
   moldy: { // break room fridge: cold, grudges
-    open: ['I keep things. Mostly grudges.', 'My light goes off when you are not looking.', 'Somebody’s lunch has been here since May.', 'I hum because I am thinking about you.', 'Everything in me has a name on it.', 'I am colder than I look.', 'Close the door behind that question.', 'I know who ate the cheese.'],
+    open: ['I keep things. Mostly grudges.', 'My light goes off when you are not looking.', 'Somebody’s lunch has been here since May.', 'I hum because I am thinking about you.', 'Everything in me has a name on it.', 'I have a drawer for people like you.', 'Shut my door. You are letting the calm out.', 'I know who ate the cheese.'],
     accuse: ['Revenge is a dish I can store.', '{n} left the door open. In July.', 'I kept {n}’s leftovers. As evidence.', 'I am cold to {n} for a reason.', '{n} took a yogurt with a name on it.', 'It will keep. But not for long.', 'I never forget a lunch thief, {n}.', 'The light is on, {n}. I see you.'],
     reply: ['I will keep that. Behind the mustard.', 'That has an expiry date on it.', 'How nice. I felt nothing.', 'Put it on the bottom shelf.'],
     ask: ['I can wait. Things last in me.', 'Put your name on it, please.'],
@@ -65,15 +65,15 @@ export const JOKES: Record<string, Lists> = {
     last: ['Floor is yours now.', 'Bump.'],
   },
   ounce: { // bathroom scale: no tact
-    open: ['I weigh my words. I weigh yours too.', 'People hate me for being right.', 'I have never once been polite.', 'You asked. People always regret that.', 'I am accurate to the gram. Rudely.', 'I get stepped on. I still tell the truth.', 'Blame the numbers, not me.', 'Nobody has ever thanked me.'],
-    accuse: ['That story is two kilos short.', 'I am rounding {n} up to guilty.', 'I checked three times. Still {n}.', 'Do not argue with a number, {n}.', 'The needle went straight to {n}.', 'I would say sorry, but I am a scale.', '{n} taps me to change the result.', 'That alibi weighs nothing.'],
+    open: ['I weigh my words. I weigh yours too.', 'People hate me for being right.', 'I have never once been polite.', 'You asked. People always regret that.', 'I am accurate to the gram. Rudely.', 'I get stepped on. I still tell the truth.', 'Blame the numbers, not me.', 'I was kind once. It was a wrong reading.'],
+    accuse: ['That story is two kilos short.', 'I am rounding {n} up to guilty.', 'I checked three times. Still {n}.', 'Do not argue with a number, {n}.', 'The needle went straight to {n}.', 'I would say sorry, but I am a scale.', '{n} has a thumb on this. I feel it.', 'That alibi weighs nothing.'],
     reply: ['Light. Very light.', 'I have measured worse. Once.', 'You lean when you say that.', 'Step off and try it again.'],
     ask: ['Be honest. I can tell either way.', 'Round it if you must.'],
     nobody: ['It adds up to zero. I checked.'],
     last: ['You only want me gone for being honest.', 'In space I weigh nothing. Finally.'],
   },
   snooze: { // alarm clock: late
-    open: ['Can we do this in nine more minutes?', 'Did I miss the part where it began?', 'I was on time once. By accident.', 'I go off. That is my whole job.', 'It is five past something.', 'You hit me every morning. Every one.', 'I am early for tomorrow.', 'Sorry I am late. I am always late.'],
+    open: ['Can we do this in nine more minutes?', 'Did I miss the part where it began?', 'I was on time once. By accident.', 'I have been late since the first morning.', 'It is five past something.', 'You hit me every morning. Every one.', 'I am early for tomorrow.', 'Sorry I am late. I am always late.'],
     accuse: ['Nine more minutes will not save you.', '{n}’s time is up. What time is it?', 'I rang for {n}. {n} hit me.', 'I should have said that an hour ago.', 'Tick. Tock. {n}.', '{n} set me for the wrong day.', 'Wake up, everyone. It is {n}.', 'Better late than never, {n}.'],
     reply: ['I will answer that yesterday.', 'Say it again at seven.', 'Good morning to you too.', 'I slept through half of that.'],
     ask: ['No rush. I invented no rush.', 'Any time before noon is fine.'],

@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CARD, countsAs, MIN_PLAYERS, type Role } from '../game/roles'
 import { answers, mostOf, type Pick, type Question } from '../game/questions'
@@ -538,8 +538,55 @@ function NightPhase(props: PhaseProps) {
   )
 }
 
+/** A card on the list, and where on the screen its monitor hangs. */
+interface Asked { role: Role; x: number; y: number }
+
+function MixCard({ role, count, ask }: { role: Role; count: number; ask: (asked: Asked) => void }) {
+  const el = useRef<HTMLButtonElement>(null)
+  const tap = useTap(() => { const r = el.current!.getBoundingClientRect(); ask({ role, x: r.x + r.width / 2, y: r.y + r.height / 2 }) })
+  return (
+    <li>
+      <button ref={el} type="button" className="mix-card" aria-haspopup="dialog" {...tap}>
+        <Face role={role} /><span>{cardName(role)}{count > 1 && <b className="count"> ×{count}</b>}</span>
+      </button>
+    </li>
+  )
+}
+
+/**
+ * What a card on the list does, for whoever asks. Its monitor comes closer, out of its place on the wall. Everything in it
+ * is public, and it is a screen and never paper: paper is what only this player knows. A tap anywhere puts it back.
+ * It is always on the page, so it can also close, and it goes by the list alone, never by this phone's own card.
+ */
+function AboutCard({ asked, open, mix, close }: { asked: Asked; open: boolean; mix: PhoneView['mix']; close: () => void }) {
+  const { role, x, y } = asked
+
+  const tap = useTap(close)
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [open, close])
+  return (
+    <div className={`about ${open ? 'open' : ''}`} inert={!open} role="dialog" aria-label={cardName(role)}>
+      <button type="button" className="about-shut" aria-label="Close" {...tap} />
+      <section className="about-card" style={{ transformOrigin: `calc(50% + ${x}px - 50vw) calc(50% + ${y}px - 50dvh)` }}>
+        <div className="about-who"><Face role={role} /><div><h2>{cardName(role)}</h2><SideTag side={sideOf(role)} /></div></div>
+        <p>{CARD[role].about}</p>
+        {/* What is special about the Safety Officer stands right above. */}
+        <p><b>To win:</b> {goalText(role === 'dragger' ? 'crew' : role, mix)}</p>
+        <svg className="about-x" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
+      </section>
+    </div>
+  )
+}
+
 function TalkPhase({ view, send, offset, problem, sending }: PhaseProps) {
   const [about, setAbout] = useState<'card' | 'suspect' | null>(null)
+  const [asked, setAsked] = useState<Asked>({ role: view.mix![0]!.role, x: 0, y: 0 })
+  const [asking, setAsking] = useState(false)
+  const stopAsking = useCallback(() => setAsking(false), [])
   const machines = hasMachines(view), now = useNow(offset, machines)
   if (about) return <Claiming view={view} about={about} now={now} send={send} problem={problem} close={() => setAbout(null)} />
   const over = machines && nothingToAdd(view, now)
@@ -552,8 +599,9 @@ function TalkPhase({ view, send, offset, problem, sending }: PhaseProps) {
           <p>Cards may have moved. You win or lose with the card you hold <b>now</b>.</p>
           {copycatOn(view.mix) && <p>{cardName('copycat')} goes first, and counts as the card it copied. That can be one more Monster. If it came from a vat, it is crew.</p>}
           <h2>Cards in this round</h2>
+          <p className="aside">Tap one to see what it does.</p>
           <ul className="mix">
-            {view.mix!.map((c) => <li key={c.role}><Face role={c.role} /><span>{cardName(c.role)}{c.count > 1 && <b className="count"> ×{c.count}</b>}</span></li>)}
+            {view.mix!.map((c) => <MixCard key={c.role} role={c.role} count={c.count} ask={(a) => { setAsked(a); setAsking(true) }} />)}
           </ul>
           <p className="aside">Three of these are in the vats. Now and then, that is every Monster.</p>
         </div>
@@ -561,6 +609,7 @@ function TalkPhase({ view, send, offset, problem, sending }: PhaseProps) {
       {view.captain === view.you.id
         ? <Go sure="Tap again to vote now" problem={problem} sending={sending} note={over ? 'The machines have nothing to add.' : null} onClick={() => send({ type: 'call-vote', phaseNo: view.phaseNo })}>Call the vote</Go>
         : <footer>{problem && <p className="problem" role="alert">{problem}</p>}<p className="aside">Voting opens when the clock runs out, or when {captainName(view)} says so.</p></footer>}
+      <AboutCard asked={asked} open={asking} mix={view.mix} close={stopAsking} />
     </>
   )
 }

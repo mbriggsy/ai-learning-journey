@@ -427,7 +427,8 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted .lengths legend { width: 100%; }
 /* The note lies on a clean counter: nothing of the page under it may stick out round its torn edges. */
 .painted .stage:has(> .secret) > :not(.secret) { visibility: hidden; }
-.painted .mix li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.95rem; font-weight: 700; line-height: 1.1; }
+.painted .mix-card { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0; border: 0; background: none; font-size: 0.95rem; font-weight: 700; line-height: 1.1; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.painted .mix-card:active { transform: scale(0.95); }
 .painted .mix .face { width: 100%; max-width: 6.4rem; border: 0.62rem solid transparent; border-radius: 0; border-image: url('/art/prop/monitor.webp') 74 70 45 / 0.62rem stretch; background: #30276a content-box; }
 .painted .mix .count { position: absolute; top: -0.3rem; right: -0.15rem; padding: 0.1rem 0.35rem; border: 0.14rem solid var(--ink); border-radius: 0.35rem; background: var(--cream); color: var(--ink); font-size: 1.05rem; }
 
@@ -442,7 +443,22 @@ body:has(.painted .room-art) { background: #1f1c22; }
   .painted.talk.phone { --strip: 0.335; }
   .painted.talk h1 { display: none; }
 }
-@media (max-width: 340px) { .painted .mix { column-gap: 0.1rem; } .painted .mix li { font-size: 0.85rem; } .painted .mix .face { max-width: 4rem; } }
+@media (max-width: 340px) { .painted .mix { column-gap: 0.1rem; } .painted .mix-card { font-size: 0.85rem; } .painted .mix .face { max-width: 4rem; } }
+
+/* A card of the list, tapped: its monitor comes closer, from where it hangs. */
+.about { position: fixed; inset: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 24rem); place-content: center; padding: 0.9rem; visibility: hidden; opacity: 0; transition: opacity 130ms ease-out, visibility 0s 130ms; }
+.about.open { visibility: visible; opacity: 1; transition: opacity 160ms ease-out; }
+.about-shut { position: absolute; inset: 0; border: 0; background: rgb(10 7 16 / 0.78); cursor: pointer; }
+/* A tap on the monitor goes through to the button behind it: a tap anywhere closes. */
+/* The picture's own name plate stays out of the cut, and the screen gets its dark rim back from the shadow. */
+.about-card { position: relative; pointer-events: none; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem 1rem; border: 1.15rem solid transparent; border-image: url('/art/prop/monitor.webp') 58 56 57 / 1.15rem stretch; box-shadow: inset 0 0 0 0.2rem var(--ink); background: #30276a padding-box; color: var(--cream); font-size: 1.12rem; line-height: 1.3; transform: scale(0.86); transition: transform 130ms cubic-bezier(0.23, 1, 0.32, 1); }
+.open > .about-card { transform: none; transition-duration: 230ms; }
+.about-who { display: flex; align-items: center; gap: 0.8rem; }
+.about-who .face { width: clamp(4.6rem, 25vw, 6.2rem); border-width: 0.16rem; background: #5a4f8f; }
+.about-who h2 { margin: 0 0 0.35rem; padding-right: 1.2rem; line-height: 1.05; }
+.about-x { position: absolute; top: 0.4rem; right: 0.4rem; width: 1.6rem; height: 1.6rem; }
+@media (max-width: 359px) { .about-who { gap: 0.6rem; } .about-who .face { width: 4rem; } .about-who .side { font-size: 0.95rem; } }
+@media (prefers-reduced-motion: reduce) { .about-card, .painted .mix-card { transform: none !important; transition: none; } }
 
 /* --- Vote: the court. The helmets are as big as the table leaves room for: how many play is no secret --- */
 .painted.vote .people { gap: 0.5rem; }

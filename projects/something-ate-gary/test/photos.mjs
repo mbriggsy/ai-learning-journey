@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,film,machines,cat,cattv] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three, cat or still
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,about,peeks,states,tv,sizes,film,machines,cat,cattv] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three, cat or still
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -392,6 +392,54 @@ async function longest(browser) {
   await shootHeld(page, 'phone-long-night-locked', [...NIGHT, SE])
   await show('night', { dealt: 'crew', question: { text: 'You sleep tonight. Play along, so nobody can tell: which two should never share a bunk? Pick two players.', takes: ['two-players'] }, pick: { kind: 'seats', seats: [0, 1] }, done: true })
   await shootHeld(page, 'phone-long-night', [...NIGHT, SE])
+  await page.close()
+}
+
+/** What every card says to whoever taps it in the talk, on every phone: all of it in view, and a tap anywhere puts it back. */
+async function about(browser) {
+  const page = await phonePage(browser, 'about:blank')
+  const wire = await wired(page, `${server.url}/?room=${roomCode()}`)
+  const now = Date.now(), roles = Object.keys(CARD)
+  const players = SHORTEST.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
+  const show = (phaseNo, dealt) => wire.send({ type: 'phone-view', now, view: {
+    code: 'WWWW', claims: [], phase: 'talk', phaseNo, startedAt: now, endsAt: now + 300_000, pausedAt: now, talkMinutes: 5, players, captain: 'p0', result: null, // or the clock changes the page
+    mix: roles.map((role) => ({ role, count: role === 'monster' || role === 'pair' ? 2 : 1 })),
+    you: { id: 'p9', seat: 9, dealt, question: null, pick: null, learned: [], vote: null, done: false },
+  } })
+  show(1, 'crew')
+  await page.waitForSelector('.talk .mix')
+  const fits = () => page.locator('.about-card').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
+  })
+  for (const size of [...HAND, OLD, SE]) {
+    await page.setViewportSize(size)
+    show(1, 'crew') // a wire that stays silent counts as cut
+    for (const [i, role] of roles.entries()) {
+      await page.tap(`.mix li:nth-child(${i + 1}) button`)
+      await page.waitForSelector('.about.open')
+      await sleep(260)
+      if (await page.locator('.about h2').innerText() !== CARD[role].name) { cut++; console.log(`THE WRONG CARD ANSWERS for ${role}`) }
+      if (!await fits()) { cut++; console.log(`THE CARD ${role} DOES NOT FIT at ${size.width}x${size.height}`) }
+      if (['copycat', 'pair', 'crew', 'monster'].includes(role)) await shoot(page, [size], `phone-about-${role}`)
+      // On the monitor itself, beside it, and with a key.
+      if (i % 3 === 2) await page.keyboard.press('Escape')
+      else await page.touchscreen.tap(size.width / 2, i % 3 ? size.height / 2 : 8)
+      await page.waitForSelector('.about:not(.open)', { state: 'attached', timeout: 3000 })
+      await sleep(150)
+    }
+  }
+  // It goes by the public list alone: the same page for every card that this phone may have been dealt.
+  const pages = new Set()
+  for (const [i, dealt] of roles.entries()) {
+    show(i + 2, dealt)
+    await sleep(120)
+    await page.tap('.mix li:nth-child(4) button')
+    await page.waitForSelector('.about.open')
+    await sleep(260)
+    pages.add(await page.locator('.phone').evaluate((el) => el.outerHTML))
+  }
+  if (pages.size !== 1) { cut++; console.log(`THE ANSWER CHANGES WITH THIS PHONE'S OWN CARD: ${pages.size} pages`) }
   await page.close()
 }
 
@@ -1242,7 +1290,7 @@ async function film(browser) {
 const browser = await chromium.launch({ ...chrome(), args: ['--js-flags=--expose-gc'] })
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser), machines: () => machines(browser), cat: () => copycatPhone(browser), cattv: () => copycatTv(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), about: () => about(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser), machines: () => machines(browser), cat: () => copycatPhone(browser), cattv: () => copycatTv(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

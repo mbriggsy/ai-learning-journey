@@ -6,7 +6,7 @@
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
-| sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
+| sag-11, done | The Copycat, plan `007`: built and reviewed, waits for sag-7's merge | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
 | sag-14 | Computer players for empty chairs: playable, the rest of plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, the narrator, and stand-in effects. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
@@ -34,21 +34,23 @@ Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secret
    - To show him a version when he is alone: the every-seat page on a port of yours. No firewall question, no other phones.
 4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom?
 
-### sag-11: build the Copycat
-The plan is done: brief, `ce-plan`, the full document check, three blind readers, faults fixed. `docs/plans/007-the-copycat.md` on `sag/copycat` at `c220f2232`; its commit message says what each step caught. `sag/look` at `75cbcc1d7` is merged in, typecheck and 161 tests green, no code of the Copycat yet.
-1. **Build U1 to U8 from the plan,** in this order: U1, U2, U4, U5, U7 steps 1 to 3, U6, U7 step 4, U3's `mixes.ts`, U8. U3's games can run any time after U2, 20 to 30 minutes, when nobody plays.
-2. **U2's helper** sees only `docs/rules.md`, `test/second-engine.ts` and a page of names: never the plan or `src/`.
-3. **Before U7 paints,** one line to Briggsy about the name: the box game's publisher has a Copycat in its vampire game that does nearly the same. Default: keep it. Don't wait for the answer.
-4. Then steps 5 and 6 below, and the message to Briggsy that the plan's Definition of Done names.
-- Working notes behind the plan: `C:/wt/gary-notes/plan-007/` (`u3-trial/` is U3 built once on copies). The builder needs only the plan.
+### The Copycat: built and reviewed, not merged yet
+`sag/copycat` at `4da448a8d`, pushed, with `sag/look` up to `14871ae37` in it. It is dealt at 4 to 10 players, in about four rounds of ten, and it plays in the cartoon too. Seven reviewers and a second reader found no leak, no hang and no wrong winner.
+1. **sag-7 merges it into `sag/look`,** then runs these there once more: the unit tests, `test/play.mjs PORT clicks` and `tables` with and without `GARY_CARD=copycat`, and `test/photos.mjs` parts `cat` and `cattv`. Then the folder `C:/wt/gary-copycat` and its branch can go.
+2. **Defaults that wait on Briggsy, holding nothing up:** a night with the cat on the list lasts 40 to 65 seconds (`LIMITS.copy` and `NIGHT_AFTER_COPY` in `src/game/round.ts`); the name, because the box game's publisher has a Copycat in its vampire game that does nearly the same; how often it comes up; none with three players; and whoever takes its card isn't told what it counts as.
+3. **At the table:** can somebody spot the Copycat as the last one to lock question 2? If so, give question 2 a fixed length as well (plan 007, "Considered and not built").
+- **To see it alone:** `GARY_CARD=copycat GARY_STATE=<a scratch folder> node scripts/start.mjs PORT`, then `node scripts/solo.mjs 4 PORT`. Question 1 is over after 20 seconds for all the phones together, so stop the clock.
+- **After the swap, reload the board and every phone.** Going back to an older build in the middle of a Copycat round needs a new room: it doesn't know the card.
+- **`test/photos.mjs` part `wide` needs a quiet laptop.** Beside other jobs its night runs out of time, and it stops at "Done. Waiting for the rest."
+- **Clicking through the every-seat page with a script:** a screenshot there makes the next clicks go nowhere. That is the test browser, not the game.
 
 ### The cartoon ending: built and merged
 **U1 to U6 are built, reviewed twice and pushed on `sag/cartoon`** (sag-12), and merged into `sag/look` (`d97b5cf57`). 184 tests, both browser games and every photo pass there. After the votes the main board plays the night: title, one painted scene for each thing that happened, every card laid out, then the airlock, then the winner.
 1. **Two things wait on Briggsy, holding nothing up.** Can he follow a swap, or are seven seconds too short? (The number is one line in `src/client/beats.ts`, and the cards follow it.) And which jokes go? He has the pictures, the joke list, five questions and a 48-second video of a whole night; copies are in `C:/wt/gary-notes/plan-006/tools/`.
 2. **The film's U7 is split** (sag-7, 2026-12-31): each build adds its own scenes when it takes `sag/look` in, then has that change reviewed with the rest of its branch. The steps are in plan `006`, unit U7.
-   - **sag-11, the Copycat: steps 2 to 9.** `pnpm typecheck` stays red until `copycat-looks` has its seconds in `beats.ts`, its scene in `film.ts`, its words and six bubbles in `film-words.ts` and its `WHEN` in `film-screen.tsx`. A swap can now come before the Monsters wake, so the meeting's and the Superfan's lines need their "were dealt" form (step 8): today they never check who still holds the card. A round with a Copycat has six phases, and `ResultScreen` in `tv.tsx` picks the jokes with `Math.floor(phaseNo / 5)`: give it the count `sound.ts` uses. The narrator has no line for the scene, and it needs none.
+   - **The Copycat's half, steps 2 to 9, is built** on `sag/copycat` and comes with its merge.
    - **sag-14, computer players: steps 10 and 11.** The plug on the helmets, and the claims beside an actor and in the closing: a speech mark and the card's bare name, never "says ...". `bot` is left out for a person.
-   - **Both:** put the Copycat in the random nights of `test/film.test.ts`. Its count of every joke (88) goes up with yours, so raise it. Add true nights to `NIGHTS` in `test/photos.mjs` and open the photos at ten players.
+   - **Computer players, the tests:** the count of every joke in `test/film.test.ts` (94 with the Copycat) goes up with yours, so raise it. Add true nights to `NIGHTS` in `test/photos.mjs` and open the photos at ten players.
 3. **On the real TV, after the swap:** do the cuts land on time, and can the shelf be read from the couch at ten players?
 - **New keyframes or class names in `film.css`:** look for the name in `tv.css` and `base.css` first. Three clashed (insight 023).
 - **A new scene** needs its moments in `MOMENTS` and a true night in `NIGHTS`, both in `test/photos.mjs`. The film part runs by `ten`, `seven`, `five`, `three` or `still`, side by side, under a minute.
@@ -96,6 +98,5 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 4. **The cartoon ending.** Built, reviewed and merged into `sag/look`; the Copycat's and the computer players' parts come with those builds (START HERE). `docs/big-bets/02-the-cartoon-ending.md`.
 
 ## Later
-- **The copycat** (being built, START HERE), the box game's twelfth character: looks at a card and becomes it. It has to see something before it chooses, so it needs a second turn in the night. No other card does, which is why everyone can tap at once. **Briggsy's idea, 2026-12-31: do both right away.** The Copycat picks a player, sees that card at once, and gets that card's question straight after, in the same night. That is safe to show early: it is the card as dealt, before any swap. To keep it from giving them away, every phone gets a second question in a round with the Copycat on the card list. Still to settle: whoever ends up holding the Copycat card counts as what it copied, and may not know it.
 - **AI crew with live voices** (`docs/big-bets/03-ai-crew.md`): the version that talks out loud and listens. The quiet version, computer players, is being built (START HERE).
 - **Friends drawn as the crew** (`docs/big-bets/08-friends-as-crew.md`): keep photos and names out of this public repo.

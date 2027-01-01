@@ -2,11 +2,13 @@ import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type FormEven
 import { createRoot } from 'react-dom/client'
 import { CARD, MIN_PLAYERS } from '../game/roles'
 import { answers, mostOf, type Pick, type Question } from '../game/questions'
+import { nothingToAdd } from '../bots/turns'
 import { TALK_MINUTES } from '../game/round'
 import { ROOM_CODE, type FromScreen, type ToScreen } from '../server/messages'
 import type { PhoneView, RoundResult } from '../server/views'
 import { CARD_ART, ENDS, endArt, endOf, FACE_ART } from './art'
 import { beatsFor } from './beats'
+import { claimOf, ClaimButtons, Claiming, FillTable, hasMachines, nextInLine, WhatTheySaid } from './claiming'
 import { Link, type LinkState } from './link'
 import { Badge, Clock, Face, isPaused, Name, PlayerTag, SideTag, sideOf, useNow, useTap, VatTank } from './parts'
 import { asleepText, cardName, goalText, learnedText, movedText, namer, nowText, vat, WINNER, whyText } from './words'
@@ -410,6 +412,7 @@ function Lobby({ view, send, problem, sending }: PhaseProps) {
         <p>{captain ? 'Nobody else applied. Start when everyone is on the list.' : `${captainName(view)} starts the game. Get comfortable.`}</p>
         {captain && <TalkLength view={view} send={send} />}
         <CrewList view={view} send={send} canRemove={captain} />
+        {captain && <FillTable view={view} send={send} />}
         <section className="note-paper rules">
           <h2>How this works</h2>
           <ol className="how">
@@ -454,9 +457,10 @@ function Choice({ chosen, className = '', tap, children }: { chosen: boolean; cl
   return <button type="button" className={`choice ${className}`} aria-pressed={chosen} {...useTap(tap)}>{children}</button>
 }
 
-function PlayerButtons({ view, chosen, tap }: { view: PhoneView; chosen: number[]; tap: (seat: number) => void }) {
+/** `claims`: each name carries the card its player claimed last, as on the main board. */
+function PlayerButtons({ view, chosen, tap, claims = false }: { view: PhoneView; chosen: number[]; tap: (seat: number) => void; claims?: boolean }) {
   return view.players.filter((p) => p.seat !== null && p.id !== view.you.id).map((p) => (
-    <Choice key={p.id} chosen={chosen.includes(p.seat!)} tap={() => tap(p.seat!)}><Badge n={p.badge} /><Name>{p.name}</Name></Choice>
+    <Choice key={p.id} className={claims ? 'with-claim' : ''} chosen={chosen.includes(p.seat!)} tap={() => tap(p.seat!)}><Badge n={p.badge} bot={p.bot} /><Name>{p.name}</Name>{claims && <em className="note claimed">{claimOf(view.claims, p.seat!)}</em>}</Choice>
   ))
 }
 
@@ -512,12 +516,17 @@ function NightPhase(props: PhaseProps) {
   )
 }
 
-function TalkPhase({ view, send, sending }: PhaseProps) {
+function TalkPhase({ view, send, offset, problem, sending }: PhaseProps) {
+  const [about, setAbout] = useState<'card' | 'suspect' | null>(null)
+  const machines = hasMachines(view), now = useNow(offset, machines)
+  if (about) return <Claiming view={view} about={about} now={now} send={send} close={() => setAbout(null)} />
+  const over = machines && nothingToAdd(view, now)
   return (
     <>
       <h1>Talk. Find the Monster.</h1>
       <Peek label="Tap to see what you know" secret={() => <WhatIKnow view={view} />}>
         <div className="talk-body">
+          {machines && <><ClaimButtons tap={setAbout} /><WhatTheySaid view={view} /></>}
           <p>Cards may have moved. You win or lose with the card you hold <b>now</b>.</p>
           <h2>Cards in this round</h2>
           <ul className="mix">
@@ -527,8 +536,8 @@ function TalkPhase({ view, send, sending }: PhaseProps) {
         </div>
       </Peek>
       {view.captain === view.you.id
-        ? <Go sure="Tap again to vote now" sending={sending} onClick={() => send({ type: 'call-vote', phaseNo: view.phaseNo })}>Call the vote</Go>
-        : <footer><p className="aside">Voting opens when the clock runs out, or when {captainName(view)} says so.</p></footer>}
+        ? <Go sure="Tap again to vote now" problem={problem} sending={sending} note={over ? 'The machines have nothing to add.' : null} onClick={() => send({ type: 'call-vote', phaseNo: view.phaseNo })}>Call the vote</Go>
+        : <footer>{problem && <p className="problem" role="alert">{problem}</p>}<p className="aside">Voting opens when the clock runs out, or when {captainName(view)} says so.</p></footer>}
     </>
   )
 }
@@ -544,10 +553,12 @@ function VotePhase(props: PhaseProps) {
       <h1>{you.done ? 'Vote locked' : 'Who goes out?'}</h1>
       <Peek label="Tap to see what you know" done={you.done} secret={() => <WhatIKnow view={view} />}>
         {you.done ? <div className="locked"><p>Your vote is in. <span>No take-backs.</span></p></div> : (
-          <div className="choices"><div className="people">
+          <div className="choices">
+            {hasMachines(view) && <p className="nobody-out">To throw out nobody, vote for <b>{nextInLine(view)}</b>.</p>}
+            <div className="people">
             {/* A second tap takes the tick back: a ticked name counts when the clock runs out, locked or not. */}
-            <PlayerButtons view={view} chosen={seat === null ? [] : [seat]} tap={(s) => setSeat(s === seat ? null : s)} />
-          </div></div>
+            <PlayerButtons view={view} chosen={seat === null ? [] : [seat]} tap={(s) => setSeat(s === seat ? null : s)} claims={hasMachines(view)} />
+          </div>{hasMachines(view) && <WhatTheySaid view={view} />}</div>
         )}
       </Peek>
       <Go done={you.done} disabled={seat === null} problem={problem} sending={sending} onClick={lock}>Lock my vote</Go>
@@ -586,6 +597,7 @@ function ResultPhase({ view, send, problem, sending }: PhaseProps) {
           <>
             <TalkLength view={view} send={send} />
             <CrewList view={view} send={send} canRemove />
+            <FillTable view={view} send={send} />
             <Sure className="plain" sure="Tap again to go back" onClick={() => send({ type: 'back-to-lobby', phaseNo: view.phaseNo })}>Back to the lobby</Sure>
           </>
         ) : <p className="aside">{captainName(view)} starts the next round. The main board shows what really happened.</p>}

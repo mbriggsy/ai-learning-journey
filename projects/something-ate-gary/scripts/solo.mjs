@@ -1,7 +1,7 @@
 // One person plays every seat: opens the TV and all the phones on one page, in a Chrome window of its own.
 // The game must be running already (pnpm start).
 //   pnpm solo          four players
-//   pnpm solo 3        three to ten players
+//   pnpm solo 3        one to ten players; computer players take the other chairs
 //   pnpm solo 4 8788   when the game is on another port
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'

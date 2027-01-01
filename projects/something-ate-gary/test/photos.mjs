@@ -1,6 +1,6 @@
 // Photos of every screen, TV and phone, at the sizes in the plan, with real rooms played by practice phones.
 // Then the longest things a phone can ever have to say, on the smallest phone. Reports any text that is cut off.
-//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,film] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three or still
+//   pnpm photos [folder] [port] [three,four,five,wide,phone,peeks,states,tv,sizes,film,machines] [word]   the third picks some of them; the word, for "phone", only cards with it in their name; for "film", ten, seven, five, three or still
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -461,6 +461,126 @@ async function states(browser) {
   await tv.close()
 }
 
+// --- A table with machines ----------------------------------------------------------------------
+
+const KINDS = [['monster', 2], ['superfan', 1], ['leaver', 1], ['pair', 2], ['psychic', 1], ['thief', 1], ['tech', 1], ['chief', 1], ['guard', 1], ['dragger', 1], ['crew', 1]]
+const CREW = ['decaf', 'toner', 'chirp', 'moldy', 'puddles', 'ounce', 'snooze', 'burpee', 'lint']
+/** People first, then machines. `said` is [seat, says, joke], ten seconds apart, and the last one is on the board. */
+function withMachines(phase, people, count, said = [], more = {}) {
+  const now = Date.now()
+  const players = [...people.map((name) => ({ name })), ...CREW.slice(0, count - people.length).map((bot) => ({ name: bot[0].toUpperCase() + bot.slice(1), bot }))]
+    .map((p, i) => ({ id: `p${i}`, name: p.name, badge: i + 1, connected: true, seat: phase === 'lobby' ? null : i, ...(p.bot ? { bot: p.bot } : {}) }))
+  return {
+    code: 'WWWW', phase, phaseNo: 4, startedAt: now - 200_000, endsAt: phase === 'lobby' ? null : now + 90_000, pausedAt: null, talkMinutes: 5, players, captain: 'p0',
+    mix: phase === 'lobby' ? null : KINDS.map(([role, n]) => ({ role, count: n })), result: null,
+    claims: said.map(([by, says, joke = null], i) => ({ by, at: 20_000 + i * 10_000, says, joke })), ...more,
+  }
+}
+const dealt = (role, ...facts) => [{ is: 'dealt', role }, ...facts.map((fact) => ({ is: 'night', fact }))]
+/** Every seat's story at a full table, the longest kinds first. Decaf owns up at the end. */
+const TEN_SAID = [
+  [2, dealt('crew'), 'I have been up since I was built.'], [3, dealt('dragger')], [4, dealt('thief', { type: 'thief-steals', target: 5, got: 'dragger' })], [5, dealt('guard', { type: 'guard-checks', saw: 'guard' })],
+  [6, dealt('tech', { type: 'tech-swaps', targets: [0, 1] })], [7, dealt('pair', { type: 'pair-meets', others: [] })], [8, dealt('psychic', { type: 'psychic-vats', vats: [0, 2], saw: ['dragger', 'guard'] })],
+  [9, dealt('dragger')], [0, dealt('psychic', { type: 'psychic-player', target: 1, saw: 'monster' })], [1, dealt('chief', { type: 'chief-swaps', vat: 2 })],
+  [5, [{ is: 'suspect', seat: 0, why: { type: 'two-claims', by: [8], role: 'psychic', at: 8 } }], 'Nine more minutes will not save you, either.'],
+  [2, [{ is: 'dealt', role: 'monster' }, { is: 'taken', seat: 4, how: 'stole' }]],
+]
+const judge = (seat) => [{ is: 'suspect', seat, why: null }]
+/** Two machines who have said it all. */
+const ALL_SAID = [[1, dealt('chief', { type: 'chief-swaps', vat: 0 })], [2, dealt('crew')], [1, [{ is: 'ask', seat: 0, about: 'card' }]], [2, judge(1)], [1, judge(2)], [2, judge(1)], [1, [{ is: 'ask', seat: 0, about: 'suspect' }]], [1, judge(2)]]
+const LONGEST = [0, [{ is: 'reply', seat: 1, about: 'card', fits: true, why: { type: 'monster-moved', by: [6, 0], role: 'monster', at: 2 } }], 'I weigh my words. I weigh yours too, always.']
+
+/** Both halves, or the one named: board, phone. */
+const machines = (browser) => Promise.all([machineBoard, machinePhone].filter((_, i) => !process.argv[5] || ['board', 'phone'][i] === process.argv[5]).map((half) => half(browser)))
+
+async function machineBoard(browser) {
+  const tv = await browser.newPage({ viewport: TV[0] })
+  const board = await wired(tv, `${server.url}/tv?room=${roomCode()}`)
+  let phaseNo = 10
+  const onBoard = async (name, view) => {
+    board.send({ type: 'tv-view', now: Date.now(), laptop: null, view: { ...view, phaseNo: ++phaseNo } })
+    await tv.waitForSelector(`.${view.phase}`)
+    await shoot(tv, TV, `tv-machines-${name}`)
+  }
+  const two = ['Grandma Jean', 'WWWWWWWWWWWW']
+  await onBoard('lobby', withMachines('lobby', ['Vic'], 5))
+  await onBoard('first', withMachines('talk', ['Vic'], 5, [[1, dealt('chief', { type: 'chief-swaps', vat: 1 }), 'I have been up since I was built.']]))
+  await onBoard('five', withMachines('talk', ['Vic'], 5, [[1, dealt('chief', { type: 'chief-swaps', vat: 1 }), 'I have been up since I was built.'], [0, dealt('chief', { type: 'chief-swaps', vat: 0 })], [4, [{ is: 'reply', seat: 0, about: 'card', fits: false, why: { type: 'two-claims', by: [1], role: 'chief', at: 1 } }], 'I keep things. Mostly grudges.']]))
+  await onBoard('ten', withMachines('talk', two, 10, TEN_SAID))
+  const asleep = withMachines('talk', two, 10, [...TEN_SAID.slice(0, 10), [9, LONGEST[1], LONGEST[2]]])
+  asleep.players[0].connected = false
+  await onBoard('longest', asleep)
+  await onBoard('over', withMachines('talk', ['Vic'], 3, ALL_SAID))
+  await onBoard('vote', withMachines('vote', two, 10, TEN_SAID))
+  await onBoard('paused', withMachines('talk', two, 10, TEN_SAID, { pausedAt: Date.now() }))
+  await tv.close()
+}
+
+async function machinePhone(browser) {
+  const two = ['Grandma Jean', 'WWWWWWWWWWWW']
+  let phaseNo = 10
+  const page = await phonePage(browser, 'about:blank')
+  const wire = await wired(page, `${server.url}/?room=${roomCode()}`)
+  const SIZES = [PHONE[1], SOLO, ...BIG]
+  let last
+  const onPhone = async (view, you = {}) => {
+    last = { ...view, phaseNo: ++phaseNo, you: { id: 'p0', seat: view.phase === 'lobby' ? null : 0, dealt: view.phase === 'lobby' ? null : 'chief', question: null, pick: null, learned: [], vote: null, done: false, ...you } }
+    wire.send({ type: 'phone-view', now: Date.now(), view: last })
+    await page.waitForSelector(`.${view.phase}`)
+    await sleep(150)
+  }
+  await onPhone(withMachines('lobby', ['Vic'], 1))
+  await shoot(page, SIZES, 'phone-machines-lobby-one')
+  await onPhone(withMachines('lobby', two, 9))
+  await shoot(page, SIZES, 'phone-machines-lobby-nine')
+  await onPhone(withMachines('talk', two, 10, []))
+  await shoot(page, SIZES, 'phone-machines-talk-quiet')
+  await onPhone(withMachines('talk', two, 10, TEN_SAID))
+  await shoot(page, SIZES, 'phone-machines-talk-ten')
+  await onPhone(withMachines('talk', ['Vic'], 3, ALL_SAID))
+  await shoot(page, SIZES, 'phone-machines-over')
+  await onPhone(withMachines('vote', two, 10, TEN_SAID))
+  await shoot(page, SIZES, 'phone-machines-vote')
+  for (const size of SIZES) {
+    await page.setViewportSize(size)
+    await sleep(120)
+    const { whole, wide } = await page.evaluate(() => {
+      const list = document.querySelector('.choices').getBoundingClientRect(), all = [...document.querySelectorAll('.people .choice')]
+      return { whole: all.filter((c) => c.getBoundingClientRect().bottom <= list.bottom + 1).length, wide: all.filter((c) => c.scrollWidth > c.clientWidth + 1 || (c.querySelector('.claimed')?.getBoundingClientRect().right ?? 0) > c.getBoundingClientRect().right).length }
+    })
+    if (whole < 8 || wide) { cut++; console.log(`VOTE WITH CLAIMS at ${size.width}x${size.height}: ${whole} of 9 names whole, ${wide} too wide`) }
+  }
+  // Every step of a claim. Each list: what to tap, in turn.
+  const say = 'text=Say what I was', suspect = 'text=Say who I suspect'
+  for (const [name, taps] of [
+    ['cards', [say]], ['clone', [say, 'text=Clone']], ['look', [say, 'text=Psychic', '.vat >> nth=0']], ['saw', [say, 'text=Psychic', '.vat >> nth=0', '.vat >> nth=2']],
+    ['swap', [say, 'text=Swap Tech']], ['vat', [say, 'text=Chief']], ['dawn', [say, 'text=Night Guard']], ['suspect', [suspect]],
+    ['about-to', [say, 'text=Psychic', '.vat >> nth=0', '.vat >> nth=2', 'text=Safety Officer', 'text=Night Guard']],
+  ]) {
+    await onPhone(withMachines('talk', two, 10, TEN_SAID))
+    for (const what of taps) await page.tap(what)
+    await shoot(page, SIZES, `phone-machines-claim-${name}`)
+  }
+  // The same pages, letter for letter, whatever card this phone holds, and a new view in the middle keeps what was tapped.
+  const pages = new Map()
+  const view = withMachines('talk', two, 10, TEN_SAID)
+  for (const [role] of KINDS) {
+    await onPhone(view, { dealt: role, learned: role === 'chief' ? [{ type: 'chief-swaps', vat: 1 }] : [] })
+    const seen = [await page.locator('.phone').evaluate((el) => el.outerHTML)]
+    for (const what of [say, 'text=Psychic', '.people .choice >> nth=3', 'text=Monster']) { await page.tap(what); seen.push(await page.locator('.phone').evaluate((el) => el.outerHTML)) }
+    const all = seen.join('').replaceAll(/<b class="clock"[^]*?<\/b>|\d+:\d\d/g, '')
+    pages.set(all, [...(pages.get(all) ?? []), role])
+  }
+  if (pages.size !== 1) { cut++; console.log('A CLAIM LOOKS DIFFERENT for', [...pages.values()]) }
+  await onPhone(view)
+  await page.tap(say)
+  await page.tap('text=Psychic')
+  wire.send({ type: 'phone-view', now: Date.now(), view: { ...last, claims: last.claims.slice(1) } })
+  await sleep(200)
+  if (!(await page.locator('text=Where did you look?').count())) { cut++; console.log('A NEW VIEW THREW AWAY a half-made claim') }
+  await page.context().close()
+}
+
 /** The main board at every table size and with every number of kinds of card: real names, a made-up round. */
 async function sizes(browser) {
   const names = ['Dad', 'Grandma', 'Kit', 'Uncle Joe', 'Maggie', 'Theo', 'Aunt Pat', 'Christopher', 'Al', 'Bartholomew']
@@ -761,7 +881,7 @@ async function film(browser) {
 const browser = await chromium.launch({ ...chrome(), args: ['--js-flags=--expose-gc'] })
 try {
   await server.start()
-  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser) }
+  const parts = { three: () => table(browser, 'three', THREE), four: () => table(browser, 'four', SHORT), five: () => table(browser, 'five', FIVE), wide: () => table(browser, 'wide', WIDE), phone: () => longest(browser), peeks: () => peeks(browser), states: () => states(browser), tv: () => longestTv(browser), sizes: () => sizes(browser), film: () => film(browser), machines: () => machines(browser) }
   await Promise.all((process.argv[4]?.split(',') ?? Object.keys(parts)).map((name) => parts[name]()))
   console.log(`Photos in ${folder}. ${cut ? `${cut} pieces of text cut off.` : 'No text cut off.'}`)
 } finally {

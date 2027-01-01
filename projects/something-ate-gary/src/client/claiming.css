@@ -1,0 +1,37 @@
+/* The phone at a table with machines: what you tell them, and what has been said. */
+.claim-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.claim-buttons p { grid-column: 1 / -1; }
+.painted .claim-buttons .go { min-height: 3.4rem; padding-inline: 0.9rem; font-size: clamp(1rem, 4.6vw, 1.25rem); }
+.heard { text-align: left; }
+.heard ul { display: grid; }
+.heard li { display: flex; align-items: center; gap: 0.5rem; min-height: 2.3rem; padding: 0.2rem 0; border-top: 0.1rem solid; border-color: color-mix(in srgb, currentColor 30%, transparent); font-size: 1rem; line-height: 1.2; }
+.heard .badge { font-size: 0.6rem; }
+.heard p { min-width: 0; overflow-wrap: anywhere; }
+
+/* A claim takes the whole page, so the painting makes room for it. */
+.painted.talk.phone:has(.claiming) { --strip: 0.2; }
+body:has(.painted.talk .claiming) { background-position-y: calc(var(--pw) * -0.25); }
+.painted .claiming { padding-top: 0.5rem; }
+.painted .claiming .vats { flex: none; }
+.painted.talk.phone:has(.claiming) > h1 { display: block; font-size: clamp(1.5rem, 7vw, 2rem); text-align: center; }
+.claiming > p { font-size: 1.05rem; text-align: center; }
+.painted .claim-cards .choice { width: 100%; height: 100%; flex-direction: column; justify-content: flex-start; gap: 0.3rem; padding: 0.35rem 0.1rem 0.4rem; text-align: center; font-size: 1rem; line-height: 1.1; font-weight: 700; color: var(--cream); }
+.claim-cards .choice .face { width: min(3.9rem, 100%); }
+.claim-cards .choice::after { display: none; }
+.painted .claiming .claim-wide { flex: none; width: 100%; min-height: 3.2rem; justify-content: center; border-radius: 0.5rem; background: #f4e7c4; color: var(--ink); font-weight: 700; box-shadow: 0 0.2rem 0 var(--ink); }
+.painted .claiming .choice:active { scale: 0.97; }
+.painted .claiming .choice .badge { margin-right: 0.35rem; }
+.claim-foot { flex-direction: row-reverse !important; align-items: stretch; }
+.claim-foot .go { flex: 1; }
+.claim-foot .plain { flex: none; min-width: 5.6rem; }
+.claim-foot .plain:only-child { margin-right: auto; }
+.about-to { padding: 1rem 1.1rem 1.1rem; background: var(--cream); color: var(--ink); border: var(--line) solid var(--ink); border-radius: 1.3rem; font-weight: 700; font-size: clamp(1.25rem, 6vw, 1.6rem); line-height: 1.2; overflow-wrap: anywhere; }
+
+/* The vote: the claimed card stands under each name, as on the main board. */
+.nobody-out { font-size: 1.05rem; line-height: 1.25; }
+.painted.vote .people:has(.with-claim) { flex: none; grid-auto-rows: max-content; align-content: start; gap: 0.3rem 0.5rem; }
+.painted.vote .people:has(.with-claim) .choice.with-claim { display: grid; grid-template: auto 1rem / auto minmax(0, 1fr); align-content: center; align-items: center; justify-items: start; column-gap: 0.4rem; row-gap: 0; min-height: 3.1rem; padding: 0.05rem 0.3rem 0.15rem; }
+.painted.vote .people:has(.with-claim) .choice.with-claim .badge { font-size: 0.58rem; margin: 0 0.35rem 0 0; }
+.choice.with-claim .name { max-width: 100%; }
+.choice.with-claim .claimed { grid-column: 1 / -1; font-style: normal; font-weight: 700; font-size: 0.92rem; line-height: 1; white-space: nowrap; color: var(--cream); }
+@media (min-height: 755px) { .painted.vote .people:has(.with-claim) .choice.with-claim .badge { font-size: 0.8rem; } }

@@ -9,7 +9,7 @@ import { canPlay } from '../bots/deck'
 import { claimProblem, MOST_CLAIMS, type Claim, type Said, type Talk } from './claims'
 import { answers, questionFor, toChoice, type Pick, type Question } from './questions'
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
-import { goesUp, lineText } from './said'
+import { lineText, makeRoom } from './said'
 import type { Mix } from './mixes'
 
 const PHASES = ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const
@@ -384,10 +384,7 @@ function say(room: Room, seat: number, says: Said[], now: number): string | void
   const problem = claimProblem(talkOf(round), seat, says)
   if (problem) return problem
   const at = since(room, now)
-  // Changing your mind before anybody has read it is no second story, so the one still waiting goes.
-  const isCard = (s: readonly Said[]) => s[0]?.is === 'dealt'
-  const up = goesUp(talkOf(round))
-  const claims = round.claims.filter((c, i) => c.by !== seat || up[i]!.from <= at || isCard(c.says) !== isCard(says))
+  const claims = makeRoom(talkOf(round), seat, says, at)
   if (claims.filter((c) => c.by === seat).length >= MOST_CLAIMS) return 'The station has written down ten things from you. That will do.'
   round.claims = [...claims, { by: seat, at, says, joke: null }]
 }

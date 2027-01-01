@@ -1,6 +1,7 @@
 // Pieces both screens use.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { SIDE, type Role, type Side } from '../game/roles'
+import { machineOf } from '../bots/crew'
 import type { PublicPlayer, PublicView } from '../server/views'
 import { FACE_ART, helmet } from './art'
 
@@ -19,13 +20,25 @@ export function useNow(offset: number, on = true): number {
 export const secondsLeft = (endsAt: number, now: number): number => Math.max(0, Math.ceil((endsAt - now) / 1000))
 
 /**
+ * The last finger that counted. The click a browser makes of it lands on whatever is under the finger by then, often a
+ * button that has just taken the place of the first. So the whole page drops that click, whichever button it reaches.
+ */
+let counted = { at: -Infinity, x: 0, y: 0 }
+if (typeof window !== 'undefined') {
+  window.addEventListener('click', (e) => {
+    if (e.timeStamp - counted.at > 600 || Math.hypot(e.clientX - counted.x, e.clientY - counted.y) > 12) return
+    e.stopPropagation()
+    e.preventDefault()
+  }, true)
+}
+
+/**
  * A tap by any finger. People hold the bar with one thumb and tap with the other, and a browser makes a click only for
  * a finger that is alone on the screen. So a finger counts when it lifts where it landed. The click that may follow
  * counts only if the finger didn't: that leaves mice, pens and keyboards as they always were.
  */
 export function useTap(tap: () => void) {
   const landed = useRef(new Map<number, { x: number; y: number }>())
-  const counted = useRef(-Infinity)
   return {
     onPointerDown: (e: React.PointerEvent) => { if (e.pointerType === 'touch') landed.current.set(e.pointerId, { x: e.clientX, y: e.clientY }) },
     onPointerCancel: (e: React.PointerEvent) => { landed.current.delete(e.pointerId) },
@@ -34,10 +47,10 @@ export function useTap(tap: () => void) {
       landed.current.delete(e.pointerId)
       // A finger that moved was dragging the list, not choosing.
       if (!from || e.currentTarget.disabled || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) return
-      counted.current = e.timeStamp
+      counted = { at: e.timeStamp, x: e.clientX, y: e.clientY }
       tap()
     },
-    onClick: (e: React.MouseEvent) => { if (e.timeStamp - counted.current > 600) tap() },
+    onClick: tap,
   }
 }
 
@@ -70,10 +83,18 @@ export function PauseMark({ play = false }: { play?: boolean }) {
   )
 }
 
-/** A player's helmet, with the number in the visor. */
-export function Badge({ n }: { n: number }) {
-  return <span className="badge"><img src={helmet(n)} alt="" draggable={false} /><b>{n}</b></span>
+/** A player's helmet, with the number in the visor. A machine's has a plug on it. */
+export function Badge({ n, bot }: { n: number; bot?: string | undefined }) {
+  return (
+    <span className="badge">
+      <img src={helmet(n)} alt="" draggable={false} /><b>{n}</b>
+      {bot && <i className="plug"><svg viewBox="0 0 24 24" aria-label="computer player"><path d="M7 2h3v5h4V2h3v5h2v5a7 7 0 0 1-5.500 6.800V23h-3v-4.200A7 7 0 0 1 5 12V7h2Z" fill="currentColor" /></svg></i>}
+    </span>
+  )
 }
+
+/** Somebody said it. That doesn't make it true. */
+export const SpeechMark = () => <svg className="speech-mark" viewBox="0 0 24 24" aria-label="says"><path d="M4 2h16a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 6v-6H4a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z" fill="currentColor" /></svg>
 
 /** Shrinks to keep each word whole, down to 62% of its size. Only a word too long even then breaks. */
 export function Name({ children }: { children: string }) {
@@ -107,12 +128,14 @@ export function Name({ children }: { children: string }) {
   return <span ref={ref} className="name">{children}</span>
 }
 
-export function PlayerTag({ p, note }: { p: PublicPlayer; note?: ReactNode }) {
+/** One line under the name: what they claim, or else that the phone is asleep, what a machine is, or `note`. */
+export function PlayerTag({ p, note, claim }: { p: PublicPlayer; note?: ReactNode; claim?: ReactNode }) {
+  const is = p.bot && machineOf(p.bot)?.is
   return (
     <span className={`player ${p.connected ? '' : 'asleep'}`}>
-      <Badge n={p.badge} />
+      <Badge n={p.badge} bot={p.bot} />
       <Name>{p.name}</Name>
-      {!p.connected ? <em className="note">phone asleep</em> : note ? <em className="note">{note}</em> : null}
+      {claim ? <em className="note claimed">{claim}</em> : !p.connected ? <em className="note">phone asleep</em> : is ?? note ? <em className="note">{is ?? note}</em> : null}
     </span>
   )
 }

@@ -5,6 +5,7 @@ import { CARD, MAX_PLAYERS, MIN_PLAYERS } from '../game/roles'
 import { ROOM_CODE } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
+import { Bubbles, claimOf, heardSoFar, speakingIn } from './bubbles'
 import { CROWD } from './crowd'
 import { beatsFor, voteLands } from './beats'
 import { filmOf, votedOut } from './film'
@@ -153,11 +154,14 @@ function PausedSign({ view }: { view: PublicView }) {
 }
 
 /** Everyone's helmet on the ledge, in join order. Says who is asleep or waiting; never who has finished. */
-function Crew({ view }: { view: PublicView }) {
+/** In the talk and the vote each carries the newest card they claimed, once the board has said it. */
+function Crew({ view, offset = 0 }: { view: PublicView; offset?: number }) {
+  const now = useRoundNow(view, offset)
+  const said = heardSoFar(view, now), speaking = speakingIn(view, said, now)
   return (
     <ul className="crew">
       {view.players.map((p) => (
-        <li key={p.id}><PlayerTag p={p} note={view.phase !== 'lobby' && p.seat === null ? 'next round' : p.id === view.captain ? 'captain' : undefined} /></li>
+        <li key={p.id} className={speaking !== null && p.seat === speaking ? 'speaking' : undefined}><PlayerTag p={p} note={view.phase !== 'lobby' && p.seat === null ? 'next round' : p.id === view.captain ? 'captain' : undefined} claim={p.seat === null ? null : claimOf(said, p.seat)} /></li>
       ))}
     </ul>
   )
@@ -290,7 +294,8 @@ function TalkScreen({ view, offset }: Props) {
           : <><h1>Find the Monster</h1><p>What were you dealt? What did you do? Who went quiet?</p></>}
       </section>
       <Monitors view={view} />
-      <Crew view={view} />
+      {!morning && !isPaused(view) && <Bubbles view={view} now={now} />}
+      <Crew view={view} offset={offset} />
     </div>
   )
 }
@@ -304,7 +309,7 @@ function VoteScreen({ view, offset }: Props) {
         <h1>Vote. Who goes out of the airlock?</h1>
         <p><b>Wake your phones.</b> You can’t pick yourself.</p>
         <p>Most votes goes out. So does everyone tied. If nobody gets two votes, nobody goes.{view.mix!.some((c) => c.role === 'dragger') && <> <b>{bare('dragger')} out?</b> So is whoever they voted for.</>}</p>
-        <p><b>Every Monster in the vats?</b> Then throw out nobody: everyone votes to their left.</p>
+        <p><b>Every Monster in the vats?</b> Then throw out nobody: {view.players.some((p) => p.seat !== null && p.bot) ? 'your phone says who to vote for.' : 'everyone votes to their left.'}</p>
       </section>
       <Crew view={view} />
     </div>
@@ -351,7 +356,7 @@ function ResultScreen({ view, offset }: Props) {
 }
 
 type SeatResult = RoundResult['seats'][number]
-const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} /><Name>{s.name}</Name></span>
+const Who = ({ s }: { s: SeatResult }) => <span className="player"><Badge n={s.badge} bot={s.bot} /><Name>{s.name}</Name></span>
 
 /** The votes land one at a time, in seat order. Who goes out, and who never voted, shows once the last one is down. */
 function Votes({ r, at }: { r: RoundResult; at: number }) {
@@ -370,7 +375,7 @@ function Votes({ r, at }: { r: RoundResult; at: number }) {
           <li key={s.id} className={`panel ${landed && votedOut(s) ? 'leader' : ''}`}>
             <Who s={s} />
             {/* Three or more get numbers only: every number is beside its name on this screen. */}
-            <span className="voters" style={{ '--n': from.length } as CSSProperties}>{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} />{!many && from.length < 3 && <Name>{v.name}</Name>}</span>)}</span>
+            <span className="voters" style={{ '--n': from.length } as CSSProperties}>{from.map((v) => <span key={v.id} className="voter"><Badge n={v.badge} bot={v.bot} />{!many && from.length < 3 && <Name>{v.name}</Name>}</span>)}</span>
             <span className="tally"><strong key={from.length} className="count">{from.length}</strong>{landed && votedOut(s) && <b className="stamp">Out</b>}</span>
           </li>
         ))}

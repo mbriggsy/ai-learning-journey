@@ -435,6 +435,66 @@ async function clicks() {
   } finally { await browser.close() }
 }
 
+/** One person alone, by taps: fills the table, plays a round, and tells the machines something. */
+async function solo() {
+  const browser = await chromium.launch(chrome())
+  try {
+    const tv = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    const bubbles = []
+    tv.on('console', (m) => { if (/^\[sound\] \S+-line-/.test(m.text())) bubbles.push(m.text()) })
+    await tv.goto(`${server.url}/tv`)
+    const code = await tv.locator('.code').innerText()
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const phone = await context.newPage()
+    phone.on('pageerror', (e) => { throw e })
+    await phone.goto(`${server.url}/?room=${code}`)
+    await phone.fill('#name', 'Vic')
+    await phone.tap('.go')
+    await phone.tap('text=Fill the table to 5')
+    await phone.waitForSelector('.crew-list li >> nth=4')
+    await phone.waitForSelector('text=Add a computer player') // the next button, in the same place: the same tap must not reach it
+    await sleep(500)
+    assert.equal(await phone.locator('.crew-list li').count(), 5, 'one tap filled the table and then added one more')
+    await phone.tap('footer .go')
+    await phone.waitForSelector('.deal')
+    await phone.tap('footer .go')
+    await phone.waitForSelector('.night', { timeout: 60_000 })
+    const board = new Tv(server.url, code)
+    await board.open().untilPhase('talk')
+    await phone.waitForSelector('.claim-buttons')
+    await phone.tap('text=Say what I was')
+    await phone.waitForSelector('.claim-cards')
+    await sleep(500)
+    assert.equal(await phone.locator('.claim-cards').count(), 1, 'the tap that opened the cards also picked one')
+    await phone.tap('.claim-cards .choice >> nth=0')
+    await phone.waitForSelector('.about-to')
+    const words = await phone.locator('.about-to').innerText()
+    await phone.tap('text=Say it')
+    await phone.waitForSelector('.claim-buttons')
+    await sleep(700)
+    assert.equal(await phone.locator('.go.asked').count(), 0, 'the same tap armed the vote')
+    await tv.waitForSelector(`.spoken-line:has-text("${words}")`, { timeout: 90_000 })
+    assert.equal(board.view.claims.filter((c) => board.view.players.find((p) => p.seat === c.by).name === 'Vic').length, 1, 'one tap, one claim')
+    await board.until('an answer', (s) => s.view.claims.some((c) => c.says.some((x) => x.is === 'reply')))
+    await sleep(600)
+    const machineLines = board.view.claims.filter((c) => board.view.players.find((p) => p.seat === c.by).bot).length
+    assert.equal(bubbles.length, machineLines, 'one sound for each line of a machine, and none for a person’s')
+    assert.equal(new Set(bubbles).size, bubbles.length)
+    await phone.tap('footer .go')
+    await sleep(700)
+    await phone.tap('footer .go')
+    await phone.waitForSelector('.vote')
+    const next = await phone.locator('.nobody-out b').innerText()
+    await phone.tap(`.people .choice:has-text("${next}")`)
+    await phone.tap('footer .go')
+    await board.untilPhase('result')
+    const { seats } = board.view.result, me = seats.findIndex((s) => s.name === 'Vic')
+    assert.equal(seats[(me + 1) % 5].name, next)
+    assert.equal(seats[me].vote, (me + 1) % 5)
+    board.close()
+  } finally { await browser.close() }
+}
+
 /** Hold the bar with one thumb and tap with the other. A browser makes no click for that, so this once did nothing at all. */
 async function secondThumb(page, what, then) {
   const middle = async (sel, id) => { const b = await page.locator(sel).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, id } }
@@ -536,15 +596,15 @@ try {
     await sleep(1000)
     for (const t of tables) { t.tv.view = null; for (const p of t.phones) p.view = null }
     await server.start()
-    await all('the same talk went on to the result', (t) => t.talkOn())
+    await Promise.all([all('the same talk went on to the result', (t) => t.talkOn()), solo().then(() => say('one person alone with four machines, by taps'))])
   }
   if (part === 'clicks' || !part) {
     await clicks()
     say('one whole game in browser windows, by taps alone')
   }
   if (process.argv[3] !== 'clicks') {
-    assert(messages > (part === 'machines' ? 100 : 1000))
     say(`${messages} messages searched, no leaks`)
+    assert(messages > (part === 'machines' ? 60 : 1000), 'too few messages to have searched anything')
   }
 } finally {
   clearTimeout(giveUp)

@@ -2,13 +2,15 @@
 // may only follow what the whole room can see: somebody joining, a new phase, the public clock, a pause, and the
 // result's beats. It never looks at who is asleep or who is captain: a phone that drops off in the night has a reason.
 import type { NightEvent } from '../game/engine'
+import { talkIn } from '../game/claims'
+import { onBoard } from '../game/said'
 import type { PublicView, RoundResult } from '../server/views'
 import { beatsFor, sceneStarts, shapeOf, voteLands, type Shape } from './beats'
 import type { Moment } from './lines'
 
 /** Each is a file, `sound/effect/<name>.mp3`. */
 export const EFFECTS = ['join', 'deal', 'night', 'morning', 'ten-left', 'vote', 'thud', 'film', 'meet', 'look', 'swap',
-  'somebody-out', 'nobody-out', 'win-crew', 'win-monster', 'win-superfan', 'win-leaver', 'win-nobody', 'pause', 'resume'] as const
+  'somebody-out', 'nobody-out', 'win-crew', 'win-monster', 'win-superfan', 'win-leaver', 'win-nobody', 'pause', 'resume', 'bubble'] as const
 export type Effect = (typeof EFFECTS)[number]
 /** `id` is the same every time the same moment is worked out, so nothing is played twice. */
 export interface Cue { id: string; effect: Effect; line?: Moment }
@@ -69,6 +71,11 @@ export function cues(last: Seen | null, next: Seen): Cue[] {
   if (view.phase === 'lobby' && same) {
     const before = new Set(last.view.players.map((p) => p.id))
     for (const p of view.players) if (!before.has(p.id)) out.push({ id: `join-${p.id}`, effect: 'join' })
+  }
+  // A machine's line goes up. Not by the time: the line reaches the board a moment after it was said.
+  if (view.phase === 'talk' && same && view.claims.length > 0) {
+    const at = onBoard(talkIn(view), next.now - view.startedAt), before = onBoard(talkIn(last.view), last.now - last.view.startedAt)
+    if (at > before && view.players.some((p) => p.bot && p.seat === view.claims[at]!.by)) out.push({ id: `${view.phaseNo}-line-${at}`, effect: 'bubble' })
   }
   const from = same ? last.now - last.view.startedAt : -1
   const to = next.now - view.startedAt

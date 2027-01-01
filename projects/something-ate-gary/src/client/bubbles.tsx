@@ -1,0 +1,92 @@
+// What the machines and the phones say, on the main board: the newest line large, the one before it small above.
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { machineOf } from '../bots/crew'
+import { nothingToAdd } from '../bots/turns'
+import { lastCard, talkIn, type Claim } from '../game/claims'
+import { lineText, onBoard, readingTime } from '../game/said'
+import type { PublicView } from '../server/views'
+import { Badge, SpeechMark } from './parts'
+import { bare } from './words'
+import './bubbles.css'
+
+/** Everything that has been up on the board by now. A line that waits for its turn is no news yet. */
+export const heardSoFar = (view: PublicView, now: number): Claim[] =>
+  view.phase === 'talk' ? view.claims.slice(0, onBoard(talkIn(view), (view.pausedAt ?? now) - view.startedAt) + 1) : view.phase === 'vote' ? view.claims : []
+
+/** Whose line is up now, for the helmet on the ledge. */
+export const speakingIn = (view: PublicView, said: readonly Claim[], now: number): number | null =>
+  view.phase === 'talk' && !view.pausedAt && said.length > 0 && !nothingToAdd(view, now) ? said.at(-1)!.by : null
+
+/** The newest card this seat says it was dealt, for the line under its name. Null when it has claimed none. */
+export function claimOf(claims: readonly Claim[], seat: number): ReactNode {
+  const card = lastCard(claims, seat)
+  if (!card) return null
+  const ownedUp = claims.some((c) => c.by === seat && c.says.some((s) => s.is === 'taken'))
+  return <><SpeechMark />{ownedUp ? `was ${bare(card)}` : bare(card)}</>
+}
+
+/** Where a helmet stands on the ledge, in rem from the left of the board. */
+function useSpot(seat: number, count: number): number | null {
+  const ref = useRef<number | null>(null)
+  const [spot, setSpot] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const board = document.querySelector('.tv')?.getBoundingClientRect()
+    const helmets = document.querySelectorAll('.crew .badge')
+    const mine = helmets[seat]?.getBoundingClientRect()
+    if (!board || !mine) return
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    ref.current = (mine.left + mine.width / 2 - board.left) / rem
+    setSpot(ref.current)
+  }, [seat, count])
+  return spot
+}
+
+const LEFT = 1, RIGHT = 66
+
+export function Bubbles({ view, now }: { view: PublicView; now: number }) {
+  const talk = talkIn(view), at = onBoard(talk, now - view.startedAt)
+  // A line that stood here when the page opened makes no entrance.
+  const [first] = useState(at)
+  if (at < 0) return null
+  const captain = view.players.find((p) => p.id === view.captain)
+  return (
+    <section className="spoken" aria-live="polite">
+      {nothingToAdd(view, now)
+        ? <div className="spoken-over panel"><h1>The machines have nothing to add.</h1><p>Talk as long as you like.{captain && <> Then {captain.name} calls the vote.</>}</p></div>
+        : <>
+          {at > 0 && <Spoken key={at - 1} view={view} no={at - 1} small />}
+          <Spoken key={at} view={view} no={at} fresh={at > first} />
+        </>}
+    </section>
+  )
+}
+
+function Spoken({ view, no, small, fresh }: { view: PublicView; no: number; small?: boolean; fresh?: boolean }) {
+  const { by } = view.claims[no]!
+  const p = view.players.find((x) => x.seat === by)!
+  const { text, joke } = lineText(talkIn(view), no)
+  const index = view.players.indexOf(p)
+  const spot = useSpot(index, view.players.length)
+  const kind = p.bot ? machineOf(p.bot)?.is : 'from the phone'
+  return (
+    <div className={`spoken-line ${small ? 'small' : ''} ${fresh ? 'fresh' : ''}`}>
+      <Badge n={p.badge} bot={p.bot} />
+      <div className="spoken-who"><b>{p.name}</b><em>{kind}</em></div>
+      <p>{text}</p>
+      {/* The joke lands after the sentence has been read. */}
+      {joke && !small && <p className="spoken-joke" style={fresh ? { animationDelay: `${readingTime(text.length) - 900}ms` } : undefined}>{joke}</p>}
+      {!small && spot !== null && <Tail to={spot} />}
+    </div>
+  )
+}
+
+/** From the bubble's lower edge towards the helmet of whoever speaks. Theirs also stands up from the ledge: see Crew. */
+function Tail({ to }: { to: number }) {
+  const from = Math.min(Math.max(to, LEFT + 4), RIGHT - 8) - LEFT
+  const tip = from + Math.max(-3, Math.min(5.5, to - LEFT - from))
+  return (
+    <svg className="spoken-tail" viewBox={`0 0 ${RIGHT - LEFT} 3`} aria-hidden="true">
+      <path d={`M${from - 1.3} -0.15 Q${from} 1.2 ${tip} 2.3 Q${from + 1.5} 1 ${from + 1.3} -0.15`} />
+    </svg>
+  )
+}

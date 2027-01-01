@@ -1,7 +1,7 @@
 // What was said, in words, and how long it stays on the main board. The server needs the length too, to know when the next
 // line is due, so this is no screen's business. Everything comes from the public record: see claims.ts.
 import type { Fact } from '../server/views'
-import { lastCard, type Said, type Talk, type Why } from './claims'
+import { lastCard, type Claim, type Said, type Talk, type Why } from './claims'
 import { CARD, type Role } from './roles'
 
 const S = 1000
@@ -137,6 +137,16 @@ export function goesUp(talk: Talk): { from: number; until: number }[] {
     free = from + readingTime(text.length + joke.length)
     return { from, until: free }
   })
+}
+
+/**
+ * The record without what this claim would take the place of: the same player's older one from the same button, if it is
+ * still waiting to go up. Changing your mind before anybody has read it is no second story.
+ */
+export function makeRoom(talk: Talk, seat: number, says: readonly Said[], now: number): Claim[] {
+  const isCard = (s: readonly Said[]) => s[0]?.is === 'dealt'
+  const up = goesUp(talk)
+  return talk.claims.filter((c, i) => c.by !== seat || up[i]!.from <= now || isCard(c.says) !== isCard(says))
 }
 
 /** The newest line on the board at this moment of the talk, or -1 before the first. It stays until the next goes up. */

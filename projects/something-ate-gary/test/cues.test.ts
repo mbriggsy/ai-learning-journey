@@ -47,6 +47,27 @@ describe('the main board stays quiet', () => {
   })
 })
 
+describe('a machine’s bubble is heard', () => {
+  const machines = look('talk').players.map((p, i) => (i < 1 ? p : { ...p, bot: 'decaf' }))
+  const line = (by: number, at: number) => ({ by, at, says: [{ is: 'nobody' as const }], joke: null })
+  const at = (ms: number, ...claims: ReturnType<typeof line>[]): Seen => ({ view: look('talk', { players: machines, claims, mix: [{ role: 'crew', count: 7 }] }), now: 1_000_000 + ms })
+  it('once when it opens, also when the line reaches the board a moment late, and never again', () => {
+    expect(heard(cues(at(30_000), at(30_250, line(1, 29_990))))).toEqual(['bubble'])
+    expect(heard(cues(at(30_250, line(1, 29_990)), at(30_500, line(1, 29_990))))).toEqual([])
+    expect(cues(null, at(30_250, line(1, 29_990))), 'and not after a load').toEqual([])
+  })
+  it('never for a person, and for a machine behind a person only when its own line goes up', () => {
+    expect(heard(cues(at(30_000), at(30_250, line(0, 29_990))))).toEqual([])
+    const both = [line(0, 30_000), line(2, 31_000)] as const // the second waits until the first has been read
+    expect(heard(cues(at(31_000, ...both), at(31_250, ...both)))).toEqual([])
+    expect(heard(cues(at(34_000, ...both), at(36_000, ...both)))).toEqual(['bubble'])
+  })
+  it('once for a filled table in the lobby: one join for each player, as for people', () => {
+    const before = look('lobby', { players: machines.slice(0, 1) }), after = look('lobby', { players: machines })
+    expect(heard(cues({ view: before, now: 1_000_100 }, { view: after, now: 1_000_200 }))).toEqual(['join', 'join', 'join'])
+  })
+})
+
 describe('the main board is heard', () => {
   it('once for each new player in the lobby', () => {
     const a = look('lobby')

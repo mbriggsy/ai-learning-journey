@@ -5,8 +5,9 @@ import { lastCard, opinion, reasonAgainst, reasons, replyTo, stories, talkIn, ty
 import { shuffle, type Rng } from '../game/engine'
 import type { Pick } from '../game/questions'
 import { SIDE, VATS, type Role } from '../game/roles'
+import { wordsOf } from '../game/said'
 import type { Fact, PhoneView } from '../server/views'
-import { JOKE } from './crew'
+import { jokeKind, jokeOf } from './jokes'
 import { believe, ownedUp, taleOf, talesOf } from './think'
 import type { Turn } from './turns'
 
@@ -29,19 +30,29 @@ export function choose(view: PhoneView, rng: Rng): Pick {
     : { kind: 'vats', vats: shuffle(Array.from({ length: VATS }, (_, i) => i), rng).slice(0, many).sort() }
 }
 
-export function speak(view: PhoneView, turn: Turn, rng: Rng): Words {
-  const talk = talkIn(view)
+/** More letters than this can't be read in the time a line stays up, so then the joke goes. */
+const READABLE = 150
+/** `told`: how many jokes of each list this room has heard. Everybody heard them, so it gives nothing away. */
+export function speak(view: PhoneView, turn: Turn, rng: Rng, told: Readonly<Record<string, number>> = {}): Words {
+  const talk = talkIn(view), says = saysFor(view, talk, turn, rng)
   const bot = view.players.find((p) => p.seat === turn.seat)?.bot
-  const joke = turn.joke && bot ? JOKE[bot] ?? null : null
+  const kind = jokeKind(says, turn.does === 'open')
+  if (!turn.joke || !bot || !kind) return { says, joke: null }
+  const named = says.find((s) => s.is === 'suspect')
+  const joke = jokeOf(bot, kind, told, view.code, named && talk.names[named.seat])
+  return { says, joke: joke && wordsOf(talk, turn.seat, says).length + joke.length <= READABLE ? joke : null }
+}
+
+function saysFor(view: PhoneView, talk: Talk, turn: Turn, rng: Rng): Said[] {
   switch (turn.does) {
-    case 'open': return { says: isCrew(view.you.dealt!) ? honest(view, talk, rng) : lie(view, talk, rng), joke }
-    case 'reply': return { says: [replyTo(talk, turn.to)!], joke }
-    case 'ask': return { says: [{ is: 'ask', seat: turn.to, about: turn.about }], joke }
+    case 'open': return isCrew(view.you.dealt!) ? honest(view, talk, rng) : lie(view, talk, rng)
+    case 'reply': return [replyTo(talk, turn.to)!]
+    case 'ask': return [{ is: 'ask', seat: turn.to, about: turn.about }]
     case 'judge': {
       const own = ownUp(view, talk, rng)
-      if (own) return { says: own, joke }
+      if (own) return own
       const seat = whomToThrowOut(view, talk, rng)
-      return { says: [seat === null ? { is: 'nobody' } : { is: 'suspect', seat, why: reasons(talk, seat)[0] ?? null }], joke }
+      return [seat === null ? { is: 'nobody' } : { is: 'suspect', seat, why: reasons(talk, seat)[0] ?? null }]
     }
   }
 }

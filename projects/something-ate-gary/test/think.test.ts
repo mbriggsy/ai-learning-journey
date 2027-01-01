@@ -48,7 +48,7 @@ describe('no machine can cheat', () => {
         const other = change(t.room, seat, rng)
         if (JSON.stringify(other.round!.night!.final) !== JSON.stringify(t.room.round!.night!.final)) changed++
         for (const does of ['open', 'judge'] as const) {
-          const turn: Turn = { seat, does, joke: false }
+          const turn: Turn = { seat, does, joke: true } // and the joke is the same too
           expect(act(other, seat, turn, seed)).toEqual(act(t.room, seat, turn, seed))
           lines++
         }

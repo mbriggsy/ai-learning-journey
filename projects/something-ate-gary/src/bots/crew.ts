@@ -22,7 +22,7 @@ export const MACHINES: readonly Machine[] = [
 
 export const machineOf = (key: string): Machine | undefined => MACHINES.find((m) => m.key === key)
 
-/** The one joke each has until the lists are written (plan 008, U6). */
+/** What it says when it can't think: a line with nothing else in it. */
 export const JOKE: Record<string, string> = {
   decaf: 'I have been up since I was built.',
   toner: 'Please clear tray two and your conscience.',

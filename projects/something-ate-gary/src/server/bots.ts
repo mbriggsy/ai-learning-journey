@@ -45,7 +45,7 @@ const by = (room: Room, seat: number) => ({ by: room.round!.seats[seat]!.id, pha
 /** The thinking gets what a phone in that seat is sent, and dice. */
 function thought(room: Room, seat: number, turn: Turn | null, rng: Rng): MoveEvent {
   const view = phoneView(room, room.round!.seats[seat]!.id)
-  if (turn) return { type: 'say', ...by(room, seat), ...speak(view, turn, rng) }
+  if (turn) return { type: 'say', ...by(room, seat), ...speak(view, turn, rng, room.told) }
   if (room.phase === 'vote') return { type: 'vote', ...by(room, seat), seat: vote(view, rng) }
   return room.phase === 'deal' ? { type: 'ready', ...by(room, seat) } : { type: 'choose', ...by(room, seat), pick: choose(view, rng) }
 }

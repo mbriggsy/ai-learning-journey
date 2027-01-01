@@ -6,6 +6,7 @@ import {
 } from './engine'
 import { MACHINES } from '../bots/crew'
 import { canPlay } from '../bots/deck'
+import { jokeKind } from '../bots/jokes'
 import { claimProblem, MOST_CLAIMS, type Claim, type Said, type Talk } from './claims'
 import { answers, questionFor, toChoice, type Pick, type Question } from './questions'
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
@@ -81,6 +82,8 @@ export interface Room {
   /** The phase whose clock was started again after the laptop was away. Once each, or an empty room would never end. */
   restarted: number
   lastMix: { players: number; index: number } | null
+  /** How many jokes each machine has told from each of its lists, over all rounds, so none comes back too soon. */
+  told: Record<string, number>
 }
 
 export type Event =
@@ -120,7 +123,7 @@ export interface Result { room: Room; problem?: string }
 export function newRoom(code: string, now: number): Room {
   return {
     code, phase: 'lobby', phaseNo: 1, startedAt: now, endsAt: null, pausedAt: null, talkMinutes: 5,
-    players: [], captain: null, round: null, lastPlayed: [], restarted: 0, lastMix: null,
+    players: [], captain: null, round: null, lastPlayed: [], restarted: 0, lastMix: null, told: {},
   }
 }
 
@@ -375,6 +378,8 @@ function sayMachine(room: Room, seat: number, { says, joke = null, plain }: SayE
     const talk = talkOf(round), { text } = lineText({ ...talk, claims: [...talk.claims, claim] }, talk.claims.length)
     if (!text || text.includes('undefined')) return 'That is no sentence.'
   }
+  const kind = !plain && joke ? jokeKind(says, !round.claims.some((c) => c.by === seat)) : null
+  if (kind) { const list = `${round.seats[seat]!.bot} ${kind}`; room.told[list] = (room.told[list] ?? 0) + 1 }
   round.claims = [...round.claims, claim]
 }
 

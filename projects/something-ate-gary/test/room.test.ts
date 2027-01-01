@@ -14,8 +14,13 @@ vi.mock('../src/bots/play', async (original) => {
   return {
     choose: (v: PhoneView, r: () => number) => or(v.you.seat, 'choose', () => real.choose(v, r)),
     vote: (v: PhoneView, r: () => number) => or(v.you.seat, 'vote', () => real.vote(v, r)),
-    speak: (v: PhoneView, t: Parameters<typeof real.speak>[1], r: () => number) => or(v.you.seat, t.does, () => real.speak(v, t, r)),
+    speak: (v: PhoneView, t: Parameters<typeof real.speak>[1], r: () => number, told: Record<string, number>) => or(v.you.seat, t.does, () => real.speak(v, t, r, told)),
   }
+})
+// These rounds are about the clock, so the thinking is short. What the machines think is in think.test.ts.
+vi.mock('../src/bots/think', async (original) => {
+  const real = await original<typeof import('../src/bots/think')>()
+  return { ...real, believe: (...[cards, tales, you, rng]: Parameters<typeof real.believe>) => real.believe(cards, tales, you, rng, 60) }
 })
 vi.mock('../src/server/bots', async (original) => {
   const real = await original<typeof import('../src/server/bots')>()

@@ -261,6 +261,15 @@ describe('somebody stops the clock', () => {
     resume(t, 'p0', HOUR)
     expect(t.room.endsAt! - t.now).toBe(left - 2_000)
   })
+  it('can be started and ended by the main board, which is nobody in the room', () => {
+    const t = new Table(4).to('talk')
+    t.do({ type: 'pause', phaseNo: t.room.phaseNo }, 5_000)
+    expect(t.room.pausedAt).toBe(t.now)
+    t.do({ type: 'resume', phaseNo: t.room.phaseNo - 1 }, 5_000) // a tap meant for the phase before
+    expect(t.room.pausedAt).not.toBeNull()
+    t.do({ type: 'resume', phaseNo: t.room.phaseNo })
+    expect(t.room.pausedAt).toBeNull()
+  })
   it('never eats the 20 seconds of a phone that dropped before or during the pause', () => {
     // p3 was asleep before the deal, so the night waits only 20 seconds for it.
     const t = new Table(4).to('result').do({ type: 'disconnect', id: 'p3' }).do({ type: 'tick' }, 1_000).tap('next').to('night')

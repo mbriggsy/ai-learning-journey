@@ -30,10 +30,6 @@ button { touch-action: manipulation; }
 .clock-button { display: flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; padding: 0 0.7rem 0 0.6rem; border: var(--line) solid var(--ink); border-radius: 99rem; background: var(--cream); color: var(--ink); font-size: 1.35rem; cursor: pointer; }
 .phone header .clock-button .clock { font-size: 1.45rem; }
 .clock-button:active { transform: scale(0.96); }
-/* As wide as each other, so the clock stays under the thumb that stopped it. */
-.phone header .room, .paused-tag { flex: none; width: 4.9rem; text-align: center; }
-.paused-tag { padding: 0.15rem 0; border-radius: 0.5rem; background: var(--ink); color: var(--cream); border: 0.12rem solid var(--cream); font-size: 1rem; }
-.phone header .room { font-weight: 700; letter-spacing: 0.08em; opacity: 0.7; }
 
 /* --- Buttons --- */
 .go, .hold, .choice, .small, .plain, .lengths button { border: var(--line) solid var(--ink); border-radius: 0.9rem; background: var(--cream); color: var(--ink); cursor: pointer; }
@@ -202,7 +198,7 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted.phone { gap: 0.5rem; padding-top: env(safe-area-inset-top); }
 .painted :focus-visible { outline-color: var(--cream); }
 
-/* The faces are above; your name, the clock and the room hang along the bottom of the strip. */
+/* The faces are above; your name and the clock hang along the bottom of the strip. */
 .painted.phone { --strip: 0.375; }
 .painted.phone header { gap: 0.4rem; align-items: flex-end; height: calc(var(--pw) * var(--strip)); min-height: 0; }
 .painted.deal, .painted.talk { --strip: 0.42; }
@@ -210,12 +206,9 @@ body:has(.painted .room-art) { background: #1f1c22; }
 .painted.lobby { --strip: 0.5; }
 .painted header .player { align-items: flex-end; gap: 0; font-size: 0.95rem; }
 .painted header .badge { font-size: 1.05rem; margin-right: -0.35rem; z-index: 1; }
-.painted header .player .name { margin-bottom: 0.3rem; padding-left: 0.95em; padding-right: 0.5em; max-width: 6.6rem; }
+.painted header .player .name { margin-bottom: 0.3rem; padding-left: 0.95em; padding-right: 0.5em; max-width: 9.5rem; }
 .painted .clock-button { width: clamp(6.3rem, 31vw, 7.6rem); min-height: 2.9rem; padding: 0; justify-content: center; border: 0; border-radius: 0; background: url('/art/prop/clockface.webp') center / 100% 100% no-repeat; color: #ffcf4a; }
 .painted header .clock-button .clock { font-size: 1.5rem; }
-/* As wide as each other, so the clock stays under the thumb that stopped it. */
-.painted header .room, .painted.phone header .paused-tag { width: 4.4rem; margin: 0 0 0.3rem; }
-.painted header .room { padding: 0.22em 0 0.26em; opacity: 1; letter-spacing: 0.06em; text-indent: 0.06em; font-size: 0.92rem; }
 .painted.phone h1 { font-size: clamp(1.45rem, 6.6vw, 2rem); text-align: center; paint-order: stroke; -webkit-text-stroke: 0.3rem var(--ink); }
 
 /* The bar is a thumb scanner. Its pad is painted into the left end, so that end never stretches. */
@@ -378,7 +371,6 @@ body:has(.painted .room-art) { background: #1f1c22; }
 
 .painted.lobby header .badge { font-size: 1.5rem; margin-right: -0.5rem; }
 .painted.lobby header .player .name { font-size: 1.25rem; max-width: 12.5rem; margin-bottom: 0.5rem; }
-.painted.lobby header .room { width: auto; padding-inline: 0.6em; font-size: 1.15rem; margin-bottom: 0.5rem; }
 .painted.lobby main, .painted.result main:not(.watch) { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.4rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.4rem), transparent); padding-bottom: 1.4rem; }
 .painted.lobby main > h1, .painted.lobby main > p { text-align: center; }
 /* The faces slide up, so the words land on the doors under them. */

@@ -113,7 +113,8 @@ export type Event =
   | { type: 'remove'; by: string; phaseNo: number; id: string }
   /** Machines take chairs until there are `to` players in all, so a second tap of the same button adds nobody. */
   | { type: 'fill'; by: string; phaseNo: number; to: number; seats: { id: string; token: string }[] }
-  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready'; by: string; phaseNo: number }
+  | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'ready'; by: string; phaseNo: number }
+  | { type: 'pause' | 'resume'; by?: string; phaseNo: number } // without `by` it was the main board
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
   /** Only at a table with a machine: machines can't hear the room. */
@@ -331,7 +332,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       if (isPaused(room)) startClock(room, out.now) // so the pause doesn't count against sleeping phones
       enter(room, 'vote', out.now)
       return
-    // Anyone's to stop and to start, so a pause never waits for one phone to wake up.
+    // Anyone's to stop and to start, the main board's too, so a pause never waits for one phone to wake up.
     case 'pause':
       // Too late once the time is up: the phase is over, even if nobody has said so yet.
       if (room.endsAt !== null && !isPaused(room) && out.now < phaseDeadline(room)) room.pausedAt = out.now

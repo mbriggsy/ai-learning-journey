@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useRef, useState, type CSSProperties, type React
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
 import { CARD, countsAs, MAX_PLAYERS, MIN_PLAYERS, type Role } from '../game/roles'
-import { ROOM_CODE } from '../server/messages'
+import { ROOM_CODE, type FromScreen } from '../server/messages'
 import type { PublicView, RoundResult } from '../server/views'
 import { CARD_ART, FACE_ART, helmet } from './art'
 import { Bubbles, claimOf, heardSoFar, LastWord, speakingIn } from './bubbles'
@@ -97,6 +97,7 @@ function App() {
       {isPaused(view) && <PausedSign view={view} />}
       {sound && <Listen view={view} offset={offset} sound={sound} />}
       {sound && (heard === 'blocked' && view.phase === 'lobby' ? <SoundSign /> : <SoundBox sound={sound} heard={heard} />)}
+      {view.endsAt !== null && <PauseButton view={view} send={(m) => link.current?.send(m)} />}
       {state === 'connecting' && <p className="banner" role="status">Finding the station again…</p>}
     </>
   )
@@ -174,6 +175,15 @@ function SoundBox({ sound, heard }: { sound: Sound; heard: Heard }) {
         <button type="button" className="mute" onClick={() => sound.mute(heard === 'on')}>{heard === 'on' ? 'Mute' : 'Sound on'}</button>
       </section>
     </div>
+  )
+}
+
+/** Under the speaker, as long as a clock runs. It does what the clock on every phone does. */
+function PauseButton({ view, send }: { view: PublicView; send: (m: FromScreen) => void }) {
+  const paused = isPaused(view)
+  return (
+    <button type="button" className="pause-key" aria-label={paused ? 'Start the clock' : 'Stop the clock'} title={paused ? 'Go on' : 'Pause'}
+      onClick={() => send({ type: paused ? 'resume' : 'pause', phaseNo: view.phaseNo })}><PauseMark play={paused} /></button>
   )
 }
 

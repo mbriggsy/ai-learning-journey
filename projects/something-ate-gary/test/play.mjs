@@ -443,11 +443,15 @@ async function clicks() {
     const spot = [clock.x + clock.width - 8, clock.y + clock.height / 2]
     await phones[1].touchscreen.tap(...spot)
     await tv.waitForSelector('.paused-sign')
-    await captain.waitForSelector('.paused-tag')
+    await captain.waitForSelector('.clock-button[aria-label="Start the clock"]')
     const stopped = await tv.locator('.clock').innerText()
     await sleep(1500)
     assert.equal(await tv.locator('.clock').innerText(), stopped)
     await phones[1].touchscreen.tap(...spot) // the same spot: it must not have moved from under the thumb
+    await tv.waitForSelector('.paused-sign', { state: 'detached' })
+    await tv.click('.pause-key') // and the main board has a button of its own
+    await tv.waitForSelector('.paused-sign')
+    await tv.click('.pause-key')
     await tv.waitForSelector('.paused-sign', { state: 'detached' })
     await go(captain)
     await go(captain)
@@ -485,7 +489,7 @@ async function clicks() {
     // Every public moment once and in order, through a refresh, two pauses and a phone that left and came back. Nothing else.
     const said = heard.map((h) => h.replace(/^win-.*/, 'win'))
     assert(seats.some((s) => s.out))
-    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', ...(twice ? ['pause', 'resume', 'deal'] : []), 'pause', 'resume', 'morning', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud',
+    assert.deepEqual(said, ['join', 'join', 'join', 'join', 'deal', 'night', ...(twice ? ['pause', 'resume', 'deal'] : []), 'pause', 'resume', 'morning', 'pause', 'resume', 'pause', 'resume', 'vote', 'thud', 'thud', 'thud', 'thud',
       'film', ...events.map(shapeOf), 'morning', 'somebody-out', 'win', 'deal'])
   } finally { await browser.close() }
 }

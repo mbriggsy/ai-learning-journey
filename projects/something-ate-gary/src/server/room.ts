@@ -134,6 +134,8 @@ export class GaryRoom extends Server<Env> {
       if (!player) return this.send(connection, { type: 'not-joined', removed: false })
       return this.seat(connection, screen, player.id, { type: 'connect', id: player.id })
     }
+    // The main board has one button for the round: the clock's. It belongs to nobody, like the clocks on the phones.
+    if (screen.kind === 'tv' && (m.type === 'pause' || m.type === 'resume')) return void await this.apply({ type: m.type, phaseNo: m.phaseNo }, connection)
     if (screen.kind !== 'phone' || !this.room || !screen.token) return
     if (m.type === 'join') {
       if (screen.player) return

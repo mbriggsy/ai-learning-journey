@@ -321,7 +321,6 @@ function Game({ view, offset, send, problem, sending }: PhaseProps) {
       <header>
         {me && <PlayerTag p={{ ...me, connected: true }} />}
         <Clock view={view} offset={offset} tap={() => send({ type: isPaused(view) ? 'resume' : 'pause', phaseNo: view.phaseNo })} />
-        {isPaused(view) ? <b className="paused-tag" role="status">Paused</b> : <span className="room">{view.code}</span>}
       </header>
       {view.phase === 'lobby' ? <Lobby {...props} />
         : waiting ? <Waiting {...props} />

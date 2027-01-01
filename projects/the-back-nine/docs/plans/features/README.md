@@ -62,6 +62,7 @@ and have drifted — open every cited line before acting on it.
 | [typed-below-whole-window-rebuild-spec.md](typed-below-whole-window-rebuild-spec.md) | The typed-below line over the whole working window (build 2's U11) |
 | [u13-build-spec.md](u13-build-spec.md) | U13 build spec — the council-ratified corrected package (2026-07-09, wf_a1ef7e25-64d, 9/10) |
 | [u7-survivor-readout.md](u7-survivor-readout.md) | U7 items e1–e2 — the survivor-conditioned engine distribution + the survivor readout (as built) |
+| [typed-stop-ages.md](typed-stop-ages.md) | A typed retirement age for each of them: the whole plan runs and is graded at the ages typed, a stop part-way through a year included |
 | [viewport-1440x731-repoint-build-spec.md](viewport-1440x731-repoint-build-spec.md) | The 1440x731 re-point of the one-frame fit law |
 | [working-year-pay-check-build-spec.md](working-year-pay-check-build-spec.md) | The working-year pay check: a working year's pay checked against what the household says the year costs |
 | [working-year-surplus-build-spec.md](working-year-surplus-build-spec.md) | Build 2, the working-year surplus question: what happens to a working year's left over |

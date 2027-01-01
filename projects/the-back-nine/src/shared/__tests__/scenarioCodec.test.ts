@@ -678,6 +678,9 @@ const WITH_V51: CurrentScenario = { ...WITH_V50, purchases: [...(WITH_V50.purcha
 const V52_PAY = [{ fromYear: 2028, payReal: 95_000 }, { fromYear: 2030, payReal: 40_000 }] as const
 const withPay = (plan: CurrentScenario, paySteps: unknown, at = 1): CurrentScenario => ({ ...plan, people: plan.people.map((p, i) => (i === at ? ({ ...p, paySteps } as typeof p) : p)) })
 const WITH_V52: CurrentScenario = withPay(WITH_V51, V52_PAY)
+/** Version 53: the one still working plans to stop at 64. Made up. */
+const withStopAge = (plan: CurrentScenario, plannedStopAge: unknown, at = 1): CurrentScenario => ({ ...plan, people: plan.people.map((p, i) => (i === at ? ({ ...p, plannedStopAge } as typeof p) : p)) })
+const WITH_V53: CurrentScenario = withStopAge(WITH_V52, 64)
 const FALL_AT = WITH_V18.keptWhatIfs!.length
 
 /** Encode, surgically mutate the JSON, return the re-encoded bytes. */
@@ -1780,9 +1783,37 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     const decoded = decodeScenario(asVersion(WITH_V52, 52))
     expect(decoded.ok, 'a version-52 save must open in this build and in every later one').toBe(true)
     if (!decoded.ok) return
-    expect(decoded.scenario.schemaVersion).toBe(52)
+    expect(decoded.scenario.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(decoded.droppedAtoms).toEqual([])
     expect(decoded.scenario).toEqual(WITH_V52)
+  })
+
+  // The schema-v53 bump's own literal (the age a person plans to stop). Under a reverted constant (52) every save fails its round trip.
+  it('THE ABSOLUTE PIN AT 53: a plan labeled with the literal 53 decodes as version 53, the planned age included', () => {
+    const decoded = decodeScenario(asVersion(WITH_V53, 53))
+    expect(decoded.ok, 'a version-53 save must open in this build and in every later one').toBe(true)
+    if (!decoded.ok) return
+    expect(decoded.scenario.schemaVersion).toBe(53)
+    expect(decoded.droppedAtoms).toEqual([])
+    expect(decoded.scenario).toEqual(WITH_V53)
+  })
+
+  it('a planned age: a whole number from 1 to 120, and only for someone still working; one already passed still opens', () => {
+    for (const [age, words] of [[63.5, 'expected an integer'], [null, 'expected an integer'], ['64', 'expected an integer'], [0, 'from 1 to 120'], [121, 'from 1 to 120']] as const) {
+      expect(refusalOf(mutated(WITH_V52, (o) => { (o.people as Obj[])[1]!.plannedStopAge = age })), String(age)).toContain(words)
+    }
+    expect(refusalOf(mutated(WITH_V52, (o) => { (o.people as Obj[])[0]!.plannedStopAge = 64 }))).toContain('people[0].plannedStopAge: only someone still working')
+    expect(decodeScenario(encodeScenario(withStopAge(WITH_V52, 30))).ok).toBe(true)
+  })
+
+  it('a plan whose DISK label is 23, 45 or 52 and that holds a planned age is refused as a writer bug naming it (insight 152)', () => {
+    for (const [label, plan] of [[52, WITH_V52], [45, WITH_V45], [23, WITH_V23]] as const) {
+      expect(decodeScenario(asVersion(withStopAge(plan, 64), label)), String(label)).toEqual({
+        ok: false,
+        reason: 'corrupt',
+        detail: `people[1].plannedStopAge: a plan saved as version ${label} cannot carry it — no build that writes version ${label} writes it (writer bug)`,
+      })
+    }
   })
 
   it('changes of pay: at least one, their years rising, each above $0, and only for someone still working', () => {
@@ -2893,7 +2924,7 @@ describe('versions 3 to 5 relabel to their successors; the ladder stays honest f
     expect(start, '[test setup] the version steps are in the codec').toBeGreaterThan(-1)
     const body = source.slice(start, source.indexOf('\n}\n', start))
     const steps = [...body.matchAll(/if \(version === (\d+)\) \{([\s\S]*?)\n {2}\}/g)].filter(([, , block]) => block!.includes('version ='))
-    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51])
+    expect(steps.map(([, n]) => Number(n)), 'the label-only steps, in ladder order').toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52])
     for (const [, n, block] of steps) {
       const next = Number(n) + 1
       expect([...block!.matchAll(/parsed\.schemaVersion = ([^\n]+)/g)].map((m) => m[1]!.trim()), `step ${n}: the label it writes`).toEqual([String(next)])
@@ -4097,8 +4128,8 @@ describe('the current shape — the v3 field set (U8, the first v3 writer), writ
 
   it('a NON-Corrupt throw from INSIDE a validator ESCAPES decodeScenario — a programming defect is never laundered into a calm dropped atom', () => {
     // THE TWO RE-THROWS THIS COVERS, and they CHAIN, so one arm holds both:
-    //   `scenarioCodec.ts:2629`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
-    //   `scenarioCodec.ts:3907`  `throw e`                              (decodeScenario's outer catch)
+    //   `scenarioCodec.ts:2638`  `if (!(e instanceof Corrupt)) throw e`  (the record's try/catch)
+    //   `scenarioCodec.ts:3938`  `throw e`                              (decodeScenario's outer catch)
     // Both were UNEXERCISED. They were filed as "correct-by-inspection but SEAM-LESS" on the
     // reasoning that decodeScenario builds its input from `JSON.parse` — data properties only,
     // no getters — and that no validator here recurses or calls a method on an unchecked value.
@@ -5171,9 +5202,9 @@ describe('schema version 6 — ids, the kept what-ifs and the record’s Roth pl
     expect([...styleChoices].sort(), '[non-vacuity] both style choices are held').toEqual([...SPENDING_STYLE_CHOICE_KINDS].sort())
     const falls = new Set(levers.flatMap((l) => (l.kind === 'stock-fall' ? [l.to] : [])))
     expect([...falls].sort(), '[non-vacuity] both falls are held').toEqual([...WHAT_IF_STOCK_FALLS].sort())
-    const bytes = encodeScenario(WITH_V52)
+    const bytes = encodeScenario(WITH_V53)
     const decoded = decodeScenario(bytes)
-    expect(decoded).toEqual({ ok: true, scenario: WITH_V52, droppedAtoms: [] })
+    expect(decoded).toEqual({ ok: true, scenario: WITH_V53, droppedAtoms: [] })
     if (decoded.ok) expect(Array.from(encodeScenario(decoded.scenario))).toEqual(Array.from(bytes))
   })
 

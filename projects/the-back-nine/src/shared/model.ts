@@ -4340,6 +4340,10 @@ export interface PersonInputsV3 extends Omit<PersonInputs, 'retirementAge' | 'st
    *  list, means today's pay until the main job ends; legal only while they still work. Read it through
    *  `src/shared/paySteps.ts`. */
   readonly paySteps?: readonly PayStep[]
+  /** The age they plan to stop working, a whole number (schema version 53): work stops at that birthday. Legal only while they
+   *  still work. Absent: B9 finds the year. Never {@link retirementAge}, which a person still working never carries: that one is a
+   *  fact about the past, and this one is a plan. Read it through `src/intake/laterStop.ts`, which alone turns ages into stops. */
+  readonly plannedStopAge?: number
   /** How this person's pay, and their interest and dividends outside B9 (`health.workingYearInvestmentByPerson`), are
    *  shown (schema version 23, his sit-down's note 37): by the month, or absent for by the year. Display only: both
    *  figures stay the year's, and `buildPeople` never copies these. */
@@ -5163,7 +5167,7 @@ export interface PassedRecordV49 {
  * The version every save writes — the ONE home of the current `schemaVersion` (the schema-v4
  * plan's KTD1). The mint (`scenarioFromDraft`), the codec's top arm and its "newer" threshold,
  * and the hydrate gate (`IntakeApp`) all read it; no production file re-types it, except the
- * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46, 46 → 47, 47 → 48, 48 → 49, 49 → 50, 50 → 51 and 51 → 52), each of which names its LITERAL successor (a
+ * codec's label-only steps (3 → 4, 4 → 5, 5 → 6, 6 → 7, 7 → 8, 8 → 9, 9 → 10, 10 → 11, 11 → 12, 12 → 13, 13 → 14, 14 → 15, 15 → 16, 16 → 17, 17 → 18, 18 → 19, 19 → 20, 20 → 21, 21 → 22, 22 → 23, 23 → 24, 24 → 25, 25 → 26, 26 → 27, 27 → 28, 28 → 29, 29 → 30, 30 → 31, 31 → 32, 32 → 33, 33 → 34, 34 → 35, 35 → 36, 36 → 37, 37 → 38, 38 → 39, 39 → 40, 40 → 41, 41 → 42, 42 → 43, 43 → 44, 44 → 45, 45 → 46, 46 → 47, 47 → 48, 48 → 49, 49 → 50, 50 → 51 and 51 → 52, 52 → 53), each of which names its LITERAL successor (a
  * step that jumps to "current" would carry an old plan past whatever step a later bump adds), and
  * their refusals of an older-labeled plan carrying a field only a later version writes. Declared here, above the type
  * it discriminates, as {@link BACKUP_FORMAT_VERSION} is: `model.ts` is the only home without an
@@ -5174,7 +5178,7 @@ export interface PassedRecordV49 {
  * this constant after a real save — roll forward (`docs/architecture.md` §7.3). Each bump raises
  * the version-floor test in its own follow-up commit.
  */
-export const CURRENT_SCHEMA_VERSION = 52
+export const CURRENT_SCHEMA_VERSION = 53
 
 /** Where a year nobody works sends the income left after spending, health premiums and tax (schema version 33;
  *  {@link CurrentScenario.retiredIncomeLeft}). */
@@ -5249,7 +5253,7 @@ export const SET_WITHDRAWAL_POTS = ['pretax', 'roth', 'taxable'] as const
 export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
 
 /** The current plaintext scenario: the account-level intake truth, written as
- *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 51 carry the same fields less the optional ones a
+ *  {@link CURRENT_SCHEMA_VERSION} (versions 3 to 52 carry the same fields less the optional ones a
  *  later version added — the left-over answer at 5; the ids, the kept what-ifs and the record's
  *  Roth plan at 6; the inherited-IRA kind, its facts and its pace lever at 7; a budget line's repeat
  *  and rate at 8; the one-time money list at 9; its home-sale kind at 10; the one-time lever kind at
@@ -5282,7 +5286,7 @@ export type SetWithdrawalPot = (typeof SET_WITHDRAWAL_POTS)[number]
  *  his own growth and inflation rates at 48;
  *  which of the two has passed, and whether a kept what-if was made for one person, at 49;
  *  what investing costs a year, and whether a traditional IRA deposit is deducted, at 50;
- *  the home sale a purchase belongs to, at 51, a person's pay from a later year on, at 52 — and relabel at decode).
+ *  the home sale a purchase belongs to, at 51, a person's pay from a later year on, at 52, the age a person plans to stop, at 53 — and relabel at decode).
  *  See the section comment above for the label history, the define-now/write-at-U8 contract
  *  and the deliberate fidelity-over-duplication shape change vs v2. */
 export interface CurrentScenario {

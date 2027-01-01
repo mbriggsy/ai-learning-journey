@@ -167,6 +167,7 @@ export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {
   retirementAge: shown('person'),
   earnedIncomeReal: shown('salary'),
   paySteps: shown('salary'),
+  plannedStopAge: shown('later-stop'),
   payPeriod: shown('salary'),
   workInvestPeriod: shown('work-invest'),
   pia: shown('social-security'),

@@ -727,4 +727,12 @@ describe('nothing writes over entries it didn’t write or can’t read', () => 
     expect(read(own, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
     for (const label of before) expect(read(label, draft).kind, String(label)).toBe('unreadable')
   })
+  it('a planned age opens only under version 53, with today’s pay still blank', () => {
+    const read = (schemaVersion: number, draft: ScenarioDraft) => decodeSetupRecord({ schemaVersion, token: 't', step: 'income', completed: false, draft })
+    const { earnedIncomeReal: _blank, ...person } = half.people[0]
+    const draft: ScenarioDraft = { ...half, people: [{ ...person, plannedStopAge: 64 }, half.people[1]!] }
+    expect(read(53, half).kind).toBe('kept')
+    expect(read(53, draft)).toStrictEqual({ kind: 'kept', kept: { draft, step: 'income', completed: false } })
+    for (const label of [23, 45, 51, 52]) expect(read(label, draft).kind, String(label)).toBe('unreadable')
+  })
 })

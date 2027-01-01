@@ -1,14 +1,26 @@
 // The main board's sounds: effects over the top, and one narrator who never talks over himself. Phones stay silent.
 // Clips are not in this public repo (plan 004, Sound). One that is missing is skipped: every word is on the screen too.
 import type { PublicView } from '../server/views'
-import { EFFECTS, cues, type Cue, type Seen } from './cues'
+import { EFFECTS, cues, type Cue, type Effect, type Seen } from './cues'
 import { LINES, type Moment } from './lines'
 
-const HUMS = { copy: 'night', night: 'night', lobby: 'lobby' } as const
+/** The quiet music under a phase, and how loud. The night's gives nobody away: it is even from end to end. */
+const HUMS = { night: 0.2, lobby: 0.35 } as const
+/** One turn of it, in seconds. The file goes on a little longer, because an mp3 always has a gap at its two ends. */
+const TURN = 40
+/** The music a phase has. Question 1 is night as well, and the night's music runs on through both questions. */
+export const humOf = ({ phase, pausedAt }: Pick<PublicView, 'phase' | 'pausedAt'>): keyof typeof HUMS | null => {
+  const name = phase === 'copy' ? 'night' : phase
+  return pausedAt === null && name in HUMS ? name as keyof typeof HUMS : null
+}
 /** The effect goes first, then he speaks. */
 const BREATH = 0.55
 const FADE = 0.35
-const LOUD = { effect: 0.8, voice: 1, hum: 0.16 }
+/** An ending is a whole piece of music: he waits until the last chord has rung out, and says his line into the silence. */
+const isEnding = (effect: Effect): boolean => effect.startsWith('win-')
+/** Music stops with its phase, or when the clock does. */
+const isMusic = (effect: Effect): boolean => isEnding(effect) || effect === 'ten-left'
+const LOUD = { effect: 0.8, music: 1, voice: 0.8 }
 
 /** Which of a moment's lines. A refresh gives the same one, and the next round another. */
 export function lineNo(moment: Moment, code: string, round: number): number {
@@ -21,19 +33,23 @@ interface Playing { source: AudioBufferSourceNode; gain: GainNode }
 
 export class Sound {
   private ctx = new AudioContext()
+  /** Everything goes through here, so a voice over an orchestra never crackles. */
+  private out = new DynamicsCompressorNode(this.ctx, { threshold: -2, knee: 0, ratio: 20, attack: 0.002, release: 0.2 })
   private clips = new Map<string, AudioBuffer>()
   private played = new Set<string>()
   private last: Seen | null = null
   private talking: Playing | null = null
-  private queue: AudioBuffer[] = []
+  private queue: { words: AudioBuffer; wait: number }[] = []
+  private music: Playing | null = null
   private hum: (Playing & { name: string }) | null = null
 
   constructor(private readonly onChange: (on: boolean) => void) {
+    this.out.connect(this.ctx.destination)
     // The browser decides when sound may start. It is on when the browser says so, not when somebody clicked.
     this.ctx.onstatechange = () => { this.onChange(this.on); if (this.on && this.last) this.setHum(this.last.view) }
     for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, this.wake)
     const lines = Object.entries(LINES).flatMap(([moment, list]) => list.map((_, i) => `line/${moment}-${i + 1}`))
-    for (const name of [...EFFECTS.map((e) => `effect/${e}`), ...new Set(Object.values(HUMS).map((h) => `hum/${h}`)), ...lines]) void this.load(name)
+    for (const name of [...EFFECTS.map((e) => `effect/${e}`), ...Object.keys(HUMS).map((h) => `hum/${h}`), ...lines]) void this.load(name)
   }
 
   get on(): boolean { return this.ctx.state === 'running' }
@@ -67,34 +83,38 @@ export class Sound {
     if (cue.effect === 'pause' || cue.effect === 'resume') this.hush()
     if (!this.on) return
     const effect = this.clips.get(`effect/${cue.effect}`)
-    if (effect) this.start(effect, LOUD.effect)
+    if (effect && isMusic(cue.effect)) this.music = this.start(effect, LOUD.music)
+    else if (effect) this.start(effect, LOUD.effect)
     const words = line && this.clips.get(`line/${line}`)
-    if (words) { this.queue.push(words); if (!this.talking) this.speak() }
+    if (words) { this.queue.push({ words, wait: effect && isEnding(cue.effect) ? effect.duration : BREATH }); if (!this.talking) this.speak() }
   }
 
   private speak(): void {
     const next = this.queue.shift()
     if (!next) return
-    const mine = this.start(next, LOUD.voice, BREATH)
+    const mine = this.start(next.words, LOUD.voice, next.wait)
     this.talking = mine
     // Only the line that is still his may hand over: one that was cut short ends later, and must not cut the next.
     mine.source.onended = () => { if (this.talking === mine) { this.talking = null; this.speak() } }
   }
 
-  /** Whatever he was saying belongs to a phase that is over. */
+  /** Whatever he was saying, and the music, belong to a phase that is over. */
   private hush(): void {
     this.queue = []
     if (this.talking) this.fade(this.talking)
-    this.talking = null
+    if (this.music) this.fade(this.music)
+    this.talking = this.music = null
   }
 
   private setHum(view: PublicView): void {
-    const name = view.pausedAt === null && view.phase in HUMS ? HUMS[view.phase as keyof typeof HUMS] : null
+    const name = humOf(view)
     if (this.hum && this.hum.name !== name) { this.fade(this.hum); this.hum = null }
     const clip = name && this.clips.get(`hum/${name}`)
-    if (!clip || this.hum || !this.on) return
-    this.hum = { ...this.start(clip, LOUD.hum), name }
-    this.hum.source.loop = true
+    if (!name || !clip || this.hum || !this.on) return
+    this.hum = { ...this.start(clip, HUMS[name]), name }
+    const { source } = this.hum
+    source.loop = true
+    if (clip.duration > TURN + 1) { source.loopStart = 0.5; source.loopEnd = 0.5 + TURN }
   }
 
   private start(clip: AudioBuffer, loud: number, wait = 0): Playing {
@@ -102,7 +122,7 @@ export class Sound {
     const gain = this.ctx.createGain()
     source.buffer = clip
     gain.gain.value = loud
-    source.connect(gain).connect(this.ctx.destination)
+    source.connect(gain).connect(this.out)
     source.start(this.ctx.currentTime + wait)
     return { source, gain }
   }

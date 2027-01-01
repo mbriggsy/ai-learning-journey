@@ -34,7 +34,7 @@ export const LINES = {
     'It is morning, technically. There is no sun here.',
   ],
   'ten-left': [
-    'Ten seconds. Finish your lie.',
+    'Ten seconds. Wrap up your lies.',
     'Ten seconds. Say something you can take back.',
     'Time is nearly up. Point at somebody with confidence.',
   ],

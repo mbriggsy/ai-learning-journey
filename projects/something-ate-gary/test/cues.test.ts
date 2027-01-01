@@ -4,7 +4,7 @@ import type { NightEvent } from '../src/game/engine'
 import { beatsFor, sceneStarts, voteLands } from '../src/client/beats'
 import { cues, type Seen } from '../src/client/cues'
 import { LINES } from '../src/client/lines'
-import { lineNo } from '../src/client/sound'
+import { humOf, lineNo } from '../src/client/sound'
 import type { PublicView } from '../src/server/views'
 
 const heard = (list: ReturnType<typeof cues>) => list.map((c) => c.effect)
@@ -73,6 +73,10 @@ describe('the main board is heard', () => {
     }
     expect(night([{ role: 'copycat', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'copy'], ['deal', undefined]])
     expect(night([{ role: 'monster', count: 1 }, { role: 'crew', count: 6 }])).toEqual([['night', 'night']])
+  })
+  it('with the same music under both questions of a night, and none while the clock stands still', () => {
+    expect((['lobby', 'deal', 'copy', 'night', 'talk', 'vote', 'result'] as const).map((phase) => humOf({ phase, pausedAt: null }))).toEqual(['lobby', null, 'night', 'night', null, null, null])
+    for (const phase of ['copy', 'night'] as const) expect(humOf({ phase, pausedAt: 1 })).toBeNull()
   })
   it('when the clock stops and starts, and the ten seconds still come once', () => {
     const run = look('talk')

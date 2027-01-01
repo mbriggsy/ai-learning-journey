@@ -48,6 +48,10 @@ says why), and worked the change as typecheck listed it:
   > **Out of date (corrected 2026-12-10):** a reader that holds the run's params no longer reads
   > `params.inflationShift ?? 0`. The argument is a `PriceShift` built by `priceShiftFor` in `src/engine/priceIndex.ts`
   > (b9-70, the anchor-year residual), and the landmine carries the current rule.
+
+  > **Out of date (corrected 2027-01-01):** neither page passes a literal 0 any more (`2f3773f5b`, 2026-12-23), and since a
+  > plan can hold its own inflation rate (`d589489fe`, 2026-12-24) a 0 misprices it. A reader of the plan's own run passes
+  > `priceFrameOf(draft)` from `src/intake/ownRates.ts`. The current rule is the same landmine in `docs/landmines.md`.
 - **The tests moved by a codemod**, not by hand: a TypeScript-compiler script inserted the argument at 361 test call
   sites (by the new parameter's position, which a required parameter holds ahead of any optional tail) and the field
   in 61 test literals (by the object's shape).

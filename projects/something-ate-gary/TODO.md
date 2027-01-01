@@ -6,9 +6,9 @@
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
 | sag-15, leads | The painted version: every merge, and his game on the newest version | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
-| the next one, fresh | Teach the computer players the Copycat (plan `008`, U7), once `sag/crew` is merged | `C:/wt/gary-crew`, `sag/crew` | 8797, 8798 |
+| the next one, fresh | Teach the computer players the Copycat (plan `008`, U7), now that `sag/crew` is merged | `C:/wt/gary-crew`, `sag/crew` | 8797, 8798 |
 
-**Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, twelve characters (the Copycat from four players up) at 3 to 10 players, everyone on the board moving, the cartoon ending, the narrator and the orchestra. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
+**Where it stands.** `sag/look`, and so his game, holds the whole painted version with the computer players: every screen on the main board and the phones, twelve characters (the Copycat from four players up) at 3 to 10 players, everyone on the board moving, the cartoon ending, the narrator and the orchestra. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
 ### For everyone
 - **Briggsy, 2026-12-31: build it all now.** "Yeeeeaaaah let's just build it... It's just software, easy enough to change if we don't like it." Choose sensible defaults, ask little.
@@ -26,16 +26,16 @@
 ### sag-15: the painted version (from sag-7)
 Plan `docs/plans/004-the-good-looking-version.md`: "The look", "Rules for secrets" and "Where it stands" first. No step of the playbook is owed: the review and `/distill` have run.
 **Check at start:** has he said anything about the cartoon ending or the music? Is anybody connected to 8787?
-1. **The music is picked,** all of it (Briggsy, 2026-12-31): the baroque choir when the Quitter wins, the one that was in when nobody wins, the waltz in the lobby, and the first night, the one he called "amazing". All of it is in `C:/wt/gary-sounds/effect` and `hum`, in `C:/wt/gary-build` and in his solo copy on 8796. The swap script takes it along to the game he plays. The ones he passed over stay in `C:/wt/gary-sounds/score/`. His bar for sound is "water beads". Left: how it sounds on the real TV.
+1. **The music is picked,** all of it (Briggsy, 2026-12-31): the baroque choir when the Quitter wins, the one that was in when nobody wins, the waltz in the lobby, and the first night, the one he called "amazing". All of it is in `C:/wt/gary-sounds/effect` and `hum` and in `C:/wt/gary-build`, and the swap script takes it along to the game he plays. The ones he passed over stay in `C:/wt/gary-sounds/score/`. His bar for sound is "water beads". Left: how it sounds on the real TV.
    - **B1:** he heard "Finish your lie" as "mind". Now "Wrap up your lies", and the music starts lower under him.
    - Copy into `C:/wt/gary-sounds/effect` and `hum`, and into `public/sound/` of a folder that should be heard. `score/master.py` run as a program writes the older versions into `score/effect` and `score/hum`: import it instead. Never run `make.py`.
    - New takes: the ElevenLabs connection in Claude, flow `fwQuwrKpyCmESJBX0Pjq`, `eleven_music_v2_5`, 5 cents each. About 3 of this month's 17 minutes are left: ask him about a bigger plan before the next big round. Say how it sounds in one to three sentences; a second-by-second list came back thin. Let a helper do it: the service's answers are very long. Needs numpy, lameenc, miniaudio and pillow in a venv of your own; `score/see.py` draws and measures a take.
    - **The voice** is settled: Jon, out of the ship's wall speaker. All 70 lines are in `line/`. To change one: `lines.json` there and `lines.ts`, then `record.py vote-2`, then copy it from `line-wall/` to `line/`.
    - What may be sold: `LICENCE-CHECK.md`. Music on this plan may go into a small indie game, with no credit line.
-2. **The painted version is in his game** since 9:41 PM on 12-31, at `4da448a8d`, with the music he picked. He hasn't played it yet. Ask him: are seven seconds enough to follow a card swap in the film, which jokes go, and did any screen look off?
-   - **To put a newer one in:** move `claude/werewolf-ultimate-clone-cfpjrh` on to a `sag/look` that passed every check, see that nobody is connected, and run `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room LPFD` with his room's letters (the saved-round landmine has the query). It took under two minutes, and he keeps his round and seats. Without `-Room` it opens a new room. Real phones must be reloaded: a page of the old build goes blank when it meets a new card.
+2. **His game has everything that is merged:** the painted version, his music and the computer players, at `6979e9a11` since 11:14 PM on 12-31, open on his laptop with one phone for playing alone. He hasn't played any of it yet. Ask him: are seven seconds enough to follow a card swap in the film, which jokes go, and did any screen look off?
+   - **To put a newer one in:** move `claude/werewolf-ultimate-clone-cfpjrh` on to a `sag/look` that passed every check, see that nobody is connected, and run `powershell -ExecutionPolicy Bypass -File C:/wt/gary-build/projects/something-ate-gary/scripts/swap.ps1 -Room JFCD -Phones 1` with his room's letters (the saved-round landmine has the query) and as many phones as he had. It took under two minutes, and he keeps his round and seats. Without `-Room` it opens a new room. Real phones must be reloaded: a page of the old build goes blank when it meets a new card.
    - **A picture of his window comes out white** when it is behind another window. Open `/tv?room=LPFD` in a test browser instead.
-3. **Merge the computer players** when sag-14 says the branch is reviewed and pushed, then run every check once on `sag/look` and put it in his game. Then his solo copy on 8796 goes away: one game, the newest. Change the first lines of `swap.ps1` with it: they still say "Only on his swap it".
+3. **Two small things for the next version:** the main board's lobby says "3 to 10 people", and one person can play now (`src/client/tv.tsx`); and the button "Fill the table to 5 with computer players" could be one line, such as "Add 4 computer players" (`FillTable` in `src/client/claiming.tsx`).
 4. **Then he plays it on the real TV with real phones.** Where do they laugh, and where do they reach for their phones out of boredom? Nobody has heard the music on the TV or seen the film there.
 
 ### The Copycat: built, reviewed and merged
@@ -61,9 +61,9 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
 - **Pictures:** `film-cut.py` and `film-log.py` in `C:/wt/gary-art` cut and log the film's own, and write only into this branch. The sounds are in `public/sound/`, which git ignores: copy `effect`, `hum` and `line` from `C:/wt/gary-sounds` into any folder that should be heard.
 - `tools/` in the notes folder: `frames.mjs` draws one scene as a strip of moments, `video.mjs` with `mux-voice.py` makes the narrated video, `film.sh` and `wide.sh` run the checks side by side (set `OUT` first).
 
-### Computer players: reviewed, waiting for the merge (from sag-14)
-**`sag/crew` at `e8a9ee65b` is done but for one unit, and sag-15 merges it.** One person can play a whole round alone: the machines take the empty chairs, think, lie, accuse, answer a phone, joke, have a last word at the airlock, and the film shows who claimed a card they weren't dealt. Reviewed twice, 397 tests, whole games on the real server, every photo, and every mark of `sim/crew.mjs` at every table size. Plan `docs/plans/008-computer-players.md`, insights 020 to 022.
-- **Check at start:** `git log --oneline origin/sag/look | grep -i crew` shows the merge, or ask sag-15. Then `git merge origin/sag/look` in `C:/wt/gary-crew` before the first edit.
+### Computer players: merged and in his game (from sag-14)
+**Merged into `sag/look` at `e8a9ee65b`, done but for one unit.** Two fixes came after, in `6979e9a11`. One person can play a whole round alone: the machines take the empty chairs, think, lie, accuse, answer a phone, joke, have a last word at the airlock, and the film shows who claimed a card they weren't dealt. Reviewed twice, 397 tests, whole games on the real server, every photo, and every mark of `sim/crew.mjs` at every table size. Plan `docs/plans/008-computer-players.md`, insights 020 to 022.
+- **At the start:** `git merge origin/sag/look` in `C:/wt/gary-crew` before the first edit.
 1. **U7, the Copycat for machines: a fresh session, its own small merge.** Until then a table with a computer player is never dealt that card (`src/bots/deck.ts` says no; `README.md` and `docs/rules.md` say so too, take those two sentences out again). The plan's U7 has the steps. What the review found on the way there:
    - `src/bots/turns.ts`: `MOMENTS` needs `copy: [3 * S, 11 * S]`. A phase that is missing there counts as the talk, and no machine answers question 1. Type it by `Phase`, so that the next one can't be forgotten. Put `copy` in the phase list of `test/room.test.ts` too.
    - The helpers that change secrets in `test/think.test.ts` and `test/bots.test.ts` don't touch `round.first`. Use the one in `test/views.test.ts`, on a table dealt Copycat mixes, or "no machine can cheat" proves nothing about what was copied.
@@ -72,10 +72,10 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
    - Read every sentence about "dealt" again: the Copycat has two cards to speak of.
    - Photograph the airlock with four and five out: "counts as" and a last word together may reach the sign.
    - Liars: a made-up copy must be drawn as an honest one is (insight 020). Then all marks again: `node sim/crew.mjs "" 1500` from a copy of `src`, `sim` and `package.json`, ten minutes, through the guard.
-2. **Briggsy plays a round alone,** in his one game after the merge: `node scripts/solo.mjs 1`, then "Fill the table to 5". Ask: does the talk drag, are the two buttons clear, is it fun alone? His answer decides about U8, a face and a noise for each machine ($3 at most; ask sag-15 for the noises first).
+2. **Briggsy plays a round alone,** in his one game, which is open for it: type a name, then "Fill the table to 5". Ask: does the talk drag, are the two buttons clear, is it fun alone? His answer decides about U8, a face and a noise for each machine ($3 at most; ask sag-15 for the noises first).
 - **His calls, sent with their defaults, holding nothing up:** the crew are the station's machines; their nine names; jokes rude about what you say, never about looks, smell, age or body; no claim buttons at a table of people; the sound of a bubble, which nobody has heard.
 - **Left on purpose:** once a machine owns up, one that blames anybody but the new holder is on the Monster side about 8 times in 10. Hiding it costs the Monsters more than it saves (plan 008, F).
-- **Checks:** `test/play.mjs PORT machines` and `test/photos.mjs FOLDER PORT machines`. Photos part by part: all at once filled the laptop's memory twice. sag-14's review script and readers' maps were scratch and are gone; `C:/wt/gary-notes/plan-008/sag-13/tools` has `pace.test.ts` (prints whole talks) and `sheet.py` (many pictures on one).
+- **Checks:** `test/play.mjs PORT machines` and `test/photos.mjs FOLDER PORT machines`. Photos part by part, and the film by word (`film ten`, `seven`, `five`, `three`, `still`): all at once filled the laptop's memory three times. Five small parts side by side are fine. sag-14's review script and readers' maps were scratch and are gone; `C:/wt/gary-notes/plan-008/sag-13/tools` has `pace.test.ts` (prints whole talks) and `sheet.py` (many pictures on one).
 
 ### Every build, after its plan
 4. The build, in the plan's steps, tested as it goes. Every new screen photographed at every size and looked at.
@@ -85,7 +85,7 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
 What Briggsy asked for, in his words: the Copycat "just does both right away", so it looks and acts in one night, and in those rounds every phone gets a second question. Computer players let one or two people play a full table, and cost nothing per game. The cartoon ending plays what really happened in the night on the main board, after the vote.
 
 ### The copy he plays
-`C:/wt/gary`, port 8787, at `4da448a8d`, in a minimized window since 9:41 PM on 12-31. It is up when `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200. If the laptop restarted, start it again in its own window. The old saved rooms don't matter ("just us kicking the tires").
+`C:/wt/gary`, port 8787, at `6979e9a11`, in a minimized window since 11:14 PM on 12-31. It is up when `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/tv` says 200. If the laptop restarted, start it again in its own window. The old saved rooms don't matter ("just us kicking the tires").
 
 A note from him that changes the rules or the timers gets the whole playbook. A wording or look change just gets built, photographed and tested.
 
@@ -100,6 +100,7 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 - The branches carry an older copy of this file. When one merges, keep this START HERE.
 
 ## Distill candidates
+- **A test that forgives one thing forgives its neighbours too.** The photo check let a scrolling list be longer than the screen, and so it skipped every cut inside one: a button with half its words hidden passed every run and a review. Somebody looking at the photo saw it in a second.
 - **A setting the model doesn't have is ignored without a word.** `speed` did nothing for `eleven_v4`, so the "slow" voice was never slow. Read the model's own guide before blaming the voice.
 - **Music and a joke need turns, not a mix.** The narrator waits for the last chord, and the line lands. Over the music he was misheard, though a machine heard every word.
 - **A picture of a sound chooses takes well and can't judge them.** It found the strong openings, the chopped ends and the missing beat. It missed "too tropical" and "total garbage": send him two early.

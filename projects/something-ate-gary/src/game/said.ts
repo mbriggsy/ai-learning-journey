@@ -1,7 +1,7 @@
 // What was said, in words, and how long it stays on the main board. The server needs the length too, to know when the next
 // line is due, so this is no screen's business. Everything comes from the public record: see claims.ts.
 import type { Fact } from '../server/views'
-import { lastCard, opinion, putsAt, stories, tooMany, type Claim, type Said, type Talk, type Why } from './claims'
+import { isCertain, lastCard, opinion, putsAt, stories, tooMany, type Claim, type Said, type Talk, type Why } from './claims'
 import { CARD, type Role } from './roles'
 
 const S = 1000
@@ -30,6 +30,17 @@ function spot(b: Between, role: Role, at: number | null): string {
   return at < b.talk.names.length ? `${was(b, at)} ${the(role)}` : `${the(role)} was in ${vat(at - b.talk.names.length)}`
 }
 
+/**
+ * What somebody knows about a card they weren't dealt: "I know Vic was the Chief", "Di says Vic was the Chief". With the
+ * Copycat on the list, a look only tells what lay there by then, and a Clone only whom they met.
+ */
+function knows(b: Between, by: number, role: Role, at: number | null): string {
+  const { cards, names, claims } = b.talk, card = lastCard(claims, by)
+  if (!cards.includes('copycat') || at === null || card === 'copycat') return `${by === b.me ? 'I know' : says(b, by)} ${spot(b, role, at)}`
+  if (card === 'pair') return `${who(b, by)} met ${whom(b, at)}`
+  return `${who(b, by)} saw ${the(role)} ${at < names.length ? `at ${whom(b, at)}` : `in ${vat(at - names.length)}`}`
+}
+
 /** What speaks against `about`. */
 function evidence(b: Between, why: Why, about: number): string {
   const { talk } = b
@@ -43,9 +54,9 @@ function evidence(b: Between, why: Why, about: number): string {
         const { claimants, places, seen } = tooMany(talk, role, about), number = (n: number) => WORDS[n] ?? String(n)
         if (claimants.length > count && claimants.includes(about)) return `${cap(number(claimants.length))} of ${claimants.includes(b.me) ? 'us' : 'you'} say ${bare(role)}, and there are ${number(count)}.`
         // No more say it than there are. Then what somebody saw makes one too many.
-        if (seen) return `${cap(seen.by === b.me ? `I know ${spot(b, role, seen.at)}` : `${says(b, seen.by)} ${spot(b, role, seen.at)}`)}. That makes ${number(places)}, and there are ${number(count)}.`
+        if (seen) return `${cap(knows(b, seen.by, role, seen.at))}. That makes ${number(places)}${isCertain(talk, why, about) ? ', and there' : ', or the Copycat moved one. There'} are ${number(count)}.`
       }
-      if (!own) return `${cap(by === b.me ? `I know ${spot(b, role, why.at)}` : `${says(b, by)} ${spot(b, role, why.at)}`)}, and there is one.`
+      if (!own) return `${cap(knows(b, by, role, why.at))}, and there is one.`
       const both = lastCard(talk.claims, about) === role
       if (both && by === b.me) return `${about === b.you ? 'We' : `${who(b, about)} and I`} both say ${bare(role)}, and there is one.`
       return `${cap(says(b, by))} ${bare(role)}${both ? ' too' : ''}, and there is one.`
@@ -54,9 +65,9 @@ function evidence(b: Between, why: Why, about: number): string {
       if (own) {
         // Both halves, or the table has to remember what the accused said about that player.
         const theirs = putsAt(talk, about, by)
-        return `${by === b.me ? `I was dealt ${the(role)}` : `${cap(says(b, by))} ${bare(role)}`}${theirs ? `, and ${says(b, about)} ${was(b, by)} ${the(theirs)}` : ''}.`
+        return `${by === b.me ? `I was dealt ${the(role)}` : `${cap(says(b, by))} ${bare(role)}`}${theirs ? `, and ${isCertain(talk, why, about) ? `${says(b, about)} ${was(b, by)} ${the(theirs)}` : knows(b, about, theirs, by)}` : ''}.`
       }
-      return cap(by === b.me ? `I know ${spot(b, role, why.at)}.` : `${says(b, by)} ${spot(b, role, why.at)}.`)
+      return `${cap(knows(b, by, role, why.at))}.`
     case 'guard-kept':
       return why.at === about ? `${cap(who(b, by))} swapped ${about === b.you ? 'your' : about === b.me ? 'my' : `${who(b, about)}’s`} card, and ${says(b, about)} it was still there at dawn.`
         : `${cap(who(b, by))} still had ${the(role)} at dawn, and ${says(b, about)} ${who(b, about)} swapped it.`
@@ -104,8 +115,8 @@ function reply(b: Between, s: Extract<Said, { is: 'reply' }>, before: Talk): str
     if (fits && why && (why.type === 'saw-monster' || why.by.every((seat) => seat === s.seat))) return `${name}, that fits. Then the Monster is you.`
     if (fits) return why ? `${name}, that fits. But ${because(s.seat).replace(/^You /, 'you ')}` : `${name}, that fits so far.`
     const first = why!.by[0]!
-    // Both can be honest: somebody may have swapped it back and not have said so yet.
-    if (why!.type === 'guard-kept') return `${name}, that doesn’t add up. ${because(s.seat)}`
+    // Both can be honest: somebody may have swapped it back, or the Copycat away, and not have said so yet.
+    if (why!.type === 'guard-kept' || !isCertain(talk, why!, s.seat)) return `${name}, that doesn’t add up. ${because(s.seat)}`
     if (why!.type === 'two-claims' && talk.cards.filter((r) => r === why!.role).length > 1) return `${name}, somebody is lying. ${because(s.seat)}`
     return `${name}, that can’t be true${first === b.me ? '' : ` if ${talk.names[first]} is right`}. ${because(s.seat)}`
   }

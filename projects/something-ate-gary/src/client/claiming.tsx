@@ -56,7 +56,7 @@ function didText(f: Fact, card: Role, name: (seat: number) => string): string {
     case 'thief-steals': return `Took ${name(f.target)}’s card: ${bare(f.got)}.`
     case 'tech-swaps': return `Swapped ${name(f.targets[0])} and ${name(f.targets[1])}.`
     case 'chief-swaps': return `Swapped with ${vat(f.vat)}.`
-    case 'guard-checks': return f.saw === card ? 'Still that at dawn.' : `At dawn: ${bare(f.saw)}.`
+    case 'guard-checks': return f.saw === card ? (card === 'copycat' ? `Still ${the(card)} at dawn.` : 'Still that at dawn.') : `At dawn: ${bare(f.saw)}.`
     default: return ''
   }
 }
@@ -91,7 +91,7 @@ interface Draft { role?: Role; copy?: number; copied?: Role; mate?: number | 'va
 type Step = 'role' | 'copy' | 'copied' | 'mate' | 'look' | 'victim' | 'two' | 'vat' | 'saw' | 'suspect' | 'say'
 const EMPTY: Draft = { seats: [], vats: [], saw: [] }
 /** The card whose night it was: the Copycat had that of the card it copied. */
-const actedAs = (d: Draft): Role => d.copied ?? d.role!
+const actedAs = (d: Draft): Role | undefined => d.copied ?? d.role
 
 function stepOf(d: Draft, about: 'card' | 'suspect'): Step {
   if (about === 'suspect') return d.suspect === undefined ? 'suspect' : 'say'
@@ -119,7 +119,7 @@ function saysOf(d: Draft): Said[] {
   if (d.suspect !== undefined) return [d.suspect === 'nobody' ? { is: 'nobody' } : { is: 'suspect', seat: d.suspect, why: null }]
   const card: Said[] = [{ is: 'dealt', role: d.role! }, ...(d.copied ? [{ is: 'copied', seat: d.copy!, role: d.copied } as const] : [])]
   const night = (fact: Fact): Said[] => [...card, { is: 'night', fact }]
-  if (d.bare || (d.role === 'copycat' && actedAs(d) === 'pair')) return card
+  if (d.bare || d.copied === 'pair') return card
   switch (actedAs(d)) {
     case 'pair': return night({ type: 'pair-meets', others: d.mate === 'vat' ? [] : [d.mate!] })
     case 'psychic': return night(d.seats.length ? { type: 'psychic-player', target: d.seats[0]!, saw: d.saw[0]! } : { type: 'psychic-vats', vats: [d.vats[0]!, d.vats[1]!], saw: [d.saw[0]!, d.saw[1]!] })
@@ -193,14 +193,14 @@ export function Claiming({ view, about, now, send, problem, close }: { view: Pho
    * that very one, and the Copycat may have moved your own to where you looked.
    */
   const own = d.role !== 'copycat' && view.mix!.some((c) => c.role === 'copycat') ? undefined : d.role
-  const left = view.mix!.filter((c) => c.count > (d.role && actedAs(d) === 'guard' ? 0 : [own, d.copied, ...d.saw].filter((r) => r === c.role).length)).map((c) => c.role)
+  const left = view.mix!.filter((c) => c.count > (actedAs(d) === 'guard' ? 0 : [own, d.copied, ...d.saw].filter((r) => r === c.role).length)).map((c) => c.role)
   /** Whoever the Copycat copied had that card, also when it looks there again. */
   const seen = d.copied && d.seats.length === 1 && d.seats[0] === d.copy ? [d.copied] : left
 
   const talk = talkIn(view)
   const title = {
     role: 'What do you say you were dealt?', copy: 'Whose card did you copy?', copied: `What did ${d.copy !== undefined ? name(d.copy) : ''} have?`, mate: `Who is the other ${bare('pair')}?`, look: 'Where did you look?', victim: 'Whose card did you take?', two: 'Whose cards did you swap?', vat: 'Which vat?',
-    saw: d.role && actedAs(d) === 'guard' ? 'What was your card at dawn?' : d.role && actedAs(d) === 'thief' ? `What did you get from ${d.seats.length ? name(d.seats[0]!) : ''}?` : d.seats.length ? `What did ${name(d.seats[0]!)} have?` : `What was in ${vat(d.vats[d.saw.length] ?? 0)}?`,
+    saw: actedAs(d) === 'guard' ? 'What was your card at dawn?' : actedAs(d) === 'thief' ? `What did you get from ${d.seats.length ? name(d.seats[0]!) : ''}?` : d.seats.length ? `What did ${name(d.seats[0]!)} have?` : `What was in ${vat(d.vats[d.saw.length] ?? 0)}?`,
     suspect: 'Who do you think it is?', say: 'You are about to say',
   }[step]
   return (

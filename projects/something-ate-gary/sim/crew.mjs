@@ -117,6 +117,11 @@ function shard(N, mode, from, to, card) {
         seen.add(by)
         const kind = kindOf(says, talk), copy = says.find((s) => s.is === 'copied')
         openers.push([by, says.find((s) => s.is === 'dealt')?.role, kind === 'pair alone'])
+        // A copy of somebody silent: with a card another player has claimed already, or a free one.
+        if (copy && !lastCard(talk.claims, copy.seat)) {
+          const taken = talk.names.filter((_, i) => lastCard(talk.claims, i) === copy.role).length >= mix.filter((c) => c === copy.role).length
+          for (const z of ['silent|*', ...(taken ? ['silent|taken'] : [])]) { add(`${z}|n`); add(`${z}|B`, !crew(card)) }
+        }
         const swap = says.find((s) => s.fact?.type === 'tech-swaps')?.fact.targets
         if (swap) { add('swap|n'); const z = swap[0] > swap[1] ? 'swap|down' : 'swap|up'; add(`${z}n`); add(z, !crew(card)) }
         if (kind) for (const z of [`o|${q}|${kind}`, `o|${q}|*`, ...(copy ? [`o|${q}|copied ${copy.role}`] : [])]) { add(`${z}|n`); add(`${z}|M`, card === 'monster'); add(`${z}|F`, card === 'superfan'); add(`${z}|Q`, card === 'leaver') }
@@ -127,6 +132,10 @@ function shard(N, mode, from, to, card) {
       if (!sus && !says.some((s) => s.is === 'nobody')) continue
       const loot = sus && stories(talk.claims, by).at(-1)?.facts.find((f) => f.type === 'thief-steals')
       if (loot) for (const z of ['thief|*', ...(loot.target === sus.seat ? ['thief|robbed'] : [])]) { add(`${z}|n`); add(`${z}|B`, !crew(now)) }
+      // The Copycat and the one it says it copied agree, and nobody says that card has moved. Then whom does it accuse?
+      const told = talk.names.map((_, i) => stories(talk.claims, i).at(-1)), copy = told[by]?.copied
+      const moved = copy && told.some((s, i) => s?.facts.some((f) => (f.type === 'thief-steals' ? [i, f.target] : f.type === 'tech-swaps' ? f.targets : f.type === 'chief-swaps' ? [i] : []).includes(copy.seat)))
+      if (sus && copy && told[copy.seat]?.role === copy.role && !moved) for (const z of ['vouch|*', ...(copy.seat === sus.seat ? ['vouch|named'] : [])]) { add(`${z}|n`); add(`${z}|B`, !crew(now)) }
       const some = talk.names.some((_, i) => i !== by && reasonAgainst(talk, i))
       const how = !sus ? 'nobody' : sus.why && sus.why.type !== 'unbacked' ? 'reason' : some ? 'bare though' : 'bare'
       for (const z of [how, '*']) { add(`a|${z}|n`); add(`a|${z}|B`, SIDE[now] === 'monster'); if (q === 'Q') { add(`a|${z}|qn`); add(`a|${z}|Q`, now === 'leaver') } }
@@ -193,6 +202,13 @@ if (process.argv[2] === 'shard') {
   const lone = [1, 2, 'n'].map((z) => sizes.reduce((sum, N) => sum + (box[N].bots[`lone|${z}`] ?? 0), 0))
   console.log(`all sizes, two lone Clones: ${lone[2]} times, bad: first ${pc(lone[0], lone[2])}, second ${pc(lone[1], lone[2])}`)
   if (lone[2] >= 100) for (const i of [0, 1]) { const p = lone[i] / lone[2], e = 3 * Math.sqrt(p * (1 - p) / lone[2]); if (p + e < 0.4 || p - e > 0.65) misses.push(`of two lone Clones, number ${i + 1} is bad ${pc(p, 1)}`) }
+  // Two habits of a lying Copycat, also over all sizes together.
+  const sum = (z) => sizes.reduce((all, N) => all + (box[N].bots[z] ?? 0), 0)
+  for (const [z, all, what] of [['silent|taken', 'silent|*', 'a copy of somebody silent, with a card another player has claimed'], ['vouch|named', 'vouch|*', 'a Copycat that accuses the one it copied, though they agree']]) {
+    const n = sum(`${z}|n`), v = off(sum(`${z}|B`), n, sum(`${all}|B`), sum(`${all}|n`))
+    if (sum(`${all}|n`)) console.log(`all sizes, ${what}: ${n} of ${sum(`${all}|n`)} times, from the bad side ${pc(sum(`${z}|B`), n)} against ${pc(sum(`${all}|B`), sum(`${all}|n`))}`)
+    if (v) misses.push(`${what} is on the bad side x${v}`)
+  }
   for (const [kind, z] of Object.entries(rare)) if (kind !== '*') { const v = z.bad / z.n / (rare['*'].bad / rare['*'].n); console.log(`all sizes, "${kind}": ${z.n} times, from a liar x${v.toFixed(2)}`); if (z.n >= 100 && (v < 0.5 || v > 1.5)) misses.push(`opening "${kind}" comes from a liar x${v.toFixed(2)}`) }
   console.log(misses.length ? `MISSED:\n  ${misses.join('\n  ')}` : 'Every mark is met.')
 }

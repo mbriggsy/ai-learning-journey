@@ -94,26 +94,27 @@ function honest(view: PhoneView, talk: Talk, rng: Rng): Said[] {
 /** Ten of a kind are made up, and it takes the one that serves it best, by what somebody who only listened would think. */
 const TEN = 10
 function lie(view: PhoneView, talk: Talk, rng: Rng): Said[] {
-  const me = view.you.seat!, dealt = played(view), learned = view.you.learned ?? []
+  const me = view.you.seat!, part = played(view), learned = view.you.learned ?? []
   const monsters = learned.flatMap((f) => (f.type === 'monsters-meet' ? f.others : f.type === 'superfan-sees' ? f.monsters : []))
   const look = learned.find((f) => f.type === 'monster-looks')
   // Somebody says that they are the Copycat and copied this card from me. Somebody honest would say that card too, so two
-  // different ones would give us both away. Only after a friend or a machine: a person who isn't at the Monsters' meeting
-  // never copied a Monster, and would learn who lies by naming any card.
-  const named = talk.names.map((_, i) => (i !== me && (monsters.includes(i) || view.players.some((p) => p.seat === i && p.bot)) ? stories(talk.claims, i).at(-1)?.copied : null))
+  // different ones would give us both away. Only after a machine, or somebody I met as a Monster: a person who wasn't at that
+  // meeting never copied a Monster, and would learn who lies by naming any card. The Superfan sees it and isn't there.
+  const met = part === 'monster' ? monsters : []
+  const named = talk.names.map((_, i) => (i !== me && (met.includes(i) || view.players.some((p) => p.seat === i && p.bot)) ? stories(talk.claims, i).at(-1)?.copied : null))
     .find((c) => c?.seat === me && isCrew(c.role))?.role ?? null
-  const list = madeUp(talk, me, dealt, monsters, look?.saw ?? null, copiedBy(view), named, rng)
+  const list = madeUp(talk, me, part, monsters, look?.saw ?? null, copiedBy(view), named, rng)
   const tales = talesOf(talk)
   const scores = list.map(({ role, copied, fact }) => {
     const pub = believe(talk.cards, tales.map((t, i) => (i === me ? taleOf({ role, copied, facts: fact ? [fact] : [] }, talk.claims.length) : t)), null, rng, 1500)
     const on = (seats: number[]) => seats.reduce((sum, s) => sum + pub.win[s]!, 0)
-    if (dealt === 'leaver') return pub.win[me]!
-    if (dealt === 'monster') return -pub.win[me]! - 0.5 * on(monsters)
+    if (part === 'leaver') return pub.win[me]!
+    if (part === 'monster') return -pub.win[me]! - 0.5 * on(monsters)
     // The Superfan draws suspicion off the Monsters. With none about, somebody else has to go.
     return monsters.length ? 0.2 * pub.win[me]! - on(monsters) / monsters.length : Math.max(...pub.win.filter((_, i) => i !== me)) - pub.win[me]!
   })
   let best = 0
-  if (dealt === 'leaver') {
+  if (part === 'leaver') {
     // More suspicious than most, but never the worst of the ten, so that it doesn't stand out.
     const byScore = list.map((_, i) => i).sort((a, b) => scores[a]! - scores[b]!)
     best = byScore[6 + Math.floor(rng() * 3)]!
@@ -128,7 +129,7 @@ function lie(view: PhoneView, talk: Talk, rng: Rng): Said[] {
 const kind = ({ claims }: Talk, { role, copied, fact: f }: Story): string => `${role} ${copied ? `${copied.role} ${lastCard(claims, copied.seat) === null}` : ''} ${f?.type === 'psychic-vats' ? 'vats' : f?.type === 'psychic-player' ? (f.saw === 'monster' ? 'monster' : 'other') : f?.type === 'guard-checks' ? f.saw === role : ''}`
 
 /** The kind falls as it would for somebody honest. Choosing that too gave the liars away. `copied`: what the Copycat really copied, when it is the one that lies. `named`: what another one says it copied from me. */
-function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Role | null, copied: Copied | null, named: Role | null, rng: Rng): Story[] {
+function madeUp(talk: Talk, me: number, part: Role, allies: number[], seen: Role | null, copied: Copied | null, named: Role | null, rng: Rng): Story[] {
   const { cards, claims } = talk, N = talk.names.length
   const count = (r: Role) => cards.filter((c) => c === r).length
   const says = talk.names.map((_, i) => (i === me ? null : lastCard(claims, i)))
@@ -137,13 +138,13 @@ function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Rol
   /** The Copycat says that it is the Copycat, and lies about the copy. */
   let must: Role | null = copied ? 'copycat' : null
   if (!copied && named && (says.filter((s) => s === named).length < count(named) || rng() >= 1 / 3)) must = named
-  const draw = () => crewStory(talk, me, dealt, allies, friends, must, rng)
+  const draw = () => crewStory(talk, me, part, allies, friends, must, rng)
   /** A Clone who named the other one leaves no third. After one whose partner is in a vat, another can still say the same. */
   const clones = talk.names.some((_, i) => i !== me && stories(claims, i).at(-1)?.facts.some((f) => f.type === 'pair-meets' && f.others.length > 0))
   const clone = says.includes('pair')
   let first: Story | null = null
   if (must) first = draw()
-  else if (seen && isCrew(seen) && !(seen === 'pair' && clones)) {
+  else if (seen && isCrew(seen) && !(seen === 'pair' && clones) && !(seen === 'copycat' && says.includes(seen))) {
     // Alone, and it saw a crew card in a vat: nobody else was dealt that one.
     for (let k = 0; k < 4000 && first?.role !== seen; k++) first = draw()
   } else {
@@ -167,7 +168,7 @@ function madeUp(talk: Talk, me: number, dealt: Role, allies: number[], seen: Rol
 }
 
 /** One story as an honest crew seat might tell it: a card by its count in the round, a legal night, something it could have seen. */
-function crewStory({ cards, claims, names }: Talk, me: number, dealt: Role, allies: number[], friends: number[], must: Role | null, rng: Rng): Story {
+function crewStory({ cards, claims, names }: Talk, me: number, part: Role, allies: number[], friends: number[], must: Role | null, rng: Rng): Story {
   const crew = cards.filter(isCrew), role = must ?? one(crew, rng)
   const rest = [...cards]
   rest.splice(rest.indexOf(role), 1)
@@ -189,7 +190,7 @@ function crewStory({ cards, claims, names }: Talk, me: number, dealt: Role, alli
       if (a === copied?.seat) return story({ type: 'psychic-player', target: a, saw: copied.role })
       // It may have seen the Superfan or the Quitter too, or whoever says so would always be honest. Never at a friend's.
       let saw = one(rest, rng)
-      const no = (r: Role) => (allies.includes(a) ? !isCrew(r) : r === 'leaver' && dealt === 'leaver')
+      const no = (r: Role) => (allies.includes(a) ? !isCrew(r) : r === 'leaver' && part === 'leaver')
       for (let k = 0; no(saw) && k < 30; k++) saw = one(rest, rng)
       if (no(saw)) saw = someCrew()
       // Crew say what they were dealt. So who has spoken was seen with that card, or with a bad one, and never with another crew card.
@@ -203,14 +204,14 @@ function crewStory({ cards, claims, names }: Talk, me: number, dealt: Role, alli
     case 'tech': return story({ type: 'tech-swaps', targets: [a, b] }) // in any order, as choose() picks them
     case 'chief': return story({ type: 'chief-swaps', vat: Math.floor(rng() * VATS) })
     case 'guard': {
-      // Only what can have landed there: the Brain Thief leaves their own card, the Swap Tech any but theirs.
+      // Only what can have landed there: the Brain Thief leaves their own card, the Swap Tech any but theirs, and a Copycat any.
       const thief = cards.includes('thief'), tech = cards.includes('tech')
       let saw: Role = role
-      if (rng() >= 0.85 && (thief || tech)) { saw = thief && (!tech || rng() < 0.5) ? 'thief' : someCrew(); for (let k = 0; saw === 'tech' && k < 30; k++) saw = someCrew() }
+      if (rng() >= 0.85 && (thief || tech)) { saw = thief && (!tech || rng() < 0.5) ? 'thief' : someCrew(); for (let k = 0; saw === 'tech' && !cards.includes('copycat') && k < 30; k++) saw = someCrew() }
       return story({ type: 'guard-checks', saw })
     }
-    // A Copycat that says it copied this Clone would have met it.
-    case 'pair': return story({ type: 'pair-meets', others: names.flatMap((_, i) => { const c = stories(claims, i).at(-1)?.copied; return i !== me && c?.seat === me && c.role === 'pair' ? [i] : [] }) })
+    // A friend who says that they copied this Clone would have met it. Anybody else who says so knows that it is false.
+    case 'pair': return story({ type: 'pair-meets', others: part !== 'monster' ? [] : allies.filter((i) => { const c = stories(claims, i).at(-1)?.copied; return c?.seat === me && c.role === 'pair' }) })
     default: return story(null)
   }
 }
@@ -224,18 +225,25 @@ function copyStory({ cards, claims, names }: Talk, me: number, friends: number[]
   const fits = all.filter((i) => { const r = lastCard(claims, i); return r === null || (isCrew(r) && r !== 'copycat' && r !== 'pair') })
   const any = fits[0] ?? all[0]!, seat = silent(any) ? fits.find((i) => silent(i) && friends.includes(i)) ?? any : any
   const said = fits.length ? lastCard(claims, seat) : null
-  return { seat, role: said ?? one(cards.filter((r) => isCrew(r) && r !== 'copycat' && r !== 'pair'), rng) }
+  // A card somebody else has claimed already: the real Copycat's is one now and then, so a made-up one may be, but seldom.
+  const count = (list: readonly (Role | null)[], r: Role) => list.filter((x) => x === r).length, told = names.map((_, i) => lastCard(claims, i))
+  const could = cards.filter((r) => isCrew(r) && r !== 'copycat' && r !== 'pair')
+  let role = one(could, rng)
+  for (let k = 0; count(told, role) >= count(cards, role) && rng() < 5 / 6 && k < 30; k++) role = one(could, rng)
+  return { seat, role: said ?? role }
 }
 
 /** It was dealt a Monster, or copied one, is fairly sure that somebody took it, and can say who. */
 function ownUp(view: PhoneView, talk: Talk, rng: Rng): Said[] | null {
   const me = view.you.seat!, { claims, cards } = talk
   if (played(view) !== 'monster' || ownedUp(claims, me)) return null
+  /** The Copycat went before everybody. Somebody else who says they are it, when I am, is no such thing. */
+  const first = (seat: number) => Number(view.you.dealt !== 'copycat' && lastCard(claims, seat) === 'copycat')
   const moved = talk.names.flatMap((_, seat): { seat: number; how: 'stole' | 'swapped' }[] => {
     if (seat === me) return []
     return (stories(claims, seat).at(-1)?.facts ?? []).flatMap((f): { seat: number; how: 'stole' | 'swapped' }[] =>
       f.type === 'thief-steals' && f.target === me ? [{ seat, how: 'stole' }] : f.type === 'tech-swaps' && f.targets.includes(me) ? [{ seat, how: 'swapped' }] : [])
-  }).sort((a, b) => Number(b.how === 'stole') - Number(a.how === 'stole'))[0]
+  }).sort((a, b) => first(b.seat) - first(a.seat) || Number(b.how === 'stole') - Number(a.how === 'stole'))[0] // the one that moved it first
   if (!moved || stories(claims, moved.seat).length > 1) return null
   const card = lastCard(claims, moved.seat)!
   if (talk.names.filter((_, i) => lastCard(claims, i) === card).length > cards.filter((c) => c === card).length) return null
@@ -262,10 +270,16 @@ function whomToThrowOut(view: PhoneView, talk: Talk, rng: Rng): number | null {
   // Somebody who names a player out of the blue is on the Monster side too often. Half the time it takes one of the accused.
   // With the Copycat about, the crew hardly ever pass over a reason. Then it does so more often, and turns on a friend when
   // nobody else stands accused.
-  const copycat = talk.cards.includes('copycat'), blamed = list.filter((i) => against[i])
+  const copycat = talk.cards.includes('copycat')
+  // A Copycat has just spoken up for whoever it says it copied, when that one says the same. To turn on them is what only the
+  // bad ones did. Unless somebody says they moved that card since.
+  const told = talk.names.map((_, i) => stories(talk.claims, i).at(-1)), copy = told[me]?.copied
+  const moved = (seat: number) => told.some((s, i) => s?.facts.some((f) => (f.type === 'thief-steals' ? f.target === seat || i === seat : f.type === 'tech-swaps' ? f.targets.includes(seat) : f.type === 'chief-swaps' && i === seat)))
+  if ((quitter || monster) && copy && told[copy.seat]?.role === copy.role && !moved(copy.seat) && list.length > 1 && rng() < 0.9) list = list.filter((i) => i !== copy.seat)
+  const blamed = list.filter((i) => against[i])
   const strangers = blamed.filter((i) => quitter || (mind.monster[i]! < 0.5 && mind.quitter[i]! < 0.5))
   const accused = strangers.length || !copycat ? strangers : blamed
-  if ((quitter || monster) && accused.length && rng() < (copycat ? 0.75 : 0.5)) list = accused
+  if ((quitter || monster) && accused.length && rng() < (!copycat ? 0.5 : N === 4 ? 0.9 : 0.75)) list = accused
 
   // A Brain Thief knows what they left behind: their own card. One who took something bad would always name the one they
   // robbed, and an honest one hardly ever. Not never, or naming them would clear the speaker. With three players there is

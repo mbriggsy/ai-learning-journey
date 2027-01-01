@@ -168,7 +168,17 @@ describe('who moves and when gives nothing away', () => {
         expect(answered()).toBe(false)
         // The plug is pulled between the two: the room comes back from what was saved.
         t.room = structuredClone(t.room)
-        while (nextMove(t.room) !== null && t.room.phase === phase) { t.now = nextMove(t.room)!; t.do({ type: 'tick', moves: movesDue(t.room, t.now, t.rng) }) }
+        while (nextMove(t.room) !== null && t.room.phase === phase) {
+          t.now = nextMove(t.room)!
+          const moves = movesDue(t.room, t.now, mulberry(seed)), seats = moves.map((m) => t.seats.findIndex((s) => s.id === m.event.by))
+          // Nobody else's card changes an answer. And it is the answer it chose, not the plain one for when that is refused.
+          const room = structuredClone(t.room), r = room.round!
+          r.dealt = { seats: r.dealt.seats.map((card, i) => (seats.includes(i) ? card : 'monster')), vats: ['monster', 'superfan', 'crew'] }
+          if (phase === 'night') r.first!.copied = seats.some((i) => r.dealt.seats[i] === 'copycat') ? r.first!.copied! : { seat: 0, card: 'monster', byStation: false }
+          expect(movesDue(room, t.now, mulberry(seed))).toEqual(moves)
+          t.do({ type: 'tick', moves })
+          for (const [k, m] of moves.entries()) expect(t.room.round!.picks[seats[k]!]).toEqual(m.event.type === 'choose' && m.event.pick)
+        }
         expect([t.room.phase, answered()]).toEqual([phase, true])
       }
       const { dealt, first } = t.room.round!

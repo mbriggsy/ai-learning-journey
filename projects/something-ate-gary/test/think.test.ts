@@ -1,15 +1,13 @@
-// What the machines think and say. The one thing no measurement would notice is a machine that peeks, so that comes first.
+// What the machines think and say, at tables laid out by hand. Whether they peek is in cheat.test.ts.
 import { describe, expect, it } from 'vitest'
-import { vote, speak } from '../src/bots/play'
+import { vote } from '../src/bots/play'
 import { believe, talesOf } from '../src/bots/think'
 import { opinion, talkIn, type Claim, type Said } from '../src/game/claims'
 import type { Role } from '../src/game/roles'
 import { phoneView } from '../src/server/views'
 import { mixes, Table } from './helpers'
 import { mulberry } from './rng'
-import { dealt, judges, machinesOn, many, MIX, night, seen, took } from './thinking'
-
-machinesOn(mixes)
+import { dealt, judges, many, MIX, night, seen, took } from './thinking'
 
 describe('owning up', () => {
   const stole: [number, ...Said[]] = [0, dealt('thief'), took(2, 'crew')]

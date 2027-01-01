@@ -149,10 +149,14 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
 
   // The Copycat in the deal the walk stands on: its seat or -1, whom it copied, as what it plays, and the two places it swapped.
   let at = -1, to = -1, as = -1, here = -1, there = -1
-  /** `says`: it copied whom it says it did, if that can be so. Otherwise `of`. Then its picks: one player, a second one, a vat. */
-  const c = { says: true, of: 0, one: 0, two: 1, vat: 0 }
-  const reCopy = () => { c.says = g() < 0.5; c.of = int(g, N) }
-  const reUse = () => { c.one = int(g, N); c.two = int(g, N); c.vat = int(g, VATS) }
+  /**
+   * `says`: it copied whom it says it did, if that can be so. Otherwise `of`. Then its picks: one player, a second one, a vat.
+   * Players are counted on from its own seat, wherever that is, so that each of the others is as likely as the next.
+   */
+  const c = { says: true, of: 0, one: 0, two: 0, vat: 0 }
+  const reCopy = () => { c.says = g() < 0.5; c.of = int(g, N - 1) }
+  const reUse = () => { c.one = int(g, N - 1); c.two = int(g, N - 2); c.vat = int(g, VATS) }
+  const on = (k: number): number => (at + 1 + k) % N
   if (cat) { reCopy(); reUse() }
   let word = false
   const find = (): void => {
@@ -163,14 +167,12 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
     if (at < 0) return
     const s = at === me ? mine : tales[at], told = s && s.c === CAT && s.from >= 0 ? s : null
     word = told !== null && (at === me || (c.says && deal[told.from] === told.p))
-    to = word ? told!.from : c.of === at ? (at + 1) % N : c.of
+    to = word ? told!.from : on(c.of)
     as = deal[to]!
     const did = told && to === told.from && as === told.p && told.a >= 0 ? told : null
-    if (as === THIEF) { here = at; there = did ? did.a : c.one === at ? (at + 1) % N : c.one }
-    else if (as === TECH) {
-      here = did ? did.a : c.one === at ? other(at, c.two) : c.one
-      there = did ? did.b : c.two === at || c.two === here ? other(at, here) : c.two
-    } else if (as === CHIEF) { here = at; there = N + (did ? did.a : c.vat) }
+    if (as === THIEF) { here = at; there = did ? did.a : on(c.one) }
+    else if (as === TECH) { here = did ? did.a : on(c.one); there = did ? did.b : on(c.two < c.one ? c.two : c.two + 1) }
+    else if (as === CHIEF) { here = at; there = N + (did ? did.a : c.vat) }
   }
   /** What lay there once the Copycat had swapped. */
   const after = (spot: number): number => deal[spot === here ? there : spot === there ? here : spot]!
@@ -226,13 +228,24 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
   /** The card a Copycat said this seat was dealt, before this seat spoke. A liar then says that card too, as somebody honest would. */
   const named = tales.map((s, i) => tales.find((o) => o?.from === i && !HIDDEN[o.p] && s !== null && o.order < s.order)?.p ?? -1)
 
+  /**
+   * How often somebody who makes up a copy names this player and this card, as play.ts does it: the card they said they were
+   * dealt, or one by its count, and hardly ever a Clone. 1 for a story without a copy. Without this, a copy that checks out
+   * would speak against its teller, because the truth has to be about one player too.
+   */
+  const madeUp = tales.map((s) => {
+    if (!s || s.from < 0) return 1
+    const o = tales[s.from], could = crewCards - count[CAT]! - count[PAIR]!
+    return (o && o.order < s.order ? (o.c === s.p ? 0.9 : 0.1 / kinds.length) : s.p === PAIR || HIDDEN[s.p] ? 0.02 : count[s.p]! / could) / (N - 1)
+  })
+
   const weigh = (): number => {
     if (me >= 0) for (let i = 0; i < N; i++) if (!fixed[i] && onlyVat(deal[i]!) && !met.includes(i)) return 0
     const dawn = needsDawn ? night() : null
     if (!dawn) find()
     let w = guardSaw >= 0 && dawn![me] !== guardSaw ? 1e-5 : 1
-    // Whom it copied stands in the walk twice when it is the one it says.
-    if (word && at !== me) w /= N
+    // All of `of` lead to the one it says, and together they weigh as much as one of them.
+    if (word && at !== me) w /= N - 1
     if (unsure) w *= PASSING ** wrong()
     for (let i = 0; i < N; i++) {
       const s = tales[i]
@@ -240,11 +253,11 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
       const d = deal[i]!, k = plays(i)
       if (s.changed) { w *= HIDDEN[k] ? 1 : 0.25 * (s.c === d ? 1 : 0.5); continue }
       if (!HIDDEN[k]) { // the crew tell the truth, nearly always
-        if (s.c !== d) { w *= HIDDEN[s.p] ? 0.004 : 0.05 * share(s.c); continue }
+        if (s.c !== d) { w *= (HIDDEN[s.p] ? 0.004 : 0.05 * share(s.c)) * madeUp[i]!; continue }
         let f = 0.93
         // The Copycat looked before anything was swapped, everybody else after its own swap.
         const see = (spot: number): number => (d === CAT ? deal[spot]! : after(spot))
-        if (s.from >= 0 && (s.from !== to || s.p !== k)) f *= 0.02
+        if (s.from >= 0 && (s.from !== to || s.p !== k)) f *= (HIDDEN[s.p] ? 0.002 : 0.02) / (N - 1)
         else if (s.p === PSY && s.a >= 0) f *= s.b < 0 ? (see(s.a) === s.x ? 1 : 0.02) : (see(N + s.a) === s.x && see(N + s.b) === s.y ? 1 : 0.02)
         else if (s.p === THIEF && s.a >= 0) { const got = see(s.a); f *= HIDDEN[got] ? (s.x === got ? 0.1 : 0.9 / kinds.length) : s.x === got ? 1 : 0.02 }
         else if (s.p === GUARD && s.x >= 0) f *= HIDDEN[dawn![i]!] ? (s.x === d ? 0.9 : 0.05) : s.x === dawn![i] ? 1 : 0.02
@@ -258,10 +271,11 @@ export function believe(cards: readonly Role[], tales: readonly (Tale | null)[],
         w *= f
         continue
       }
-      if (HIDDEN[s.p]) { w *= s.c === d && s.p === k && (s.from < 0 || s.from === to) ? (dawn![i] !== d ? 0.35 : 0.04) : 0.02; continue }
+      if (HIDDEN[s.p]) { w *= s.c === d && s.p === k && (s.from < 0 || s.from === to) ? (dawn![i] !== d ? 0.35 : 0.04) : s.from < 0 ? 0.02 : 0.02 / (N - 1); continue }
       // A Copycat on the bad side says it is the Copycat, and lies about the copy. Anybody else there seldom claims that card.
       let f = d === CAT ? (s.c === CAT ? 0.95 : 0.05 * share(s.c)) : 0.9 * (named[i]! >= 0 ? (s.c === named[i] ? 0.9 : 0.1 * share(s.c)) : share(s.c) * (s.c === CAT ? 0.2 : 1)) * (late[i] ? 0.15 : 1)
-      if (s.from >= 0) { const o = tales[s.from]; f *= o && o.order < s.order ? (o.c === s.p ? 0.9 : 0.1 / kinds.length) : 1 / kinds.length }
+      // Twice where the name fits: `says` leads the walk past a Copycat that lies then, so it stands there half as often.
+      f *= madeUp[i]! * (d === CAT && s.from >= 0 && deal[s.from] === s.p ? 2 : 1)
       if (s.p === PSY && s.a >= 0) f *= s.b >= 0 ? 1 / 3 / (kinds.length * 2) : s.x === MON ? (deal[s.a] === MON && k !== QUIT ? 0.02 : 0.4) : 0.6 / kinds.length
       else if (s.p === THIEF && s.a >= 0) f *= tales[s.a]?.c === s.x ? 0.6 : 0.4 / kinds.length
       else if (s.p === GUARD && s.x >= 0) f *= s.x === s.c ? 0.85 : 0.15 / kinds.length

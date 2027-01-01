@@ -189,6 +189,37 @@ describe('a round with the Copycat', () => {
     const thief = cats([BO, 'copycat', copied(DECAF, 'thief'), took(VIC, 'chief')], [VIC, 'chief'], [DECAF, 'thief', took(ANN, 'crew')], [ANN, 'crew'])
     expect(all(thief)).toEqual(none)
   })
+  it('has not always said that it swapped: then a look is told as a look, and nobody is called a liar', () => {
+    // Bo copied Di’s Brain Thief and took Vic’s Regular Crew. Then Di took that card from Bo. Everybody tells the truth.
+    const two = (...lines: Line[]): Talk => ({ ...cats(...lines), cards: [...CATS, 'crew'] })
+    const crew: Line[] = [[ANN, 'crew'], [VIC, 'crew'], [DI, 'thief', took(BO, 'crew')]]
+    expect(answer(two(...crew), DI, ANN)).toBe('Ann, that doesn’t add up. I saw Regular Crew at Bo. That makes three, or the Copycat moved one. There are two.')
+    for (const bo of [[BO, 'copycat'], [BO, 'copycat', copied(DI, 'thief')]] as Line[]) {
+      expect(answer(two(crew[2]!, bo), DI, BO)).toBe('Bo, that doesn’t add up. I saw Regular Crew at you.')
+      expect(accuse(two(crew[2]!, bo), VIC, BO)).toBe('Bo, I think it’s you. Di saw Regular Crew at you.')
+      expect(accuse(two(crew[2]!, bo), BO, DI)).toBe('Di, I think it’s you. I was dealt the Copycat, and you saw Regular Crew at me.')
+    }
+    expect(all(two(...crew, [BO, 'copycat', copied(DI, 'thief'), took(VIC, 'crew')]))).toEqual(none)
+    // Two who say the same card, and two who were both at the same deal: one of them lies, Copycat or not.
+    expect(answer(cats([DI, 'chief'], [BO, 'chief']), DI, BO)).toMatch(/^Bo, that can’t be true\. We both say Chief/)
+    expect(answer(cats([DI, 'chief'], [BO, 'copycat', copied(DI, 'tech')]), DI, BO)).toBe('Bo, that can’t be true. I was dealt the Chief, and you say I was the Swap Tech.')
+    // A Clone only knows whom they met.
+    const met = cats([VIC, 'pair', { type: 'pair-meets', others: [BO] }], [BO, 'chief'])
+    expect(accuse(met, VIC, BO)).toBe('Bo, I think it’s you. I met you.')
+  })
+  it('is backed up by whoever saw what it swapped', () => {
+    const vats = (...saw: [Role, Role]): Fact => ({ type: 'psychic-vats', vats: [0, 1], saw })
+    for (const [cat, look] of [
+      [[copied(VIC, 'chief'), { type: 'chief-swaps', vat: 1 }], vats('crew', 'copycat')],
+      [[copied(VIC, 'thief'), took(ANN, 'crew')], looked(ANN, 'copycat')],
+      [[copied(VIC, 'thief'), took(ANN, 'crew')], looked(BO, 'crew')],
+    ] as [(Said | Fact)[], Fact][]) {
+      const t = cats([BO, 'copycat', ...cat], [DI, 'psychic', look])
+      expect([types(t, BO), types(t, DI)]).toEqual([[], []])
+    }
+    const no = cats([BO, 'copycat', copied(VIC, 'chief'), { type: 'chief-swaps', vat: 1 }], [DI, 'psychic', vats('crew', 'tech')])
+    expect([types(no, BO), types(no, DI)]).toEqual([['unbacked'], ['unbacked']])
+  })
   it('may have taken somebody’s own card to where they look for it', () => {
     // Bo copied Vic’s Brain Thief and took that very card. Then Vic took a card from Bo: their own.
     const says: Said[] = [{ is: 'dealt', role: 'thief' }, { is: 'night', fact: took(BO, 'thief') }], cat: Line = [BO, 'copycat', copied(VIC, 'thief'), took(VIC, 'thief')]

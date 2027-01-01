@@ -146,6 +146,8 @@ function spots(all: readonly Placed[], role: Role, { names, cards }: Talk): numb
 
 interface Reading {
   placed: Placed[]
+  /** What was seen where the Copycat says it had swapped, put back to where it was dealt by that story. It backs somebody up, and is held against nobody. */
+  undone: Placed[]
   /** Every Monster somebody put somewhere, a Copycat that says it copied one too: where it is now by everybody's swaps, and who moved it there. */
   monsters: { from: Placed; now: number; movers: number[] }[]
   /** A Night Guard who still had that card at dawn, and the one who says they swapped it away. Unless it was swapped back. */
@@ -171,6 +173,11 @@ function read(talk: Talk): Reading {
   /** Whoever met a Clone can't tell it from the Copycat, unless that one says it copied something else. */
   const isCopycat = (p: Placed): boolean => p.met === true && all.some((q) => q.role === 'copycat' && q.at === p.at) && (storyOf.get(p.at!)?.copied?.role ?? 'pair') === 'pair'
   const placed = all.filter((p) => !moved(p) && !isCopycat(p))
+  const undone = all.flatMap((p) => {
+    if (!p.looked) return []
+    const at = swaps.filter((s) => s.first).reduceRight((spot, s) => (spot === s.a ? s.b : spot === s.b ? s.a : spot), p.at!)
+    return at === p.at ? [] : [{ ...p, at }]
+  })
   const follow = (from: number, looked = false): { now: number; movers: number[] } => {
     let now = from
     const movers: number[] = []
@@ -188,7 +195,7 @@ function read(talk: Talk): Reading {
     const { now, movers } = follow(by)
     return now === by ? [] : [{ guard: by, role, mover: movers[0]! }]
   })
-  return { placed, monsters, kept, told: storyOf }
+  return { placed, undone, monsters, kept, told: storyOf }
 }
 
 /** A talk only grows, so the same list at the same length says the same. */
@@ -221,7 +228,7 @@ const FALSE: readonly Why['type'][] = ['two-claims', 'stories-clash', 'guard-kep
  */
 export function reasons(talk: Talk, seat: number): Why[] {
   const seats = talk.names.length
-  const { placed, monsters, kept, told } = reading(talk)
+  const { placed, undone, monsters, kept, told } = reading(talk)
   const mine = placed.filter((p) => p.by === seat), theirs = placed.filter((p) => p.by !== seat)
   const out: Why[] = []
   const against = (type: Why['type'], first: Placed, movers: number[] = []) => out.push({ type, by: [first.by, ...movers], role: first.role, at: first.at })
@@ -250,9 +257,21 @@ export function reasons(talk: Talk, seat: number): Why[] {
   const isVat = (at: number | null) => at === null || at >= seats
   // A Clone only knows that the other one was in some vat, so a Clone in any vat is the same one.
   const same = (p: Placed, q: Placed) => q.role === p.role && (q.at === p.at ? p.at !== null : p.role === 'pair' && (q.at === null || p.at === null) && isVat(q.at) && isVat(p.at))
-  const backed = mine.some((p) => theirs.some((q) => same(p, q)))
+  const known = [...placed, ...undone]
+  const backed = known.some((p) => p.by === seat && known.some((q) => q.by !== seat && same(p, q)))
   if (out.length === 0 && story && !backed) out.push({ type: 'unbacked', by: [], role: null, at: null })
   return out
+}
+
+/**
+ * Whether somebody lies for certain, or the Copycat may have swapped what was seen before it was. It hasn't always said so
+ * yet. Without it on the card list, a look always is where a card was dealt.
+ */
+export function isCertain(talk: Talk, why: Why, about: number): boolean {
+  if (!talk.cards.includes('copycat') || why.role === null) return true
+  const { placed } = reading(talk)
+  if (why.type === 'two-claims') return spots(placed.filter((p) => !p.looked && !p.met), why.role, talk) > countOf(talk.cards, why.role)
+  return [why.by[0]!, about].every((by) => placed.some((p) => p.by === by && p.at === why.at && !p.looked && !p.met))
 }
 
 /** One of the first five, or null. "Nobody can back up your story" is no reason to think anything. */

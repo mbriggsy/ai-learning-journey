@@ -6,13 +6,15 @@ export const { MIXES } = await import(new URL('../../../src/game/mixes.ts', impo
 const hidden = (r) => r <= QUIT, bad = (r) => r <= FAN
 const int = (g, k) => Math.floor(g() * k)
 /** The trial as it was: every switch off. */
-export const TRIAL = { still: 0.8, quiet: 1, quiet3: 0, lone: 0, fan0: false, breakNext: false, voteLast: false, notAlly: false, quitNext: false, pairOnce: false, own: 0.4, shy: 0.8, lean: 0, half: 0, calmNobody: false }
+export const TRIAL = { still: 0.8, quiet: 1, quiet3: 0, lone: 0, fan0: false, breakNext: false, voteLast: false, notAlly: false, quitNext: false, pairOnce: false, own: 0.4, shy: 0.8, lean: 0, half: 0, calmNobody: false, sawAll: false }
 /** The improved version is the default. ownIsChange and plainCrew stay off: they are Appendix B read word for word, and both play worse. */
 export const OPT = { steps: 4000, pub: 1500, K: 10, temp: 0.08, qtemp: 0.08, qmode: 'mid', herd: 0.5, follow: 0.25, noise: 0.08, own: 0.4, gate: true, vats: 1 / 3, shy: 0.33, quiet: 1, free: false,
   // the rules of Appendix B that the trial left out, each with its own switch; all off = the trial (TRIAL)
   lone: 1, fan0: true, breakNext: true, voteLast: true, notAlly: true, ownIsChange: false, plainCrew: false, still: 0.85, quiet3: 1, quitNext: true, pairOnce: true, pairRule: true, tellerK: 0,
   // from the review: lean towards a seat the record holds a reason against; half the time the bad side chooses only among those; it says nobody when the table does
   lean: 0.1, half: 0.5, calmNobody: true,
+  // from the three readers: a made-up Psychic may have seen the Superfan or the Quitter too, or that story clears its teller
+  sawAll: true,
   // faults put in on purpose
   fault: '' }
 
@@ -40,7 +42,7 @@ export function story(N, mix, says, me, g, allies) {
   if (c === PSY) {
     if (g() < OPT.vats) { const v = int(g, 3), u = (v + 1 + int(g, 2)) % 3, i = int(g, rest.length); let j; do j = int(g, rest.length); while (j === i); return { c, a: Math.min(u, v), b: Math.max(u, v), x: rest[i], y: rest[j] } }
     const t = other(); let x = said(t) >= 0 && g() < 0.7 ? said(t) : rest[int(g, rest.length)], k = 0
-    while ((allies.includes(t) ? hidden(x) : x === FAN || x === QUIT) && ++k < 30) x = rest[int(g, rest.length)]
+    while ((allies.includes(t) ? hidden(x) : OPT.sawAll ? x === QUIT && OPT.liar === QUIT : x === FAN || x === QUIT) && ++k < 30) x = rest[int(g, rest.length)]
     return { c, a: t, b: -1, x: hidden(x) && allies.includes(t) ? drawCrew(c) : x }
   }
   if (c === THIEF) { const t = other(); return { c, a: t, b: -1, x: said(t) >= 0 ? said(t) : drawCrew(c) } }
@@ -166,7 +168,7 @@ export function play(N, mix, g, how = () => 'bot', forced = null) {
   const vote = own.map((_, i) => { if (minds[i]) return OPT.voteLast ? (said[i] >= 0 ? said[i] : (i + 1) % N) : target(i, true); let t; do t = int(dice[i], N); while (t === i); return t })
   return { v: judge(N, fin, vote), fin, cards, vote, says, own, owned, before, fished, told, openers, W, said, turnOrder: turn, minds }
 }
-export const shape = (s) => CARD[s.c] + (s.c === PSY ? (s.b >= 0 ? ' two vats' : s.x === MON ? ' saw Monster' : ' saw other') : s.c === PAIR ? (s.a >= 0 ? ' names other' : ' alone') : s.c === GUARD ? (s.x === GUARD ? ' still' : ' changed') : '')
+export const shape = (s) => CARD[s.c] + (s.c === PSY ? (s.b >= 0 ? ' two vats' : s.x === MON ? ' saw Monster' : s.x === FAN ? ' saw Superfan' : s.x === QUIT ? ' saw Quitter' : ' saw crew') : s.c === PAIR ? (s.a >= 0 ? ' names other' : ' alone') : s.c === GUARD ? (s.x === GUARD ? ' still' : ' changed') : '')
 
 if (process.argv[2] && process.argv[1].endsWith('table.mjs')) {
   const N = +process.argv[2], G = +process.argv[3], mode = process.argv[4] ?? 'bots'

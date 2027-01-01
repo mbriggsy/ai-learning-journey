@@ -77,9 +77,9 @@ export const LINES = {
     'No winners today. I will tell Gary’s mother.',
   ],
   pause: [
-    'Paused. I will hold the airlock door.',
+    'Of course. I will hold the airlock door.',
     'Holding. Take your time. I have nowhere to be.',
-    'Paused. Please do not chew until we resume.',
+    'Please do not chew until we resume.',
   ],
 } as const satisfies Record<string, readonly string[]>
 export type Moment = keyof typeof LINES

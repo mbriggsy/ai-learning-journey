@@ -8,14 +8,14 @@
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
 | sag-13 | Computer players for empty chairs: three readers, then the build, plan `008` (sag-9 planned it) | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
-| sag-12 | The cartoon ending: the build from U3 on, plan `006` (sag-10 planned it and built U1 and U2) | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
+| next, after the merges | The cartoon ending: built by sag-12 and ready to merge. U7 of plan `006` is left | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, the narrator, and stand-in effects. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
 ### For everyone
 - **Briggsy, 2026-12-31: build it all now.** "Yeeeeaaaah let's just build it... It's just software, easy enough to change if we don't like it." Choose sensible defaults, ask little.
 - **The whole playbook, every step** (his ask the same day). The README in `playbook/` has it.
-- **Money:** pictures up to $30 in all, $8.00 spent (`scripts/paint.mjs` keeps the ledger and stops there). $50 is the cap for art and voices together. The ElevenLabs month is bought and fine through January: don't remind him. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
+- **Money:** pictures up to $30 in all, $9.57 spent (`scripts/paint.mjs` keeps the ledger and stops there). $50 is the cap for art and voices together. The ElevenLabs month is bought and fine through January: don't remind him. Nothing else is paid without his yes, and nothing may cost money per game. Buy only what may be sold later; clips never go in git.
 - **His rules:** "you only see your card if you're allowed" (plan 002, part 4). Phones call the TV "the main board". The repo stays public for now.
 - **Never touch the game he plays:** `C:/wt/gary`, port 8787. Before any server test, `netstat -ano | grep ":8787 .*ESTAB"` must print nothing: while somebody plays, no server tests, only writing. Never build or start a second copy in a folder whose copy is running.
 - **Shared files** are `parts.tsx`, `base.css`, `art.ts`, `beats.ts`, `words.ts`, `crowd.ts`, `cues.ts`, `test/play.mjs` and `test/photos.mjs`. sag-7 owns them on `sag/look`. The three builds change them on their own branches, small and additive, and take `sag/look` in now: the review fixes are pushed. A new insight takes a number of its own range: sag-8 from 017, sag-9 from 020, the cartoon ending from 023.
@@ -43,18 +43,23 @@ The plan is done: brief, `ce-plan`, the full document check, three blind readers
 4. Then steps 5 and 6 below, and the message to Briggsy that the plan's Definition of Done names.
 - Working notes behind the plan: `C:/wt/gary-notes/plan-007/` (`u3-trial/` is U3 built once on copies). The builder needs only the plan.
 
-### sag-12: build the cartoon ending
-The plan is done: brief, `ce-plan`, the full document check, three blind readers, faults fixed. `docs/plans/006-the-cartoon-ending.md` on `sag/cartoon`; the commit message of `b01cc6929` says what each step caught. `sag/look` at `75cbcc1d7` is merged in. **U1 and U2 are built and pushed (`2bafdc3dc`), 179 tests green:** `src/client/film.ts` (the scenes), `src/client/film-words.ts` (every word), the seconds in `src/client/beats.ts`, `test/film.test.ts`. Nothing shows them yet.
-1. **Build U3 next, then U4 to U6.** In U3, `beatsFor` and its three readers change together. `chooser(code, round)` in `film-words.ts` picks the jokes; `sound.ts` gets the round from `Math.floor(phaseNo / 5)`.
-2. **At the end of U4,** send Briggsy one picture of each kind of scene, the joke list and the plan's open questions with their defaults. Go on without waiting.
-3. After U6: steps 5 and 6 below for U1 to U6, show him the film, tell sag-7. U7 waits until the Copycat and the computer players are in `sag/look`.
-- `pnpm test` and `pnpm typecheck` work in that folder; `npx` fails there from Git Bash.
-- `C:/wt/gary-notes/plan-006/`: `mocks/` (still mock-ups of seven screens at true size, `all.jpg` first, `2.png` is the bar), `deepen-layout.md` (their sizes), `browser-facts.md` (the card turn and the time-setting function, tested), `deepen-units.md` (what breaks in the test scripts), `art-and-sound.md`, `read.mjs` (prints twenty nights in words).
+### The cartoon ending: built, and its last step
+**U1 to U6 are built, reviewed twice and pushed on `sag/cartoon`** (sag-12), with `sag/look` at `9671e3b83` merged in. 184 tests, a clicked game and every photo pass. After the votes the main board plays the night: title, one painted scene for each thing that happened, every card laid out, then the airlock, then the winner. sag-7 may merge it before the other two.
+1. **Two things wait on Briggsy, holding nothing up.** Can he follow a swap, or are seven seconds too short? (The number is one line in `src/client/beats.ts`, and the cards follow it.) And which jokes go? He has the pictures, the joke list, five questions and a 48-second video of a whole night; copies are in `C:/wt/gary-notes/plan-006/tools/`.
+2. **U7, for a fresh session,** once the Copycat and the computer players are in `sag/look`: plan `006`, unit U7, thirteen steps, then a review of what it changed and `/distill`. Three things to know first:
+   - With a Copycat a swap can come before the Monsters wake, so the meeting's and the Superfan's lines need their "were dealt" form (step 8). Today they never check who still holds the card.
+   - A round with a Copycat has six phases. `ResultScreen` in `tv.tsx` picks the jokes with `Math.floor(phaseNo / 5)`: give it the same count `sound.ts` uses by then.
+   - Computer players: `lastCard(claims, seat)` from `src/game/claims.ts`, and `bot` on a result seat is left out for a person. The board shows a speech mark and the card's bare name, never "says ...".
+3. **On the real TV, after the swap:** do the cuts land on time, and can the shelf be read from the couch at ten players?
+- **New keyframes or class names in `film.css`:** look for the name in `tv.css` and `base.css` first. Three clashed (insight 023).
+- **A new scene** needs its moments in `MOMENTS` and a true night in `NIGHTS`, both in `test/photos.mjs`. The film part runs by `ten`, `seven`, `five`, `three` or `still`, side by side, under a minute.
+- **Pictures:** `film-cut.py` and `film-log.py` in `C:/wt/gary-art` cut and log the film's own, and write only into this branch. The sounds are in `public/sound/`, which git ignores: copy `effect`, `hum` and `line` from `C:/wt/gary-sounds` into any folder that should be heard.
+- `tools/` in the notes folder: `frames.mjs` draws one scene as a strip of moments, `video.mjs` with `mux-voice.py` makes the narrated video, `film.sh` and `wide.sh` run the checks side by side (set `OUT` first).
 
 ### sag-13: computer players
 The plan is written, deepened by running it, and checked by the full document review with seven reviewers: `docs/plans/008-computer-players.md` on `sag/crew` at `29cfe53c7`. Its commit message says what each step caught. `sag/look` at `75cbcc1d7` is merged in, typecheck and 161 tests green. No code yet, and none before step 1 is committed.
 1. **The three blind readers** (`playbook/how-to/plan-step.md`, "How Claude launches them"). The planner's request word for word is `C:/wt/gary-notes/plan-008/sag-9/request.md`, the brief is `brief.md` beside it. The plan's last line with text starts "3. **Faces and noises (U8).**". Check each fault against the code, fix the `blocks` and `misleads` ones in the plan, list the `minor` ones there, and commit with what ran.
-2. **Build U1 to U6 in order.** U1 is the claim record: sag-12's film (its U7) waits for it, so tell sag-12 when it is pushed. The working starts for U3 and U5 are in `docs/plans/008-trial/`: `node marks.mjs 5 600` there prints every mark for one table size in about five seconds.
+2. **Build U1 to U6 in order.** U1 is the claim record: the film (plan `006`, U7) waits for it. The working starts for U3 and U5 are in `docs/plans/008-trial/`: `node marks.mjs 5 600` there prints every mark for one table size in about five seconds.
 3. **Two rounds are Briggsy's:** after U4 (pace and buttons only) and after U5 (is it fun alone?). Offer each on the every-seat page, port 8796, and go on building. His second answer decides about U6 to U8.
 4. U7 only if the Copycat is in `sag/look` by the end of U6. Then steps 5 and 6 below.
 - **A trap from planning:** five playing rules that each looked harmless cost the crew 10 points together. Measure every change with all the rules in.
@@ -86,7 +91,7 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 1. **Playable rough game.** Built, on the branch, and played by Briggsy.
 2. **Fair role mixes.** (Built, on the branch.) For each table size, deal only mixes that come out reasonably even in practice games. `docs/big-bets/06-fair-roles.md` has the first numbers: 35% to 83% wins for the honest side, depending on the mix, with simple bots.
 3. **The good-looking version.** Built and reviewed, on `sag/look`, with its narrator; his "swap it" is left (START HERE).
-4. **The cartoon ending.** Being built (START HERE). `docs/big-bets/02-the-cartoon-ending.md`. A plain step-by-step replay of the night is already on the main board.
+4. **The cartoon ending.** Built and reviewed, on `sag/cartoon`; the Copycat's and the computer players' parts are left (START HERE). `docs/big-bets/02-the-cartoon-ending.md`.
 
 ## Later
 - **The copycat** (being built, START HERE), the box game's twelfth character: looks at a card and becomes it. It has to see something before it chooses, so it needs a second turn in the night. No other card does, which is why everyone can tap at once. **Briggsy's idea, 2026-12-31: do both right away.** The Copycat picks a player, sees that card at once, and gets that card's question straight after, in the same night. That is safe to show early: it is the card as dealt, before any swap. To keep it from giving them away, every phone gets a second question in a round with the Copycat on the card list. Still to settle: whoever ends up holding the Copycat card counts as what it copied, and may not know it.

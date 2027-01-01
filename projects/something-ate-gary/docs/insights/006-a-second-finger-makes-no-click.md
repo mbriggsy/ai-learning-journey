@@ -2,7 +2,7 @@
 title: "A second finger makes no click, so buttons beside a held bar look dead"
 date: 2026-12-29
 modules: [src/client/parts.tsx, src/client/phone.tsx, test/play.mjs]
-tags: [touch, pointer-events, hold-to-peek, testing]
+tags: [touch, pointer-events, hold-to-peek, testing, double-tap, overlay, pop-up, tap-through]
 ---
 
 ## Problem
@@ -22,3 +22,7 @@ To test it, use `Input.dispatchTouchEvent` with an `id` on every point; Playwrig
 ## Key Insight
 
 **On a screen with something to hold, every button must listen for the finger, not the click.**
+
+## Extended (2027-01-01): a layer that closes at the first tap lets the second one through
+
+The card's pop-up closed the moment it was tapped. A double tap is one tap to a person, and the second half of it landed on what lay under the pop-up: the secret note opened. So a layer must go on catching fingers for a moment after it has faded. Test it with two taps in the same place, a quarter of a second apart.

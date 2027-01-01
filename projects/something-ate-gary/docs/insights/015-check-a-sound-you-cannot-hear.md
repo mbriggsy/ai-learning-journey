@@ -2,7 +2,7 @@
 title: "How to check sounds when nobody has listened to them yet"
 date: 2026-12-31
 modules: [src/client/sound.ts, src/client/cues.ts, scripts/solo.mjs]
-tags: [sound, effects, autoplay, testing, browser]
+tags: [sound, effects, autoplay, testing, browser, voice, music, speed, elevenlabs, loudness, taste]
 ---
 
 ## Problem
@@ -25,3 +25,10 @@ Draw each clip and count it: its hits, a late start, a chopped end, how loud (`C
 ## Also Applies To
 
 The narrator's lines: length, silence at the start, and a chopped last word.
+
+## Extended (2027-01-01): what a picture of a sound can't tell
+
+- **It chooses between takes, and it can't judge the idea.** It found the strong openings, the chopped ends and the missing beat. It missed "too tropical" and "total garbage". So Briggsy gets two early, before the rest are made.
+- **Music and a joke need turns, not a mix.** Over the music the narrator was misheard, though a machine understood every word. Now he waits for the last chord, and the line lands.
+- **A setting that the model doesn't have is ignored without a word.** `speed` did nothing for `eleven_v4`, so the "slow" voice was never slow. Read the model's own guide before you blame the voice.
+- **Loudness needs a stretch as long as the ear's, about 0.2 seconds.** Measured over 0.05, a noise of 0.9 seconds "as loud as the pop" comes out louder than the pop.

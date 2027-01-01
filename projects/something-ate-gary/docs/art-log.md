@@ -1,6 +1,6 @@
 # What the art cost, and how it was asked for
 
-Written from the ledger that `scripts/paint.mjs` keeps. 173 pictures tried, $9.57 so far. Briggsy's limit for pictures is $30 (2026-12-31).
+Written from the ledger that `scripts/paint.mjs` keeps. 182 pictures tried, $10.19 so far. Briggsy's limit for pictures is $30 (2026-12-31).
 
 Both suppliers' terms let us sell what we make: OpenAI says the customer owns the output; Google says it won't claim ownership. The raw tries stay on the laptop in `C:/wt/gary-art`, with `pack.py`, which cuts and shrinks the kept ones into `public/art`.
 
@@ -116,6 +116,15 @@ Both suppliers' terms let us sell what we make: OpenAI says the customer owns th
 | film-thief | gpt-image-2.6-sunburst | 3 | $0.17 |
 | film-psychic | gpt-image-2.6-sunburst | 3 | $0.17 |
 | film-guard | gpt-image-2.6-sunburst | 3 | $0.17 |
+| bot-decaf | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-toner | gemini-nano-banana-3 | 1 | $0.06 |
+| bot-chirp | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-moldy | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-puddles | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-ounce | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-snooze | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-burpee | gemini-nano-banana-3 | 1 | $0.07 |
+| bot-lint | gemini-nano-banana-3 | 1 | $0.07 |
 
 ## The prompts
 
@@ -737,3 +746,84 @@ The attached picture shows the character to draw, and the art style: adult anima
 New pose: it is night, and he checks his own card, terrified of what it says. He holds one playing card up in front of his chest and stares down at its face with huge bug eyes, teeth chattering, a drop of sweat flying off. We see only the back of the card: plain dark purple with one small yellow ringed planet and a yellow edge. In his other hand he holds a shaking flashlight and shines its pale yellow beam on the card. Small shake lines around both hands and his hair. No coffee mugs.
 
 Half-length, one figure, head and both hands in frame, cut off at the waist by the bottom edge of the picture, nothing below the waist. The name tag is blank. No words, letters or numbers anywhere. No hat and no party hat. Isolated on a transparent background: no room, no wall, no floor, no shadow behind.
+
+### bot-decaf
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A drip coffee machine, dead tired. Tall boxy body of dented steel and faded avocado green. Two heavy, half-shut eyes with dark bags under them. The drip spout is its long drooping nose, with one black drop hanging from it, over a small sagging mouth. The glass pot in its lap holds a last finger of burnt coffee. One red warning light on top.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-toner
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. An office printer that plans its revenge. Wide, squat, yellowed beige plastic with ink stains. Narrowed eyes and a slow, nasty smile: the paper slot is the mouth, with gritted metal teeth, and it is chewing a crumpled sheet of blank paper. More blank sheets stick up crooked behind its head. Its side tray hangs open like an elbow on a desk.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-chirp
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A round ceiling smoke alarm in total panic. A thick off-white plastic disc, like a big button, with scorch marks. Enormous, wide-open, trembling eyes with tiny pupils, and a mouth wide open in a scream, the bars of its speaker as teeth. A glowing red lamp on top of its head. A square battery hangs out of its side on two wires, like a loose ear ring. Drops of sweat fly off.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-moldy
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. An old break room fridge that holds a grudge. Tall, with fat rounded corners, pale mint enamel with rust and dents. Cold, half-closed eyes that look sideways, a hard, thin, downturned mouth, and icicles that hang over its eyes like frozen eyebrows. Its door stands open a hand wide along one side: fluffy green mold and cold white mist come out.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-puddles
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A small mopping robot of few words. A low, wide, round dome of scuffed sky-blue plastic on a grey rubber bumper, with the wet white strings of a mop hanging under its face like a big droopy moustache. Two small, flat, completely expressionless eyes that look straight at us, and a tiny straight line for a mouth. A dented metal bucket sits on its head like a hat, with a little grey water slopping over.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-ounce
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A bathroom scale with no tact. A thick square slab with rounded corners, standing upright on its edge, cracked salmon-pink rubber on top with two dark bare footprints worn into it. In its forehead a round window with one red needle and plain tick marks. Under it two unimpressed eyes, one eyebrow of metal raised high, and a flat, pursed mouth that has just said something rude.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-snooze
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A wind-up alarm clock that is always late. A fat round clock in chipped tomato red on two short legs, with two brass bells on top like ears, one of them bent down, and a little hammer between them. The white clock face is its face: one eye shut, the other barely open, the two clock hands are a crooked moustache, and a drop of drool hangs from a yawning mouth. Only plain tick marks round the edge.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-burpee
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A treadmill that cheers for everything. Its upright control panel is a big beaming face: blazing wide eyes, a gigantic grin full of square teeth, a red terry sweatband round the top. Its two black handrails are thrown up in the air like arms in victory, with rubber grips as fists. Below the face the black running belt sticks out towards us like a stubby tongue on a purple metal base. Seen close, the face is the biggest part.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.
+
+### bot-lint
+Shape 1:1, clear background. Sent with: cast.png.
+
+The attached picture sets the art style and nothing else: adult animated TV comedy, bold black ink outlines, flat cel colors with one soft shadow, grubby and lived-in, and the eyes of that cast: big white eyeballs with small black pupils and heavy lids. Draw none of those people, and no person at all.
+
+Draw ONE machine from the same run-down space station, as a character of that cartoon: a whole household appliance that is alive, with a face built out of its own parts. A clothes dryer with its head full of fluff. A white enamel cube with rust at the corners. Its big round glass door is its wide open mouth, with odd striped socks tumbling inside, and one long sock hangs out over the edge like a tongue. Above it two vacant eyes that point in slightly different directions, under two huge bushy eyebrows of grey lint. More grey fluff sits on its head in a tuft.
+
+It fills the frame, standing upright, seen from the front and turned a little to the right, as if it talks to somebody on the right. The face is huge, at least half of the machine, and simple enough to read when the picture is as small as a postage stamp: few details, thick outlines, one strong overall shape. A small round sticker of a planet with a ring, peeling at one edge, sits somewhere on its side. It wears no clothes, no helmet and no jumpsuit. It has no human skin, no hair and no human hands. No words, letters or numbers anywhere, also not on dials, buttons or paper. Isolated on a transparent background: no room, no floor, no shadow behind, no frame, no card.

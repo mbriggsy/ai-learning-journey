@@ -1,7 +1,12 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**One session at work, sag-15.** Everything that was built is merged and in his game (`004a221f8`, 2:15 AM on 2027-01-01). Nothing else is being built: his notes come next. Read "For everyone", then your part.
+**Next build, a fresh session (sag-17): Monsters know each other right away.** Briggsy, 2027-01-01, in the middle of a round: "I'm the monster - why can't I see that Toner got dealt his monster card until dawn. Why not right away, when I'm looking at my card and answering the fake question?" He was told yes, and why it was late: one rule for everybody, all results at dawn. In the box game they see each other in the night. Steps: **brief, plan, build, code review, distill.**
+- **What changes:** the held card in the night tells it first, then the harmless question: who else was dealt a Monster (the Monster, the Superfan), who the other Clone is, or that nobody is. The Night Guard, the Psychic and the Brain Thief still wait for dawn: their cards can move.
+- **Where:** `INTRO` and `questionFor(dealt, seat, rng)` in `src/game/questions.ts` (it needs the names now), called in `src/game/round.ts` at the deal and again after the Copycat's question, with the acting deal: somebody who copied a Monster is one too. `learned` in `src/server/views.ts` goes on telling it at dawn.
+- **The plan must settle:** three Monsters and a Copycat with the longest names on a 320 phone (`photos.mjs phone`, `cat`, `peeks`); what "nobody" sounds like for the Superfan and the Clone; a round that was saved with the old words; the sentences in `docs/rules.md`, the README and the machines' talk that say "at dawn"; and that nothing outside the held card differs, so a neighbor learns nothing (tests `views.test.ts:249` and `:255` pin the old words).
+
+**sag-15 still leads** until it hands over: everything that was built is merged, and his notes of 1-1 go in as they come. Read "For everyone", then your part.
 
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|

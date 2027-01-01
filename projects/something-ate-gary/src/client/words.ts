@@ -66,6 +66,8 @@ function copycatFactText(f: Fact, name: (seat: number) => string): string {
     case 'pair-meets': return f.others.length === 0 ? `No other player was dealt a ${bare('pair')}.` : started(f.others, 'pair', ' too')
     case 'psychic-player': return `When you looked, ${name(f.target)} had ${cardName(f.saw)}.`
     case 'psychic-vats': return `When you looked, ${vat(f.vats[0])} held ${cardName(f.saw[0])} and ${vat(f.vats[1])} held ${cardName(f.saw[1])}.`
+    // Not "You didn't see them": a Copycat may swap the very card it saw when it copied it.
+    case 'tech-swaps': return `You swapped ${name(f.targets[0])}’s card with ${name(f.targets[1])}’s, without looking.`
     default: return factText(f, name)
   }
 }

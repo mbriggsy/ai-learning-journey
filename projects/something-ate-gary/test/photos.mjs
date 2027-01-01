@@ -589,6 +589,12 @@ async function longestTv(browser) {
 const CAT_MIX = ['monster', 'superfan', 'leaver', 'copycat', 'thief', 'tech', 'guard', 'dragger', 'crew'].map((role) => ({ role, count: role === 'monster' || role === 'crew' ? 3 : 1 }))
 const OTHERS = Object.keys(CARD).filter((role) => role !== 'copycat')
 
+/** The few sentences that only the pages write. */
+async function says(page, where, words) {
+  const text = (await page.locator(where).first().innerText()).replace(/\s+/g, ' ')
+  if (!text.includes(words)) { cut++; console.log(`"${words}" IS MISSING from ${where}:`, text) }
+}
+
 async function copycatPhone(browser) {
   const players = WIDE.map((name, i) => ({ id: `p${i}`, name, badge: i + 1, connected: true, seat: i }))
   const page = await phonePage(browser, 'about:blank')
@@ -668,6 +674,9 @@ async function copycatPhone(browser) {
     for (const phase of ['talk', 'vote']) {
       await show(phase, { dealt, learned: fact ? [fact] : [], question: { text: '', takes: [] }, ...(copy ? { copied: copy } : {}) })
       await shootHeld(page, `phone-cat-know-${phase}-${who}`, [...PHONE, OLD, ...BIG])
+      if (who !== 'dragger' && who !== 'guard-kept') continue
+      await page.click('.hold')
+      await says(page, '.know', who === 'dragger' ? 'you count as The Safety Officer, on the Crew side' : 'You are The Copycat Crew side You count as The Night Guard.')
     }
   }
 
@@ -706,6 +715,8 @@ async function copycatPhone(browser) {
     for (const captain of ['p0', 'p9']) {
       await show('result', { dealt, learned: [] }, { captain, result: { seats, vats: { dealt: ['crew', 'crew', 'crew'], final: ['crew', 'crew', 'crew'], moved: ['stayed', 'stayed', 'stayed'] }, events: [], winner: 'crew', why: 'monster-out', copied: as, joke: { about: 'coffee', most: null } } })
       await page.waitForSelector('.then-now')
+      const picture = await page.locator('.room-art').getAttribute('src') // won and lost go by what the card counts as
+      if (picture !== `/art/scene/end-${as === 'monster' ? 'monster-lost' : who === 'lost' ? 'monster-lost' : 'nobody'}.webp`) { cut++; console.log(`THE WRONG PICTURE AT THE END for ${who}:`, picture) }
       await shoot(page, [...HAND, SE], `phone-cat-ending-${who}${captain === 'p9' ? '-captain' : ''}`)
     }
   }
@@ -726,6 +737,8 @@ async function copycatTv(browser) {
     await page.waitForSelector(phase === 'copy' ? '.night.copy' : phase === 'night' ? '.night:not(.copy)' : `.${phase}`)
     await sleep(200)
     await shoot(page, TV, `tv-cat-${name}`)
+    const sign = { copy: 'The Copycat is on the list. Tap the bar', night: 'Question 2. Everyone picks again.', talk: 'The Copycat may be one more Monster.', vote: 'No Monster among you? Then throw out nobody' }[name]
+    if (sign) await says(page, '.sign', sign)
   }
   const result = (n, as, names, more = {}) => {
     const dealt = ['copycat', as, 'monster', 'monster', 'superfan', 'thief', 'tech', 'psychic', 'guard', 'crew'].slice(0, n)

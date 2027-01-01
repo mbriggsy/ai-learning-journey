@@ -497,8 +497,11 @@ describe('a night with two questions', () => {
       const { first, dealt: cards, questions } = t.room.round!
       const own = cards.seats.map((r) => firstQuestion(r === 'copycat', first!.joke))
       expect(questions).toEqual(own)
-      // The Copycat can only play along when it knows what the others are talking about.
-      for (const q of questions) expect(q).toEqual({ text: expect.stringContaining(`who ${JOKES[first!.joke]}`), takes: ['one-player'] })
+      // Against the plan's own words, not the function that makes them. The Copycat can only play along when it knows the joke.
+      const about = JOKES[first!.joke]
+      cards.seats.forEach((card, i) => expect(questions[i]!.text).toBe(card === 'copycat'
+        ? `Pick a player to copy. You see their card next: keep a straight face. The others are asked who ${about}.`
+        : `Just for fun: who ${about}? Pick one player. The main board tells at the end.`))
       expect(t.to('copy').allDo().room.round).toMatchObject({ questions: own, first: { joke: first!.joke } })
       expect(Object.keys(t.room.round!.first!)).toEqual(['joke'])
       expect(end(t).room.round!.picks).toEqual(t.seats.map(() => null))
@@ -506,21 +509,21 @@ describe('a night with two questions', () => {
       for (const q of t.room.round!.questions) expect(texts).not.toContain(q.text)
     }
   })
-  it('picks for the Copycat what is missing: whom to copy, what to do with it, or both', () => {
+  it.each([0, 1, 3])('picks for the Copycat in seat %i what is missing: whom to copy, what to do with it, or both', (cat) => {
     for (const [one, two] of [[true, true], [true, false], [false, true], [false, false]]) {
-      const t = dealt(['chief', 'copycat', 'chief', 'chief']).to('copy')
-      if (one) name(t, 1, 2)
+      const t = dealt([0, 1, 2, 3].map((i) => (i === cat ? 'copycat' : 'chief'))).to('copy')
+      if (one) name(t, cat, 2)
       end(t)
       const { copied } = t.room.round!.first!
       expect(copied).toMatchObject({ card: 'chief', byStation: !one })
-      expect(copied!.seat).not.toBe(1)
+      expect(copied!.seat).not.toBe(cat)
       if (one) expect(copied!.seat).toBe(2)
-      expect(t.room.round!.questions[1]!.takes).toEqual(['one-vat'])
-      if (two) t.do({ type: 'choose', by: 'p1', phaseNo: t.room.phaseNo, pick: { kind: 'vats', vats: [2] } })
+      expect(t.room.round!.questions[cat]!.takes).toEqual(['one-vat'])
+      if (two) t.do({ type: 'choose', by: `p${cat}`, phaseNo: t.room.phaseNo, pick: { kind: 'vats', vats: [2] } })
       while (t.room.phase === 'night') t.wait()
       const events = t.room.round!.night!.events
-      expect(events[0]).toEqual({ type: 'copycat-looks', seat: 1, target: copied!.seat, saw: 'chief' })
-      expect(events[1]).toMatchObject({ type: 'chief-swaps', seat: 1, gave: 'copycat', ...(two ? { vat: 2 } : {}) })
+      expect(events[0]).toEqual({ type: 'copycat-looks', seat: cat, target: copied!.seat, saw: 'chief' })
+      expect(events[1]).toMatchObject({ type: 'chief-swaps', seat: cat, gave: 'copycat', ...(two ? { vat: 2 } : {}) })
     }
   })
   it('picks any of the others, and never the same one each time', () => {

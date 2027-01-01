@@ -25,14 +25,14 @@ const result = (votes: (number | null)[], out: number[]): PublicView['result'] =
 
 describe('the main board stays quiet', () => {
   it('when a phone falls asleep, wakes up, or the captain changes, in every phase', () => {
-    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote'] as const) {
+    for (const phase of ['lobby', 'deal', 'copy', 'night', 'talk', 'vote'] as const) {
       const a = look(phase)
       const b = look(phase, { captain: 'p2', players: a.players.map((p) => ({ ...p, connected: p.id !== 'p1' })) })
       for (const [x, y] of [[a, b], [b, a]] as const) expect(cues({ view: x, now: 1_020_000 }, { view: y, now: 1_020_250 })).toEqual([])
     }
   })
   it('after a load or a reconnect, whatever is on the board', () => {
-    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote'] as const) expect(cues(null, { view: look(phase), now: 1_000_000 })).toEqual([])
+    for (const phase of ['lobby', 'deal', 'copy', 'night', 'talk', 'vote'] as const) expect(cues(null, { view: look(phase), now: 1_000_000 })).toEqual([])
     expect(cues(null, { view: look('result', { result: result([1, 0, 1, 1], [1]) }), now: 1_000_100 })).toEqual([])
   })
   it('about anything it missed while the page was held up', () => {

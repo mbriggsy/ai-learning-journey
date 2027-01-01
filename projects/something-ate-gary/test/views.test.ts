@@ -175,13 +175,21 @@ describe('each phone does get its own secret', () => {
 describe('what the Copycat copied', () => {
   it('is on its own phone as it was stored, and on the result for everybody', () => {
     for (let seed = 1; seed <= 80; seed++) {
-      const t = new Table(3 + (seed % 8), seed, copycatMixes).to('talk')
+      const t = new Table(3 + (seed % 8), seed, copycatMixes).to('copy')
+      // Now and then nobody answers, and the station picks.
+      if (seed % 3 === 0) t.wait()
+      t.to('talk')
       const { first, dealt } = t.room.round!
       const cat = dealt.seats.indexOf('copycat')
+      if (cat >= 0) expect(first!.copied!.byStation).toBe(seed % 3 === 0)
       if (cat >= 0) expect(phoneView(t.room, t.seats[cat]!.id).you.copied).toStrictEqual(first!.copied)
       const { result } = publicView(t.to('result').room)
       expect(result!.copied).toBe(first!.copied?.card ?? null)
       if (cat >= 0) expect(first!.copied!.card).toBe(dealt.seats[first!.copied!.seat])
+      // The joke leaves out whoever was dealt the Copycat, and not whoever holds it by now.
+      const named = first!.answers!.flatMap((a, i) => (i !== cat && a?.kind === 'seats' ? a.seats : []))
+      const count = t.seats.map((_, i) => named.filter((s) => s === i).length), most = Math.max(...count)
+      expect(result!.joke).toEqual({ about: first!.joke, most: most > 1 && count.filter((c) => c === most).length === 1 ? { seat: count.indexOf(most), votes: most } : null })
     }
   })
 })

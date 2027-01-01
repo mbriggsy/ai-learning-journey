@@ -154,6 +154,7 @@ describe('in a round with the Copycat on the list', () => {
     [{ type: 'pair-meets', others: [1] }, 'P2 started out as a Clone too.'],
     [{ type: 'pair-meets', others: [1, 3] }, 'P2 and P4 started out as Clones too.'],
     [{ type: 'pair-meets', others: [] }, 'No other player was dealt a Clone.'],
+    [{ type: 'tech-swaps', targets: [1, 3] }, 'You swapped P2’s card with P4’s, without looking.'],
     [{ type: 'psychic-player', target: 1, saw: 'copycat' }, 'When you looked, P2 had The Copycat.'],
     [{ type: 'psychic-vats', vats: [0, 1], saw: ['chief', 'crew'] }, 'When you looked, Vat 1 held The Chief and Vat 2 held Regular Crew.'],
   ])('says what was learned so that it holds whatever the Copycat did: %o', (fact, words) => {
@@ -267,6 +268,11 @@ describe('the end of a round with the Copycat on the list', () => {
       'The table can’t agree on who ate the emergency cake.',
     ])
   })
+  it('says so too when the Copycat put its own card in a vat', () => {
+    const story = storyOf(result({ seats: ['copycat', 'chief', 'crew'], vats }, [{ kind: 'vat', vat: 0 }, { kind: 'vat', vat: 2 }, sleep], 1), P)
+    expect(story[0]).toBe('P1, the Copycat, copied P2’s card: the Chief.')
+    expect(story.join(' ')).not.toContain('copied nobody')
+  })
   it('says how Monsters and Clones started out, copied or dealt', () => {
     const three = storyOf(result({ seats: ['copycat', 'monster', 'superfan', 'monster'], vats }, [sleep, sleep, sleep, sleep], 1), P)
     expect(three).toContain('P1, P2 and P4 saw that they all started out as Monsters.')
@@ -286,6 +292,11 @@ describe('the end of a round with the Copycat on the list', () => {
     const beside: Deal = { seats: ['copycat', 'leaver', 'monster', 'crew'], vats }
     expect(whyText(result(beside, [sleep, sleep, { kind: 'vat', vat: 0 }, sleep], 1, { why: 'monster-out' }, [0, 2]))).toContain('Every Quitter who went out wins too.')
     expect(whyText(result(beside, [sleep, sleep, { kind: 'vat', vat: 0 }, sleep], 1, { winner: 'leaver', why: 'leaver-out' }, [1]))).toContain('No Monster went out, but that doesn’t count now.')
+    // AE5: every Monster card is in a vat, and the Copycat still counts as one.
+    const five: Deal = { seats: ['copycat', 'tech', 'monster', 'chief', 'leaver'], vats: ['crew', 'crew', 'superfan'] }
+    const away = result(five, [sleep, { kind: 'pair', seats: [2, 3] }, sleep, { kind: 'vat', vat: 0 }, sleep], 2, { winner: 'leaver', why: 'leaver-out' }, [4])
+    expect(away.seats.some((s) => s.final === 'monster')).toBe(false)
+    expect(whyText(away)).toBe('A Quitter got out, meaning to or not. No Monster went out, but that doesn’t count now.')
     const fans: Deal = { seats: ['copycat', 'superfan', 'crew', 'crew'], vats: ['monster', 'monster', 'crew'] }
     expect(whyText(result(fans, asleep, 1, { why: 'no-monster-only-superfan-out' }, [0]))).toBe('By morning, there was no Monster among you. You lost nobody but Superfans. Acceptable.')
     expect(whyText(result(fans, asleep, 1, { winner: 'superfan', why: 'no-monster-crew-out' }, [0, 2]))).toContain('You threw out an innocent person.')

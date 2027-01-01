@@ -493,11 +493,13 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
         {r.seats.map((s) => (
           <li key={s.id} className={`panel ${s.won ? 'won' : ''}`}>
             <Who s={s} />
-            {s.moved === 'stayed' ? <Still card={s.final} r={r} /> : <Swap from={s.dealt} to={s.final} r={r} />}
+            {/* The stamp lies across the card, or under the tags when two cards leave it no room. */}
+            {s.moved === 'stayed' ? <Still card={s.final} r={r} out={s.out} /> : <Swap from={s.dealt} to={s.final} r={r} out={s.out && !many} />}
+            {/* In words for everybody: a card that only lacked the gold and the star said nothing (Briggsy, 2027-01-01). */}
             <span className="tags">
-              {s.moved !== 'stayed' && <b className="tag swapped">{s.moved === 'swapped' ? 'Swapped' : 'Came back'}</b>}
-              {s.out && <b className="tag">Out</b>}
-              {s.won && <b className="tag star">★ Won</b>}
+              {s.won ? <b className="tag star">★ Won</b> : <b className="tag lost">✕ Lost</b>}
+              {s.moved !== 'stayed' && <b className={`tag swapped ${s.moved === 'swapped' ? '' : 'back'}`}>{s.moved === 'swapped' ? 'Swapped' : 'Came back'}</b>}
+              {s.out && many && s.moved !== 'stayed' && <Thrown />}
             </span>
           </li>
         ))}
@@ -517,18 +519,21 @@ function Ending({ view, r }: { view: PublicView; r: RoundResult }) {
   )
 }
 
-/** With `r`, a player holds this card, so a Copycat shows what it counts as. In a vat it is only itself: nobody wins from there. */
-const Small = ({ card, r }: { card: Role; r?: RoundResult | undefined }) => (
-  <><Face role={card} as={r && copyOf(card, r)} /><i>{r && copyOf(card, r) ? <small>{smallName(card, r)}</small> : bare(card)}</i></>
-)
-const Still = ({ card, r }: { card: Role; r?: RoundResult }) => <span className="still"><Small card={card} r={r} /></span>
+const Thrown = () => <b className="stamp">Thrown out</b>
 
-function Swap({ from, to, r }: { from: Role; to: Role; r?: RoundResult }) {
+/** With `r`, a player holds this card, so a Copycat shows what it counts as. In a vat it is only itself: nobody wins from there. */
+const Small = ({ card, r, out }: { card: Role; r?: RoundResult | undefined; out?: boolean | undefined }) => (
+  <><span className="went"><Face role={card} as={r && copyOf(card, r)} />{out && <Thrown />}</span><i>{r && copyOf(card, r) ? <small>{smallName(card, r)}</small> : bare(card)}</i></>
+)
+const Still = ({ card, r, out }: { card: Role; r?: RoundResult; out?: boolean }) => <span className="still"><Small card={card} r={r} out={out} /></span>
+
+/** `out`: whoever held it went out of the airlock, with the card they held by then. */
+function Swap({ from, to, r, out }: { from: Role; to: Role; r?: RoundResult; out?: boolean }) {
   return (
     <span className="swap">
       <span><Small card={from} r={r} /></span>
       <span className="to" aria-label="then">▶</span>
-      <span><Small card={to} r={r} /></span>
+      <span><Small card={to} r={r} out={out} /></span>
     </span>
   )
 }

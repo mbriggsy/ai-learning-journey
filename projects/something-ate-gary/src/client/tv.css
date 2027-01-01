@@ -272,10 +272,19 @@ body { height: 100vh; overflow: hidden; cursor: default; background: #0b0713; di
 .ending:not(.many) .cards .swap i { font-size: min(1.4rem, calc(6.3rem / var(--cols))); }
 .swap .face { width: min(6rem, calc(25.5rem / var(--cols, 1))); border-radius: 0.5rem; border-width: 0.18rem; }
 .swap .to { font-size: 1.4rem; margin-top: 2.1rem; }
-.tags { display: flex; gap: 0.2rem; justify-content: center; min-height: 2rem; font-size: min(1.4rem, calc(5rem / var(--cols))); }
+.tags { display: flex; gap: 0.2rem; justify-content: center; align-items: center; min-height: 2rem; font-size: min(1.4rem, calc(5rem / var(--cols))); }
 .tag { padding: 0.08em 0.4em; border-radius: 0.4rem; border: 0.13rem solid var(--ink); background: var(--cream); color: var(--ink); line-height: 1.2; white-space: nowrap; }
 .tag.swapped { background: var(--pink); }
 .tag.star { background: #ffcf4a; }
+.tag.lost { background: var(--ink); color: var(--cream); border-color: var(--cream); }
+/* Who went out of the airlock, across the card they held, below the eyes. */
+.went { position: relative; display: block; }
+.cards .went .stamp { position: absolute; left: 50%; bottom: 0.1rem; translate: -50% 0; width: max-content; max-width: 6.2em; text-align: center; font-size: 1.5rem; line-height: 0.92; background: rgb(26 16 41 / 0.86); }
+.cards .swap .went .stamp { font-size: min(1.15rem, calc(5.2rem / var(--cols))); max-width: 4.6em; }
+.many .cards .went .stamp { font-size: 1.25rem; max-width: 4.6em; }
+/* On one line, or the stamp under it goes over the edge. */
+.many .cards .tag.back { font-size: 0.74rem; line-height: 1.4; white-space: nowrap; }
+.many .tags .stamp { margin-top: 0.3rem; padding-inline: 0; font-size: 0.96rem; line-height: 0.92; background: rgb(26 16 41 / 0.86); }
 /* Ten of them: the badge and tags move beside the faces. */
 .many .cards li { grid-template-columns: 8.9rem 4.4rem; justify-content: space-between; padding: 0.2rem 0.4rem; column-gap: 0.3rem; }
 .many .cards .player { grid-column: 1 / -1; justify-self: start; font-size: 1.4rem; height: 2.3rem; }

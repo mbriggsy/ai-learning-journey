@@ -87,6 +87,7 @@ const findCut = () => {
   // What the room needs to read must be on top: no person, lamp or stamp in front of it.
   if (document.querySelector('.tv')) for (const el of document.querySelectorAll('.qr svg, .code, .address, .clock, .crew .badge b, .crew .name, .mix li strong, .votes .count, .votes .badge b, .votes li > .player .name, .out li .name, .out li strong, .out .counts, .out .side, .out .along, .win h1, .cards .name, .cards .badge b, .cards .face, .vat-row .face, .film .cap p, .film .says p, .film .plate .name, .film .plate .badge b, .film .shelf .name, .film .shelf .badge b, .film .raised .front, .wall .front, .wall .player .name, .wall .badge b')) {
     const b = el.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+    if (el.matches('.face') && top?.matches('.went .stamp')) continue // "Thrown out" lies across it on purpose
     if (!top || !(el.contains(top) || top.contains(el)) || top.matches('.tv')) if (!sign) bad.push(`"${el.className?.baseVal ?? el.className} ${el.textContent.slice(0, 20)}" is behind ${top?.className || top?.tagName}`)
   }
   return bad
@@ -749,7 +750,7 @@ async function sizes(browser) {
     const dealt = names.slice(0, n).map((_, i) => (i ? roles[i % 8] : 'superfan'))
     const final = dealt.map((_, i) => (i < 2 ? dealt[1 - i] : dealt[i]))
     const result = {
-      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: true, takenBy: null })),
+      seats: names.slice(0, n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: final[i], moved: i < 2 ? 'swapped' : 'stayed', vote: i === 1 ? 0 : 1, out: i === 1, won: i % 2 === 0, takenBy: null })),
       vats: { dealt: ['crew', 'chief', 'crew'], final: ['crew', 'chief', 'crew'], moved: ['stayed', 'stayed', 'stayed'] },
       events: [{ type: 'monster-looks', seat: 0, vat: 1, saw: 'chief' }, { type: 'thief-steals', seat: 1, target: 0, got: 'monster', gave: 'thief' }], winner: ['crew', 'monster', 'nobody', 'superfan'][n % 4], why: 'monster-out',
     }
@@ -813,7 +814,7 @@ async function longestTv(browser) {
   const show = async (selector, at, vote, isOut, more = {}) => {
     const now = Date.now()
     const result = {
-      seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: true, takenBy: more.takenBy?.(i) ?? null, ...(more.bots?.[i] ? { bot: more.bots[i] } : {}) })),
+      seats: WIDE.slice(0, more.n).map((name, i) => ({ id: `p${i}`, name, badge: i + 1, dealt: dealt[i], final: (more.final ?? final)[i], moved: i % 3 ? 'swapped' : 'came-back', vote: vote(i), out: isOut(i), won: i % 3 !== 1, takenBy: more.takenBy?.(i) ?? null, ...(more.bots?.[i] ? { bot: more.bots[i] } : {}) })),
       vats: { dealt: ['thief', 'crew', 'guard'], final: ['guard', 'crew', 'crew'], moved: ['swapped', 'stayed', 'swapped'] }, events: more.events ?? events, winner: more.winner ?? 'superfan', why: more.why ?? 'no-monster-crew-out',
     }
     wire.send(JSON.stringify({ type: 'tv-view', now, laptop: null, view: {

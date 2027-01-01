@@ -501,6 +501,8 @@ async function clicks() {
     await early()
     await tv.waitForSelector('.ending', { timeout: 120_000 })
     assert.equal(await tv.locator('.cards li').count(), 4)
+    // Every card says in words how it ended, and whoever went out is stamped.
+    assert.deepEqual(await tv.locator('.cards li').evaluateAll((all) => all.map((li) => [/Won/.test(li.innerText), /Lost/.test(li.innerText), !!li.querySelector('.stamp')])), seats.map((s) => [s.won, !s.won, s.out]))
     await captain.waitForSelector('.verdict')
     await go(captain) // one tap must not wipe the ending
     await sleep(500)

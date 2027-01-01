@@ -6,7 +6,7 @@
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
 | sag-15, leads | The painted version: every merge, and his game on the newest version | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
-| sag-14 | Computer players for empty chairs: playable, the rest of plan `008` | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
+| the next one, fresh | Teach the computer players the Copycat (plan `008`, U7), once `sag/crew` is merged | `C:/wt/gary-crew`, `sag/crew` | 8797, 8798 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, twelve characters (the Copycat from four players up) at 3 to 10 players, everyone on the board moving, the cartoon ending, the narrator and the orchestra. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
@@ -61,17 +61,20 @@ In `sag/look` since `4da448a8d`. It is dealt at 4 to 10 players, in about four r
 - **Pictures:** `film-cut.py` and `film-log.py` in `C:/wt/gary-art` cut and log the film's own, and write only into this branch. The sounds are in `public/sound/`, which git ignores: copy `effect`, `hum` and `line` from `C:/wt/gary-sounds` into any folder that should be heard.
 - `tools/` in the notes folder: `frames.mjs` draws one scene as a strip of moments, `video.mjs` with `mux-voice.py` makes the narrated video, `film.sh` and `wide.sh` run the checks side by side (set `OUT` first).
 
-### sag-14: computer players (from sag-13)
-**One person can play a whole round alone.** Plan `docs/plans/008-computer-players.md` on `sag/crew` at `864fba776`; its three readers have run. Built and pushed: U1 to U5, and U6's jokes. 261 tests, whole games on the real server, and every mark at every table size (crew win 45% to 51%) pass. The machines take the empty chairs, think, lie, accuse, answer a phone and joke.
-1. **U6, steps 4 to 6.** Last words on the airlock screen: `JOKES[bot].last` in `src/bots/jokes.ts`, picked by machine and `phaseNo` only, drawn in `OutScreen` in `tv.tsx` where the plan says. Then read every sentence as every card, and add a paragraph at the end of `docs/rules.md` and one in `README.md`.
-2. **U9, the film:** the plug, and the claims beside an actor and in the closing (`lastCard` in `src/game/claims.ts`, `SpeechMark` in `parts.tsx`).
-3. **U8,** a face and a noise for each machine, only if he likes playing alone; ask sag-15 for the noises first. **U7** when the Copycat is in `sag/look`: `src/bots/deck.ts` stops the typecheck until it has an answer for that card, and `no` is fine.
-4. Delete `docs/plans/008-trial/`. Run the marks once more, because the turn order changed a little after they were taken: `node sim/crew.mjs "" 1500`, about ten minutes, from a copy of `src`, `sim` and `package.json`. Then steps 5 and 6 below, `/ultramode-code-review` and `/distill`. Insights from 020.
-- **Two rounds are Briggsy's, and both can be played now.** His own copy runs on port 8796 from `C:/wt/gary-crew-play`. Open it for him with `node scripts/solo.mjs 1 8796` from that folder. Ask: does the talk drag, are the two buttons clear, is it fun alone? The last answer decides about U7 to U9. Never build there while he is connected. To update it: `git checkout --detach origin/sag/crew`, a build, then `scripts/start.mjs 8796` in its own window with `GARY_STATE=C:/wt/gary-crew-play-state` and `GARY_BUILT=1`.
+### Computer players: reviewed, waiting for the merge (from sag-14)
+**`sag/crew` at `e8a9ee65b` is done but for one unit, and sag-15 merges it.** One person can play a whole round alone: the machines take the empty chairs, think, lie, accuse, answer a phone, joke, have a last word at the airlock, and the film shows who claimed a card they weren't dealt. Reviewed twice, 397 tests, whole games on the real server, every photo, and every mark of `sim/crew.mjs` at every table size. Plan `docs/plans/008-computer-players.md`, insights 020 to 022.
+1. **U7, the Copycat for machines: a fresh session, its own small merge.** Until then a table with a computer player is never dealt that card (`src/bots/deck.ts` says no; `README.md` and `docs/rules.md` say so too, take those two sentences out again). The plan's U7 has the steps. What the review found on the way there:
+   - `src/bots/turns.ts`: `MOMENTS` needs `copy: [3 * S, 11 * S]`. A phase that is missing there counts as the talk, and no machine answers question 1. Type it by `Phase`, so that the next one can't be forgotten. Put `copy` in the phase list of `test/room.test.ts` too.
+   - The helpers that change secrets in `test/think.test.ts` and `test/bots.test.ts` don't touch `round.first`. Use the one in `test/views.test.ts`, on a table dealt Copycat mixes, or "no machine can cheat" proves nothing about what was copied.
+   - `stories()` in `src/game/claims.ts` compares the card and the night, and not what was copied. `claimProblem` refuses a Clone's true story when the Copycat copied the other Clone.
+   - `placedBy`, `factText`, `taleOf`, `stepOf` and `saysOf` have a default that swallows a new card without a word. The typecheck won't point there.
+   - Read every sentence about "dealt" again: the Copycat has two cards to speak of.
+   - Photograph the airlock with four and five out: "counts as" and a last word together may reach the sign.
+   - Liars: a made-up copy must be drawn as an honest one is (insight 020). Then all marks again: `node sim/crew.mjs "" 1500` from a copy of `src`, `sim` and `package.json`, ten minutes, through the guard.
+2. **Briggsy plays a round alone,** in his one game after the merge: `node scripts/solo.mjs 1`, then "Fill the table to 5". Ask: does the talk drag, are the two buttons clear, is it fun alone? His answer decides about U8, a face and a noise for each machine ($3 at most; ask sag-15 for the noises first).
 - **His calls, sent with their defaults, holding nothing up:** the crew are the station's machines; their nine names; jokes rude about what you say, never about looks, smell, age or body; no claim buttons at a table of people; the sound of a bubble, which nobody has heard.
-- **Checks:** `test/play.mjs PORT machines` (two and a half minutes) and `test/photos.mjs FOLDER PORT machines board` or `phone` (half a minute each), on 8797 and 8798 only.
-- **Check at start:** `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8796/tv` says 200, or his copy needs starting; `git log --oneline -3 origin/sag/look` for the Copycat.
-- **For `/distill`:** a reason about who holds a card now is no proof that a story about the deal is false; marks can be met by a story no liar ever tells, so count the kinds that are rare; a long measurement must run from a copy, or an edit in the middle spoils it; a test of a dead alarm passes when something else (the ping) wakes the room.
+- **Left on purpose:** once a machine owns up, one that blames anybody but the new holder is on the Monster side about 8 times in 10. Hiding it costs the Monsters more than it saves (plan 008, F).
+- **Checks:** `test/play.mjs PORT machines` and `test/photos.mjs FOLDER PORT machines`. Photos part by part: all at once filled the laptop's memory twice. sag-14's review script and readers' maps were scratch and are gone; `C:/wt/gary-notes/plan-008/sag-13/tools` has `pace.test.ts` (prints whole talks) and `sheet.py` (many pictures on one).
 
 ### Every build, after its plan
 4. The build, in the plan's steps, tested as it goes. Every new screen photographed at every size and looked at.

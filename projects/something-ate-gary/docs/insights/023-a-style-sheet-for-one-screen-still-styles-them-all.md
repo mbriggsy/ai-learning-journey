@@ -33,3 +33,7 @@ Then look at the screens you did not touch, at the fullest table.
 ## Also Applies To
 
 `phone.css`, and anything the Copycat and the computer players add to the board. Insight 016 is the other half: there a new layer silenced old rules on purpose, here two screens hit each other by a name.
+
+## Extended (2027-01-01): a part that moves in gets dressed too
+
+The speaker was added to the "station went quiet" screen and came out as a wide yellow button: that screen's own rule, `.lost button`, was written when it had one button. Every check passed, because no text was cut. Somebody looking at the photo saw it in a second. **Before putting a shared part inside a screen, look for that screen's rules on bare tags,** or put the part beside the screen and not in it.

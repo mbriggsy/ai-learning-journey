@@ -1,7 +1,8 @@
 // Whole games against the real server: 3 to 10 practice phones and a TV per room, all sizes at once.
 // Phones drop out and come back, the TV is refreshed, the server is killed in the middle of a night.
 // Every message to every screen is kept, and searched for anything that screen may not know.
-//   pnpm play [port] [tables|clicks]   "tables": only the practice phones. "clicks": only the one game in browser windows.
+//   pnpm play [port] [tables|machines|clicks]   "tables": only the practice phones. "machines": one or two of them, and computer
+//   players in the other chairs. "clicks": only the one game in browser windows.
 // To run both at once, or beside pnpm photos: pnpm build, then GARY_BUILT=1 and a port of its own for each.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -52,7 +53,8 @@ function checkScreen(screen, from, truth, tokens) {
     for (const token of tokens) assert(!text.includes(token), 'a token was sent to a screen')
     if (m.type === '(opened)') { last = null; continue }
     if (!m.view) { assert.deepEqual(rolesIn(m), []); continue }
-    const { you, mix, ...shared } = m.view
+    const { you, mix, claims, ...shared } = m.view
+    const machines = m.view.players.some((p) => p.bot)
     // A screen that hears twice with nothing new was told that somebody just tapped.
     const same = JSON.stringify(m.view)
     assert.notEqual(same, last, `${screen.name ?? 'TV'} was sent the same view twice`)
@@ -62,7 +64,9 @@ function checkScreen(screen, from, truth, tokens) {
     assert.deepEqual(Object.keys(m.view).filter((k) => k !== 'you'), PUBLIC)
     assert.equal(m.view.result, null)
     assert.deepEqual(rolesIn(shared), [], 'a card outside the counts')
-    for (const p of m.view.players) assert.deepEqual(Object.keys(p), ['id', 'name', 'badge', 'connected', 'seat'])
+    assert(!/machine [0-9a-f]{12}/.test(text), 'a machine’s token was sent to a screen')
+    if (!machines) assert.deepEqual(claims, [], 'a table of people claims nothing')
+    for (const p of m.view.players) assert.deepEqual(Object.keys(p), ['id', 'name', 'badge', 'connected', 'seat', ...(p.bot ? ['bot'] : [])])
     if (screen instanceof Tv) { assert.equal(you, undefined); continue }
 
     assert.deepEqual(Object.keys(you), YOU)
@@ -253,6 +257,45 @@ class Table {
     await first.until('being replaced', (s) => s.log.some((m) => m.type === 'replaced'))
     first.close()
     twin.close()
+    for (const s of this.everyone) s.close()
+  }
+}
+
+/** One or two people, and machines in the other chairs. */
+class Mixed extends Table {
+  constructor(people, players) { super(people); this.players = players }
+  async open() {
+    await super.open()
+    this.captain.tap('fill', { to: this.players })
+    this.captain.tap('fill', { to: this.players }) // a second tap of the same button
+    for (const s of this.everyone) await s.until('a full table', (x) => x.view?.players.length === this.players)
+  }
+  get claims() { return this.tv.view.claims }
+  bots() { return this.tv.view.players.filter((p) => p.bot).map((p) => p.seat) }
+  /** Until the middle of the talk, with a claim from a phone and its answer. */
+  async talk() {
+    await this.startRound('start')
+    await this.tv.untilPhase('talk')
+    const phone = this.phones.at(-1)
+    await this.tv.until('a machine to speak', (s) => s.view.claims.length > 0)
+    assert(this.tv.view.startedAt + 20_000 <= Date.now(), 'somebody spoke in the morning')
+    phone.tap('say', { says: [{ is: 'dealt', role: 'monster' }] })
+    phone.tap('say', { says: [{ is: 'reply', seat: 0, about: 'card', fits: true, why: null }] }) // only a machine says that
+    await this.tv.until('an answer', (s) => s.view.claims.some((c) => c.says.some((x) => x.is === 'reply' && x.seat === phone.view.you.seat)))
+    assert.equal(this.claims.filter((c) => c.by === phone.view.you.seat).length, 1)
+    this.said = this.claims
+  }
+  /** The plug was pulled. The same talk goes on, and nobody tells a story twice. */
+  async talkOn() {
+    await this.tv.until('the same talk', (s) => s.view?.phase === 'talk' && s.view.claims.length > this.said.length)
+    assert.deepEqual(this.claims.slice(0, this.said.length), this.said)
+    await this.tv.until('every story', (s) => this.bots().every((b) => s.view.claims.some((c) => c.by === b)), 150_000)
+    for (const p of this.phones) await p.untilPhase('talk')
+    await this.callVote()
+    const truth = await this.finish()
+    assert.equal(truth.seats.length, this.players)
+    assert(truth.seats.every((s) => s.vote !== null), 'everybody voted, machines too')
+    assert.equal(truth.seats.filter((s) => s.bot).length, this.players - this.size)
     for (const s of this.everyone) s.close()
   }
 }
@@ -461,7 +504,8 @@ async function holds(page, what, stillThere) {
 const giveUp = setTimeout(() => { console.error('STUCK: ten minutes is too long'); void server.kill().then(() => process.exit(1)) }, 600_000)
 try {
   await server.start()
-  if (process.argv[3] !== 'clicks') {
+  const part = process.argv[3]
+  if (part === 'tables' || !part) {
     const tables = SIZES.map((n) => new Table(n))
     const all = (what, work) => Promise.all(tables.map(work)).then(() => say(what))
     await all('rooms open, everyone seated', (t) => t.open())
@@ -482,12 +526,24 @@ try {
     say(`cards players held: ${[...inHand].sort().join(', ')}`)
     await all('lobby: a player removed, a second tab took over', (t) => t.tidyUp())
   }
-  if (process.argv[3] !== 'tables') {
+  if (part === 'machines' || !part) {
+    const tables = [new Mixed(1, 5), new Mixed(2, 10)]
+    const all = (what, work) => Promise.all(tables.map(work)).then(() => say(what))
+    await all('one phone with four machines, two with eight', (t) => t.open())
+    await all('the machines talk, and answer a phone', (t) => t.talk())
+    await server.kill()
+    say('pulled the plug in the middle of the talk')
+    await sleep(1000)
+    for (const t of tables) { t.tv.view = null; for (const p of t.phones) p.view = null }
+    await server.start()
+    await all('the same talk went on to the result', (t) => t.talkOn())
+  }
+  if (part === 'clicks' || !part) {
     await clicks()
     say('one whole game in browser windows, by taps alone')
   }
   if (process.argv[3] !== 'clicks') {
-    assert(messages > 1000)
+    assert(messages > (part === 'machines' ? 100 : 1000))
     say(`${messages} messages searched, no leaks`)
   }
 } finally {

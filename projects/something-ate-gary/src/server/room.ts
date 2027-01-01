@@ -4,6 +4,7 @@ import { routePartykitRequest, Server, type Connection } from 'partyserver'
 import { MIXES } from '../game/mixes'
 import { MAX_PLAYERS } from '../game/roles'
 import { isConnected, newRoom, readSaved, nextDeadline, step, type Event, type Room } from '../game/round'
+import { movesDue, nextMove } from './bots'
 import { parseMessage, ROOM_CODE, type FromScreen, type ToScreen } from './messages'
 import { phoneView, publicView } from './views'
 
@@ -22,6 +23,9 @@ interface Screen {
 }
 
 const PING_EVERY = 10_000
+/** A machine whose moment has passed did nothing that counts. It may try again, but the alarm never rings faster than this. */
+const RING_EVERY = 1_000
+const TRY_AGAIN = 5_000
 const SILENT_FOR = 25_000
 
 const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -36,6 +40,8 @@ export class GaryRoom extends Server<Env> {
   private pings: ReturnType<typeof setInterval> | null = null
   /** When we last knew we were running. A long gap means the laptop slept. */
   private beat = Date.now()
+  /** When the alarm last rang. */
+  private rang = 0
   /** One thing at a time, so a save can't land out of order. */
   private queue: Promise<void> = Promise.resolve()
 
@@ -71,13 +77,27 @@ export class GaryRoom extends Server<Env> {
   override onError(connection: Connection): void { this.drop(connection) }
 
   override onAlarm(): Promise<void> {
-    return this.enqueue(async () => { await this.apply({ type: 'tick' }) })
+    return this.enqueue(async () => {
+      this.rang = Date.now()
+      try { await this.ring() } catch (err) {
+        console.error('the alarm failed:', err)
+        // An alarm that failed is used up, and nobody may ever tap again.
+        await this.ctx.storage.setAlarm(Date.now() + TRY_AGAIN)
+      }
+    })
   }
 
   // ---
 
-  private outside() {
-    return { now: Date.now(), rng: dice, mixes: MIXES }
+  private outside(now = Date.now()) {
+    return { now, rng: dice, mixes: MIXES }
+  }
+
+  /** The clock is read once, before the machines think: that is when they moved, however long it took them. */
+  private async ring(): Promise<void> {
+    await this.noticeNap()
+    const now = Date.now()
+    await this.run({ type: 'tick', moves: this.room ? movesDue(this.room, now, dice) : [] }, undefined, now)
   }
 
   private enqueue(work: () => Promise<void>): Promise<void> {
@@ -141,10 +161,10 @@ export class GaryRoom extends Server<Env> {
     return this.run(event, from)
   }
 
-  private async run(event: Event, from?: Connection): Promise<boolean> {
+  private async run(event: Event, from?: Connection, now?: number): Promise<boolean> {
     const before = this.room
     if (!before) return false
-    const { room, problem } = step(before, event, this.outside())
+    const { room, problem } = step(before, event, this.outside(now))
     if (problem) {
       if (from) this.send(from, { type: 'problem', text: problem })
       return false
@@ -170,9 +190,20 @@ export class GaryRoom extends Server<Env> {
   /** The room and its one alarm, always together. Nothing else sets the alarm. */
   private async save(room: Room): Promise<void> {
     await this.ctx.storage.put('room', room)
-    const due = nextDeadline(room)
-    if (due === null) await this.ctx.storage.deleteAlarm()
+    const due = Math.min(nextDeadline(room) ?? Infinity, this.nextMachine(room) ?? Infinity)
+    if (due === Infinity) await this.ctx.storage.deleteAlarm()
     else await this.ctx.storage.setAlarm(due)
+  }
+
+  /** When a machine wants the alarm. Whatever goes wrong here, the round keeps its own clock. */
+  private nextMachine(room: Room): number | null {
+    try {
+      const at = nextMove(room), now = Date.now()
+      return at === null || at > now ? at : Math.max(now, this.rang + RING_EVERY)
+    } catch (err) {
+      console.error('no next moment for the machines:', err)
+      return null
+    }
   }
 
   private sendView(connection: Connection, screen: Screen): void {

@@ -9,7 +9,7 @@ import { canPlay } from '../bots/deck'
 import { claimProblem, MOST_CLAIMS, type Claim, type Said, type Talk } from './claims'
 import { answers, questionFor, toChoice, type Pick, type Question } from './questions'
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
-import { goesUp } from './said'
+import { goesUp, lineText } from './said'
 import type { Mix } from './mixes'
 
 const PHASES = ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const
@@ -95,10 +95,17 @@ export type Event =
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
   /** Only at a table with a machine: machines can't hear the room. */
-  | { type: 'say'; by: string; phaseNo: number; says: Said[] }
-  | { type: 'tick' }
+  | SayEvent
+  /** The clock. The machines that are due come with it, so one late move can't end a phase before the others are in. */
+  | { type: 'tick'; moves?: Move[] }
   /** The laptop slept, or the server was down, so nobody could play while the clock ran. */
   | { type: 'was-away' }
+
+/** `joke` and `plain` come from a machine only. A plain line is its way out when the one it thought of was refused. */
+export interface SayEvent { type: 'say'; by: string; phaseNo: number; says: Said[]; joke?: string | null; plain?: boolean }
+export type MoveEvent = { type: 'ready'; by: string; phaseNo: number } | Extract<Event, { type: 'choose' | 'vote' | 'say' }>
+/** What a machine does. `fallback` is played when `event` changed nothing. */
+export interface Move { event: MoveEvent; fallback: MoveEvent }
 
 export interface Outside {
   now: number
@@ -331,7 +338,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     case 'say': {
       const seat = seatOf(room, e.by)
       if (seat === null || room.phase !== 'talk' || !room.round!.seats.some((s) => s.bot)) return
-      return say(room, seat, e.says, out.now)
+      return room.round!.seats[seat]!.bot ? sayMachine(room, seat, e, out.now) : say(room, seat, e.says, out.now)
     }
     case 'was-away':
       if (isPaused(room)) return
@@ -341,6 +348,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       }
       return
     case 'tick':
+      for (const { event, fallback } of e.moves ?? []) if (!made(room, event, out)) made(room, fallback, out)
       return
   }
 }
@@ -349,6 +357,25 @@ function freeBadge(room: Room): number {
   let badge = 1
   while (room.players.some((p) => p.badge === badge)) badge++
   return badge
+}
+
+/** Make one machine's move. True when it counts: the machine has finished, or its line is in the record. */
+function made(room: Room, event: MoveEvent, out: Outside): boolean {
+  const count = () => room.round!.done.filter(Boolean).length + room.round!.claims.length
+  const before = count()
+  try { apply(room, event, out) } catch (err) { console.error('a machine’s move failed:', err) }
+  return count() > before
+}
+
+/** Write down what a machine says. A plain line always gets through, or the same machine would be next for ever. */
+function sayMachine(room: Room, seat: number, { says, joke = null, plain }: SayEvent, now: number): string | void {
+  const round = room.round!
+  const claim: Claim = { by: seat, at: since(room, now), says, joke }
+  if (!plain) {
+    const talk = talkOf(round), { text } = lineText({ ...talk, claims: [...talk.claims, claim] }, talk.claims.length)
+    if (!text || text.includes('undefined')) return 'That is no sentence.'
+  }
+  round.claims = [...round.claims, claim]
 }
 
 /** Write down what a person says. */

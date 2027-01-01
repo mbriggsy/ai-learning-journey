@@ -1,6 +1,6 @@
 // What everybody says they were dealt, did and suspect. One list on the round, oldest first, and every screen gets it.
 // Nothing here knows a card. It all comes from what was said, so nothing worked out here can give a secret away.
-import type { Fact } from '../server/views'
+import type { Fact, PublicView } from '../server/views'
 import { CARD, VATS, type Role } from './roles'
 
 /** `seat` is always a place in the round. Kinds may be added. None is renamed or dropped: saved rooms hold them. */
@@ -39,6 +39,13 @@ export interface Claim {
 
 /** All that is needed to understand the talk. The server makes it from the round, a screen from its view. */
 export interface Talk { claims: readonly Claim[]; names: readonly string[]; cards: readonly Role[] }
+
+/** The same from a screen's view. Nobody can be removed while a round runs, and the result has its own list of seats. */
+export function talkIn(view: Pick<PublicView, 'players' | 'mix' | 'claims' | 'result'>): Talk {
+  const names: string[] = view.result?.seats.map((s) => s.name) ?? []
+  if (!view.result) for (const p of view.players) if (p.seat !== null) names[p.seat] = p.name
+  return { claims: view.claims, names, cards: (view.mix ?? []).flatMap((c) => Array<Role>(c.count).fill(c.role)) }
+}
 
 export const MOST_CLAIMS = 10
 

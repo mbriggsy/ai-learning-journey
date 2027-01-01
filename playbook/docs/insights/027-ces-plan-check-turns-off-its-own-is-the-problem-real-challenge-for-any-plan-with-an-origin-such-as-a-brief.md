@@ -41,6 +41,6 @@ CE treats an origin document as proof that the premise was checked. Our briefs g
 
 Since CE 3.36.0 a plan check runs `lite`, one reviewer applying the coherence, feasibility and scope lenses with no adversary, unless the caller passes `depth:full`, a saved review state records full, or a conditional persona other than the scope reviewer switches on (`ce-doc-review/references/depth.md:9-15`, read on 3.38.1). The playbook README's step 2 asks for `depth:full` and for the adversary by name. On their first run (the plan-step trial's ce-plan arm, CE 3.38.0, playbook-4), Coverage showed a full review by seven reviewers with the adversary on the team (the arm's receipt).
 
-> **Out of date (corrected 2026-11-12):** the asks moved to the playbook's `how-to/plan-step.md` ("What Claude asks `ce-plan` for, every time"); README step 2 links there.
+> **Out of date (corrected 2026-11-12):** the asks moved to the playbook's `how-to/plan-step.md`. Since 2027-01-01 `ce-plan` is an option there, not the plan step ("If Claude uses `ce-plan`").
 
 What it adds: this is a second way the check narrows itself without the caller asking, and both are keyed to the plan's shape (an origin; no conditional persona). Lite says so in the Coverage line; the origin rule says nothing anywhere. Naming the adversary puts it on the team, but its premise challenge still switches off for a plan with an origin, so this lesson's Key Insight stands.

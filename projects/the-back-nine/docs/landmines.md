@@ -1421,8 +1421,8 @@ chair; chair from a digest script, never the raw result, and expect the window t
   act on the half that arrived. A helper a teammate spawns hands back to the ORCHESTRATOR when its spawner sits idle
   ("the agent that spawned me had already stopped"): relay its report to the teammate that owns the work.
 - **(b9-5, 11-15) The Workflow tool needs Briggsy's opt-in IN THE SESSION** ("use a workflow", ultracode confirmed by a
-  system message, or a skill he invoked): a squeaky handoff or a TODO line is not it. The council and the three blind
-  plan readers are Workflows, so a session without it cannot run them; ask at the session's start. A review round can
+  system message, or a skill he invoked): a squeaky handoff or a TODO line is not it. The three blind
+  plan readers are a Workflow; without the opt-in, start the same three as plain helper agents (`playbook/how-to/plan-step.md`), never skip them. A review round can
   still run as Agent seats (`BRIEF.md` + `VERIFY.md` in `C:\Users\brigg\.claude\projects\C--Users-brigg-ai-learning-journey-projects-the-back-nine\b9-build2-surplus\u11-wholewindow\review-r3\` are the shape: briefs as files,
   replies as JSON under a cap, three refuters each judging every finding). That round (b9-5: five finders, one
   failure-mode angle each, and three refuters) cost about 2.8M helper tokens and about 40% of the window with its fix

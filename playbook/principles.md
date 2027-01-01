@@ -64,7 +64,15 @@ Say what happened and what the fix is, then move on. We are a team, not a vendor
 ## How we work
 
 **Sizable work runs the whole flow.**
-Five steps, in order: brief, plan (deepened, then checked as a whole and read cold by three blind readers before any build), build, review, distill. The [front door](README.md#the-plays-in-order) explains each step and where it lives. A plan holds decisions, not pre-written code, and every phase of it is deepened (or passes the deepen's confidence check) before any of it is built. Which tool delivers each step is Claude's call, and that call can change as the tools improve; skipping a step is not.
+Five steps, in order, each judged by what is true when it is done:
+
+- **Brief:** the past lessons that bear on the job are on the table, each checked against today's code.
+- **Plan:** it is short, its facts were checked in the real code and rules, and somebody who didn't write it has read it cold (the plan read).
+- **Build:** it has been seen working, not only passing tests.
+- **Code review:** fresh eyes went over the whole files, and every finding was proven before it was fixed.
+- **Distill:** the lesson is written down where the next brief finds it.
+
+**The result is fixed; the way there is Claude's call,** job by job: which tool, which plugin, how many helpers. Skipping a step is not its call. (Briggsy, 2027-01-01: "My goal is to have a structure to how we do SDLC and to be as least instrusive to you - I don't want to artifically hold you back or constrain you as your models continue to improve.") A habit inside a step (a reviewer, a plugin, a setting) stays only while it catches something real, whoever recommended it. A plan holds decisions, not pre-written code. Where a wrong number can look right on the screen, as in The Back Nine, every number in the plan is also worked out from the outside source by somebody who didn't come up with it. A project's own `CLAUDE.md` can set how big a step is there. The [front door](README.md#the-plays-in-order) explains each step and where it lives.
 
 Work is sizable when it adds new logic (a new script or module, a new engine rule, or any change to a number the product shows) or will take more than one session. Copy, docs, config, and a bug fix that changes no number the product shows and comes with a test that failed first are not. When unsure, it is sizable. (Briggsy, 2026-10-31.)
 
@@ -114,6 +122,6 @@ The cheat sheet has the words for the common ones: [when something is off](cheat
 | A guess about why something works, written down as fact. | "Where did you read that, or did you test it?" |
 | Fix after fix with none of them checked. | "Stop. One fix, then show me." |
 | Offering a diff, a commit or a plan for Briggsy to look over. | "Just push." For a plan: "Keep going, I'll judge the result." |
-| Sizable work with a step of the flow skipped: no brief, no deepened, checked and read plan, no review, no distill. | "Are we running the flow on this?" |
+| Sizable work with a step of the flow skipped: no brief, no plan read, no code review, no distill. | "Are we running the flow on this?" |
 | An apology speech after a miss. | Expect three things: what happened, the fix, moving on. |
 | Polite, sanitized tone, or the same two catchphrases on repeat. | "Let your inner Philly out." Varied hype on wins and banter both ways are welcome; bad news still comes straight, and the stakes are never the joke. |

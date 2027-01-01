@@ -6,7 +6,19 @@ Sessions about how we work start in this folder: open the terminal in `playbook/
 
 ## The plays, in order
 
-For sizable work, steps 1 to 5 are required, in this order: brief, a deepened, checked and read plan, the build, the whole-file review, and distill. Sizable means new logic, or work that will take more than one session ([the full line](principles.md#how-we-work)). Steps 6 and 7 close the session: squeaky when you call it (or, once a successor is named, in words or by its number, when the session calls it itself at the window's wrap line), and the handoff to that successor (step 7). Which tool delivers a step is Claude's call, made job by job, and it can change when a better tool comes along.
+For sizable work, steps 1 to 5 are required, in this order. Each one is judged by what is true when it is done:
+
+| Step | True when it is done |
+|---|---|
+| 1. Brief | The past lessons that bear on the job are on the table, each checked against today's code. |
+| 2. Plan | The plan is short, its facts were checked in the real code and rules, and somebody who didn't write it has read it cold (the plan read). |
+| 3. Build | It has been seen working, not only passing tests. |
+| 4. Code review | Fresh eyes went over the whole files, and every finding was proven before it was fixed. |
+| 5. Distill | The lesson is written down where the next brief finds it. |
+
+**How Claude gets there is its call, job by job:** which tool, which plugin, how many helpers. That part changes as the tools and the models get better. Skipping a step is not its call. (Your words, 2027-01-01: "My goal is to have a structure to how we do SDLC and to be as least instrusive to you - I don't want to artifically hold you back or constrain you as your models continue to improve.") Sizable means new logic, or work that will take more than one session ([the full line](principles.md#how-we-work)). A project's own `CLAUDE.md` can set how big a step is there, as The Back Nine's finish plan does.
+
+Steps 6 and 7 close the session: squeaky when you call it (or, once a successor is named, in words or by its number, when the session calls it itself at the window's wrap line), and the handoff to that successor (step 7).
 
 What keeps the steps running: each session's close writes the job's next step, by name, into the TODO's START HERE line, where the next session starts. When you say go on something big in the middle of a talk, Claude writes the job and its steps there first, then starts. These plays pick the steps; ultracode (the setting that has Claude hand big jobs to a team of helpers) only picks how many helpers work inside one. More than one big build at once gets a fresh session each.
 
@@ -17,32 +29,30 @@ Before work starts on a topic, Claude finds the few past lessons in the project'
 - **Start it:** nothing to say for sizable work: START HERE names it. You can also say "brief me on <topic>", "any gotchas with <topic>?", "what should I know before I start <topic>?", or `/brief <topic>`.
 - **Lives in:** [projects/skills/distill-and-brief/brief/](../projects/skills/distill-and-brief/brief/SKILL.md)
 
-### 2. Plan, deepen, check, then read the plan
+### 2. Plan, then the plan read
 
-Today Claude runs the compound-engineering plugin's `ce-plan` skill from start to finish, and that one run does the first three parts:
+**The plan.** Claude looks into the code the job touches and the outside rules it depends on, then writes a short plan in the project's own `docs/plans/` folder: the decisions, the steps in an order that can be built, how each step is shown to work, and your calls with a recommended answer. When the plan rests on a guess that can be tested cheaply, Claude tests it before the build counts on it.
 
-- **Plan:** a structured plan goes into the project's own `docs/plans/` folder, at a path Claude names.
-- **Deepen:** it scores every section. When some are weak, it picks the two to five weakest and sends helper agents (other copies of Claude that Claude starts to do part of a job) to research them, folding their findings in without stopping to ask you. When none are weak enough, it says the plan passed its confidence check.
-- **Check:** skeptical reviewers from the plugin's `ce-doc-review` skill, the one who tries to break the plan included, look for parts that contradict each other, sections a later change left out of date, steps that can't be built, and work nobody asked for. Claude checks each finding against the code and puts the fixes into the plan before any code is written.
+**The plan read.** Somebody who never saw the planning reads the whole plan cold and opens the code it cites. Today that is **three blind readers** (your call, 2026-11-12: "Love the three blind mice add-on!"), each with one lens: the builder (could I build this alone, and where would I take a wrong turn?), the rules (are its rules, facts, numbers and cited code right?) and the owner (is it the right size, with your calls put to you with a recommended answer, and is the problem real?). Claude checks every fault against the code, fixes in the plan the real ones a builder would hit, lists the minor ones there, and names the fixes in the plan's commit message. The build starts only once the plan's history shows the read.
 
-Then **three blind readers** read the checked plan (your call, 2026-11-12: "Love the three blind mice add-on!"). Each is a helper that never saw the planning and reads the whole plan cold through one lens: the builder (could I build this alone, and where would I take a wrong turn?), the rules (are its rules, facts and cited code right?) and the owner (is it the right size, with your calls put to you with a recommended answer, and is the problem real?). Each opens the code the plan cites and returns the plan's faults with their line numbers, and whether it would build from the plan. Claude checks every fault against the code, fixes in the plan the real ones a builder would hit, lists the minor ones there without folding them in, rewrites a unit as numbered steps when fixes crowd it, and names the fixes in the plan's commit message. On their first run (2026-11-12) the readers took 13 minutes and 0.74M helper tokens on a 753-line plan. They earned their place on the plan-step trial ([insight 029](docs/insights/029-thirteen-times-the-helpers-bought-a-plan-that-lost-the-faults-that-decided-it-were-found-by-a-few-close-reads-of-the-code-and-the-whole-plan.md)), where they found real faults that both plans' full checks had missed.
+**Where a wrong number can look right on the screen,** as in The Back Nine, every number in the plan is also worked out by somebody who didn't come up with it, from the outside source and never from our own engine's formula.
 
-Only Claude models do the work: the plugin's review pass by another company's model is switched off in the repo's `.compound-engineering/config.yaml`. The plan's commit message says what ran, and the build starts only once the plan's history shows it.
+**Why it is this light.** On three Something Ate Gary plans, two extra passes (a deepening, then a check by five to seven reviewers) about doubled the cost. Of the nine faults in the first drafts that were worse than minor, those two passes found two; looking into the code and the rules found the other seven ([insight 029](docs/insights/029-thirteen-times-the-helpers-bought-a-plan-that-lost-the-faults-that-decided-it-were-found-by-a-few-close-reads-of-the-code-and-the-whole-plan.md)).
 
 - **Start it:** nothing to say; Claude starts it for sizable work. You can also say "plan <the work>".
-- **Step by step:** [how-to/plan-step.md](how-to/plan-step.md): what Claude asks `ce-plan` for every time and why, how the readers are launched, and what happens to their faults.
-- **Lives in:** the `ce-plan` and `ce-doc-review` skills of the compound-engineering plugin (an add-on pack of skills installed into Claude Code), under `~/.claude/plugins/`. The plugin updates itself (the TODO's start check names the live version). The readers: [plan-readers.workflow.js](plan-readers.workflow.js) in this folder.
+- **Step by step:** [how-to/plan-step.md](how-to/plan-step.md): what to look at first, how the readers are launched, and what happens to their faults.
+- **Lives in:** Claude Code itself, and [plan-readers.workflow.js](plan-readers.workflow.js) in this folder for the readers. The compound-engineering plugin's `ce-plan` skill is there when a job is worth its extra checking.
 
 ### 3. Build
 
-Claude builds from the plan and picks how: plain hands-on work for pieces that must land one after another, or a Workflow script (a script that runs several helper agents side by side) when the work splits into independent pieces. Both are built into Claude Code and get better with it. Each build unit's session opens with a brief on that unit.
+Claude builds from the plan, looks at the result running for real, and picks how: plain hands-on work for pieces that must land one after another, or a Workflow script (a script that runs several helper agents side by side) when the work splits into independent pieces. Both are built into Claude Code and get better with it. Each build unit's session opens with a brief on that unit.
 
-- **Start it:** your go-ahead on the plan. When the answer is clearly yes ([what counts](principles.md#who-decides-what)), Claude checks there is room in its working memory (the context window; see the window check under Always on) and goes without waiting.
+- **Start it:** your go on the job covers the build too. Once the plan has been read and fixed, Claude checks there is room in its working memory (the context window; see the window check under Always on) and goes on. It stops only for a call in the plan that is yours ([which ones](principles.md#who-decides-what)).
 - **Lives in:** Claude Code itself. The compound-engineering plugin's `ce-work` build skill isn't used: it moves the work off main onto a new branch without asking, and every session shares one copy of this repo on main ([how-to/plan-step.md](how-to/plan-step.md#never-start-ce-work) keeps `ce-plan` from starting it).
 
-### 4. Review (the deep review we call ultramode)
+### 4. Code review (today: ultramode)
 
-The deep review at the end of a milestone or feature: whole files, specialist reviewers including one whose only job is to break the code, and every finding checked against the real code before anything is fixed.
+This reviews the finished code; the plan read in step 2 reviews the plan. It comes at the end of a milestone or feature: whole files, specialist reviewers including one whose only job is to break the code, and every finding checked against the real code before anything is fixed.
 
 - **Start it:** Claude runs it on its own at a milestone. For sizable work, START HERE names it (a whole-file review of everything since the work began, then `/distill`) until it runs. You can also ask for an "ultramode code review", "a deep review before we move on", or "review what we just built".
 - **Lives in:** [projects/skills/ultramode-code-review/](../projects/skills/ultramode-code-review/SKILL.md). Step by step: [how-to/code-review.md](how-to/code-review.md).
@@ -95,9 +105,9 @@ These fire by themselves.
 - [principles.md](principles.md): the rules underneath every play.
 - [cheat-sheet.md](cheat-sheet.md): when X happens, say Y.
 - [how-to/session-chains.md](how-to/session-chains.md): hand off from one session to a named successor.
-- [how-to/plan-step.md](how-to/plan-step.md): the plan step, step by step.
+- [how-to/plan-step.md](how-to/plan-step.md): the plan and the plan read, step by step.
 - [how-to/code-review.md](how-to/code-review.md): the ultramode code review, step by step.
-- [plan-readers.workflow.js](plan-readers.workflow.js): the three blind readers that finish the plan step (step 2).
+- [plan-readers.workflow.js](plan-readers.workflow.js): the three blind readers, today's plan read (step 2).
 - [TODO.md](TODO.md): the queue for work on how we work. A session starts at its START HERE line.
 - [docs/landmines.md](docs/landmines.md): the known traps in the tools and setup this work runs on, by area.
 - [docs/insights/](docs/insights/): the lessons that work has paid for, one numbered note each. Sessions start in this folder, so `/brief` finds them here and `/distill` adds to them here.
@@ -106,7 +116,7 @@ These fire by themselves.
 
 - **Hooks:** [projects/hooks/](../projects/hooks/) holds the source; its [README](../projects/hooks/README.md) explains each hook. The live copies run from `~/.claude/hooks/` (`block-webfetch.sh`, `check-config-liveness.mjs` and `elite-engineer-session-start.sh`; the manifesto from `~/.claude/manifesto/`) and match the source byte for byte: a change edits both, then compares them.
 - **Skills we built:** [projects/skills/](../projects/skills/) holds brief and distill, squeaky-clean, ultramode-code-review, window and doc-audit. Claude Code loads them from `~/.claude/skills/`.
-- **Plugin skills:** `ce-plan` and `ce-doc-review` come from the compound-engineering plugin, installed under `~/.claude/plugins/`. It updates itself; its settings for this repo are in [.compound-engineering/config.yaml](../.compound-engineering/config.yaml).
+- **Plugin skills:** `ce-plan` comes from the compound-engineering plugin, installed under `~/.claude/plugins/`. It updates itself; its settings for this repo are in [.compound-engineering/config.yaml](../.compound-engineering/config.yaml).
 - **Lessons:** each project keeps its own `docs/insights/` folder, with the lessons that project's work discovered. `/distill` writes to it; `/brief` reads from it. For example: [the-back-nine](../projects/the-back-nine/docs/insights/), [burned](../projects/burned/docs/insights/), and [this folder's](docs/insights/), about how we work. Each one names the files it is about.
 - **Tools we built:** [tools/spin/](../tools/spin/README.md) opens numbered session chains as Terminal tabs. [tools/the-tower/](../tools/the-tower/README.md) is The Tower: a live picture of the open sessions, the messages between them, the cloud sessions they started and the weekly limit, at `http://localhost:9010/`, started at sign-in. Double-click a lamp to go to that session. It marks a session that asked you a question. It asks the cloud which cloud sessions are done, by itself every ten minutes while cloud work is live and when you press Check now, and it folds the done ones behind one chip. A read-only front door for looking from a phone (`door.mjs`) is built and not switched on.
 - **Claude's private memory:** under `~/.claude`, outside this public repo. Squeaky backs it up to a private GitHub copy at every close.

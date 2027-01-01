@@ -6,32 +6,13 @@ The queue for work on how we work. Sessions for it start in this folder.
 
 ## ▶ START HERE
 
-**Next: Briggsy's yes or no on the lighter plan step below. On a yes, make the edits listed there, then `/distill` the comparison. Nothing else is queued.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO (Act 5 after build 2; the early-withdrawal plan's reader faults before its U1).
+**Next: nothing is queued here; Briggsy names the next job.** The doc audit's fixes have all landed. Back Nine work runs in Back Nine sessions, from that project's TODO.
 
 **Check at start:** (1) CI: none open. The doc audit's fixes (`ceba647e`) passed "Verify the brief bench" (run `43354010439`) and "Verify The Back Nine" (run `43354010470`, for its `TODO.md`), and every push of 2026-11-12 before it is green. Playbook commits outside `docs/insights/` touch no CI path. (2) The weekly meter (`seven_day` in `~/.claude/statusline-meters.json`): 52% at 2026-11-13 02:23Z. (3) CE updates itself (3.38.1): `grep -A4 '"compound-engineering@every-marketplace"' ~/.claude/plugins/installed_plugins.json` names the live version. (4) `ListAgents` and `/window`. (5) Every spawn is Opus with its effort set.
 
-## The plan step: half of it, for games (waits for Briggsy's yes or no)
-
-Three Something Ate Gary plans were compared with their shortcut drafts: one checker per plan, a skeptic behind each, one helper on cost (Workflow `wf_d95206d3-6b0`, 2027-01-01). Of 153 listed catches:
-
-| | |
-|---|---|
-| Would have blocked a build from the draft | 0 |
-| Worse than minor, and really in the draft or left open by it | 9: research 7, `ce-doc-review` 2; the brief, the deepening and the second set of readers 0 |
-| Faults the long rewrite made itself, which the later steps then caught | 65, of them 35 worse than minor |
-| Plan faults every step missed, found by the builder, the code review or a later build | 33 |
-
-Cost per plan: 4.5M to 5.2M helper tokens and 60 to 152 minutes. Deepening plus `ce-doc-review` were 48% of the tokens and about half the minutes. Plans grew from 170 to 235 lines to between 412 and 661.
-
-**What it can't show:** nobody built from a draft, so "a builder would have hit it" is a judgement. Every draft had already had three blind readers (the computer players' draft was saved before its 27 reader faults were fixed), so a zero for the second set says nothing against the readers. All three are one game.
-
-**Recommended:** brief, research on the code and the rules, one short plan, the three blind readers, build, whole-file review, `/distill`. No deepening and no `ce-doc-review`. The Back Nine keeps the full step: a wrong number there doesn't show on a screen.
-
-**On a yes, edit:** README step 2 and the line under "The plays, in order"; `how-to/plan-step.md` ("What Claude asks `ce-plan` for", "What happens to the faults"); `principles.md` ("Sizable work runs the whole flow"); the cheat sheet's "Starting something big"; `~/.claude/CLAUDE.md`'s "A go on something big" line; the memory notes `feedback-pilot-owns-flow-and-tools` and the "plan step" line in `MEMORY.md`.
-
 ## Current state
 
-- **The flow and the plan step:** the five plays are in [README.md](README.md#the-plays-in-order) (the dev-process study plus Briggsy's yes, 2026-10-31), "sizable" is in [principles.md](principles.md#how-we-work), and the close rule is squeaky step 1. The plan step is ce-plan (Briggsy, 2026-11-12: "Ce-plan as the plan step - cool") ending with the three blind readers ("Love the three blind mice add-on!"): README step 2 and [how-to/plan-step.md](how-to/plan-step.md). On their first run, against the trial readers' list for the same plan, the readers found build 2, the six rulings, R4, U3's witness step and half of U5's shape-test claim again, and missed U6's flat Roth basis and `lifetimeTaxPaidReal`.
+- **The flow:** five steps, each judged by what is true when it is done, with the way there left to Claude (Briggsy's yes, 2027-01-01): [README.md](README.md#the-plays-in-order), [principles.md](principles.md#how-we-work) (which also defines "sizable") and the Session Protocol in `~/.claude/CLAUDE.md`. The close rule is squeaky step 1. The plan step is a look into the code and the rules, a short plan, and the plan read, today three blind readers: [how-to/plan-step.md](how-to/plan-step.md). Deepening and `ce-doc-review` are not required, and `ce-plan` is an option; the evidence is insight 029's 2027-01-01 extension.
 - **`ultramode-plan` is archived** at `projects/archive/skills/ultramode-plan/` (Briggsy: "This one warrants the archive, so our failure is out there for the world to see"), uninstalled and out of CI. The trial's record is in its `trial/` folder; its lessons are insight 029 and its extensions.
 - **No cheaper verifier models** (Briggsy, 2026-11-12: "forget my sonnet comment").
 - **CE facts README lacks:** since 3.37.1, ce-code-review's `julik-frontend-races-reviewer.md` is `frontend-races-reviewer.md` and `swift-ios-reviewer.md` is gone (`ultramode-code-review` names the new file since `bfc7a72b`). `~/.claude/CLAUDE.md`'s Claude-models-only line is the only off switch for CE's bake-off, and no other vendor's tool is installed.

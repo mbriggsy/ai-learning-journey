@@ -3,7 +3,7 @@ title: Thirteen times the helpers bought a plan that lost; the faults that decid
 date: 2026-11-12
 phase: the plan-step trial (ce-plan against ultramode-plan on the Back Nine's early-withdrawal charge)
 modules: [playbook/README.md, playbook/plan-readers.workflow.js, projects/the-back-nine/docs/plans/features/early-withdrawal-charge-build-spec.md, projects/archive/skills/ultramode-plan/trial/readers-verdicts.md]
-tags: [plan-step, trial, ce-plan, ultramode-plan, helpers, cost, weekly-meter, review-volume, close-read, blind-readers, builder, rules, owner, lenses, research, code-reading, findings-count]
+tags: [plan-step, trial, ce-plan, ultramode-plan, helpers, cost, weekly-meter, review-volume, close-read, blind-readers, builder, rules, owner, lenses, research, code-reading, findings-count, deepening, ce-doc-review, plan-read, shortcut, plan-length, self-made-faults, self-reported, attribution]
 ---
 
 ## Problem
@@ -38,3 +38,18 @@ A helper count is a cost, not coverage. Spend a plan step on a few close reads: 
 - Code review: one reviewer tracing a value through the code finds what many skimming the diff miss.
 - Any process scored by its activity (findings, tests, reviewers) instead of by a blind read of what it produced.
 - Choosing between two tools: a blind side-by-side on one real job settles what their feature lists cannot.
+
+## Extended (2027-01-01): a longer plan step mostly caught faults it had made itself
+
+Three Something Ate Gary features were planned twice. First a shortcut: one workflow mapped the code, wrote a draft of 170 to 235 lines and had three blind readers read it. Then the full step over the same file, the draft as source only: brief, research and rewrite, deepening, `ce-doc-review` with five to seven reviewers, three blind readers again. One checker per plan sorted every catch by where the fault came from, and a skeptic tried to knock each one down (Workflow `wf_d95206d3-6b0`). Of 153 listed catches:
+
+- None would have blocked a build from the draft.
+- Nine were worse than minor and really in the draft or left open by it: research found seven, `ce-doc-review` two, and the brief, the deepening and the second readers none.
+- 65 were faults the rewrite, two to four times the draft's lines, had made itself. 35 of those were worse than minor, and the later steps were busy catching them.
+- 33 more plan faults got past every step, and the builder, the code review or a later build found them.
+
+The full step cost 4.5M to 5.2M helper tokens and 60 to 152 minutes a plan; the deepening and `ce-doc-review` were about half of both. So both stopped being required: the plan step is now a look into the code and the rules, a short plan, and a cold read.
+
+**The planners' own account pointed the other way.** Their commit messages listed strong catches for every step. The three picked as the best examples all failed the check: two were faults of the long process, and the draft already had the third right. A step's own list of catches can't judge the step. For each catch, ask where the fault came from.
+
+**What it can't show.** Nobody built from a draft, so what a builder would have hit is a judgement. The drafts had already been through three readers (one of them without the fixes), so the second readers' zero says nothing against the plan read. All three plans are one game.

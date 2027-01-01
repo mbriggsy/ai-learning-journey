@@ -28,7 +28,7 @@ If the agent defers to me on a technical call out of politeness, nothing catches
 The loop:
 
 1. **I set a vision and a quality bar.** Usually via a locked product specification — see [`projects/burned/docs/PRODUCT-SPECIFICATION.md`](projects/burned/docs/PRODUCT-SPECIFICATION.md) for what that looks like in practice.
-2. **The agent plans** using codified planning skills (e.g. `/ce:plan`) that run parallel research subagents, enforce forcing-function sections (interaction graph, state lifecycle risks, API surface parity), and end with a hard "NEVER CODE" gate.
+2. **The agent plans.** It looks into the code and the rules the job depends on, writes a short plan, and has someone who didn't write it read it cold. No product code is written in this step.
 3. **A fresh agent session executes** against the plan. Tests drive the implementation loop — tests are the spec, not documentation after the fact.
 4. **The agent reviews its own work** via orchestrated specialist subagents: pr-test-analyzer, code-reviewer, comment-analyzer, code-simplifier, type-design-analyzer, silent-failure-hunter. Each has a narrow job and runs in parallel.
 5. **I approve outcomes, not code.** I check whether the deliverable meets the vision and the quality bar. I don't audit the TypeScript. I literally can't — see "The setup" — but also by design, because auditing code is the exact work I'm trying to factor out.
@@ -69,7 +69,7 @@ These aren't experiments — they're the scaffolding that keeps the methodology 
 
 - **[`projects/hooks/`](projects/hooks/)** — Claude Code hooks for session discipline. A `SessionStart` hook loads the Elite Engineer manifesto (the quality bar) into every session, and a `PreToolUse` hook blocks WebFetch, which has no timeout. No hook enforces `/brief` or `/distill`: the next step named in the TODO's START HERE line at every session close is what runs them ([playbook/principles.md](playbook/principles.md#how-we-work)).
 - **[`projects/skills/`](projects/skills/)** — custom Claude Code skills built on top of the agentic workflow. `doc-audit` (5 specialized agents, 4 iterations, 100% pass rate on BURNED's documentation), `distill-and-brief`, a forthcoming `/product-specification` skill scaffolded from lessons learned during BURNED's spec authoring.
-- **[`playbook/`](playbook/)** — the front door to how I work with Claude: the plays we run for sizable work (brief → deepened plan → build → whole-file review → distill → close → hand off), the principles under them, a cheat sheet, and how-tos.
+- **[`playbook/`](playbook/)** — the front door to how I work with Claude: the plays we run for sizable work (brief → plan, read cold by someone who didn't write it → build → code review → distill → close → hand off), the principles under them, a cheat sheet, and how-tos.
 
 ### Earlier work
 

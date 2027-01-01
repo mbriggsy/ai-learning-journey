@@ -132,9 +132,9 @@ request-ID-based supersession.
 
 ```mermaid
 flowchart LR
-    BRIEF["/brief"] -->|"lessons in view"| PLAN["Plan, deepened\nand checked"]
+    BRIEF["/brief"] -->|"lessons in view"| PLAN["Plan, then\nthe plan read"]
     PLAN --> BUILD["Build"]
-    BUILD --> REVIEW["Whole-file review"]
+    BUILD --> REVIEW["Code review"]
     REVIEW --> DISTILL["/distill"]
     DISTILL --> COMMIT["Commit"]
 

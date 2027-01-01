@@ -1,14 +1,13 @@
 # TODO: Something Ate Gary
 
 ## START HERE
-**Four sessions work side by side, each on one job.** Find yours in the table, read "For everyone", then your own part.
+**Three sessions work side by side, each on one job.** Find yours in the table, read "For everyone", then your own part.
 
 | Session | Job | Folder, branch | Test ports |
 |---|---|---|---|
 | sag-7, leads | The painted version: the review's fixes, the voice, the swap, and every merge | `C:/wt/gary-build`, `sag/look` | 8789 to 8792 |
 | sag-11 | The Copycat: the build, plan `007` (sag-8 planned it) | `C:/wt/gary-copycat`, `sag/copycat` | 8793 to 8795 |
 | sag-13 | Computer players for empty chairs: three readers, then the build, plan `008` (sag-9 planned it) | `C:/wt/gary-crew`, `sag/crew` | 8796 to 8798 |
-| next, after the merges | The cartoon ending: built by sag-12 and ready to merge. U7 of plan `006` is left | `C:/wt/gary-cartoon`, `sag/cartoon` | 8799 to 8801 |
 
 **Where it stands.** `sag/look` holds the whole painted version: every screen on the main board and the phones, eleven characters at 3 to 10 players, everyone on the board moving, the narrator, and stand-in effects. Nobody has seen it on the real TV or a real phone. Briggsy said "look is good" of the first painted screens and "Names are good" of the Quitter, the Safety Officer and the Clone. The family hasn't played any version yet, and may tonight, 12-31.
 
@@ -43,13 +42,13 @@ The plan is done: brief, `ce-plan`, the full document check, three blind readers
 4. Then steps 5 and 6 below, and the message to Briggsy that the plan's Definition of Done names.
 - Working notes behind the plan: `C:/wt/gary-notes/plan-007/` (`u3-trial/` is U3 built once on copies). The builder needs only the plan.
 
-### The cartoon ending: built, and its last step
-**U1 to U6 are built, reviewed twice and pushed on `sag/cartoon`** (sag-12), with `sag/look` at `9671e3b83` merged in. 184 tests, a clicked game and every photo pass. After the votes the main board plays the night: title, one painted scene for each thing that happened, every card laid out, then the airlock, then the winner. sag-7 may merge it before the other two.
+### The cartoon ending: built and merged
+**U1 to U6 are built, reviewed twice and pushed on `sag/cartoon`** (sag-12), and merged into `sag/look` (`d97b5cf57`). 184 tests, both browser games and every photo pass there. After the votes the main board plays the night: title, one painted scene for each thing that happened, every card laid out, then the airlock, then the winner.
 1. **Two things wait on Briggsy, holding nothing up.** Can he follow a swap, or are seven seconds too short? (The number is one line in `src/client/beats.ts`, and the cards follow it.) And which jokes go? He has the pictures, the joke list, five questions and a 48-second video of a whole night; copies are in `C:/wt/gary-notes/plan-006/tools/`.
-2. **U7, for a fresh session,** once the Copycat and the computer players are in `sag/look`: plan `006`, unit U7, thirteen steps, then a review of what it changed and `/distill`. Three things to know first:
-   - With a Copycat a swap can come before the Monsters wake, so the meeting's and the Superfan's lines need their "were dealt" form (step 8). Today they never check who still holds the card.
-   - A round with a Copycat has six phases. `ResultScreen` in `tv.tsx` picks the jokes with `Math.floor(phaseNo / 5)`: give it the same count `sound.ts` uses by then.
-   - Computer players: `lastCard(claims, seat)` from `src/game/claims.ts`, and `bot` on a result seat is left out for a person. The board shows a speech mark and the card's bare name, never "says ...".
+2. **The film's U7 is split** (sag-7, 2026-12-31): each build adds its own scenes when it takes `sag/look` in, then has that change reviewed with the rest of its branch. The steps are in plan `006`, unit U7.
+   - **sag-11, the Copycat: steps 2 to 9.** `pnpm typecheck` stays red until `copycat-looks` has its seconds in `beats.ts`, its scene in `film.ts`, its words and six bubbles in `film-words.ts` and its `WHEN` in `film-screen.tsx`. A swap can now come before the Monsters wake, so the meeting's and the Superfan's lines need their "were dealt" form (step 8): today they never check who still holds the card. A round with a Copycat has six phases, and `ResultScreen` in `tv.tsx` picks the jokes with `Math.floor(phaseNo / 5)`: give it the count `sound.ts` uses. The narrator has no line for the scene, and it needs none.
+   - **sag-13, computer players: steps 10 and 11.** The plug on the helmets, and the claims beside an actor and in the closing: a speech mark and the card's bare name, never "says ...". `bot` is left out for a person.
+   - **Both:** put the Copycat in the random nights of `test/film.test.ts`. Its count of every joke (88) goes up with yours, so raise it. Add true nights to `NIGHTS` in `test/photos.mjs` and open the photos at ten players.
 3. **On the real TV, after the swap:** do the cuts land on time, and can the shelf be read from the couch at ten players?
 - **New keyframes or class names in `film.css`:** look for the name in `tv.css` and `base.css` first. Three clashed (insight 023).
 - **A new scene** needs its moments in `MOMENTS` and a true night in `NIGHTS`, both in `test/photos.mjs`. The film part runs by `ten`, `seven`, `five`, `three` or `still`, side by side, under a minute.
@@ -91,7 +90,7 @@ A note from him that changes the rules or the timers gets the whole playbook. A 
 1. **Playable rough game.** Built, on the branch, and played by Briggsy.
 2. **Fair role mixes.** (Built, on the branch.) For each table size, deal only mixes that come out reasonably even in practice games. `docs/big-bets/06-fair-roles.md` has the first numbers: 35% to 83% wins for the honest side, depending on the mix, with simple bots.
 3. **The good-looking version.** Built and reviewed, on `sag/look`, with its narrator; his "swap it" is left (START HERE).
-4. **The cartoon ending.** Built and reviewed, on `sag/cartoon`; the Copycat's and the computer players' parts are left (START HERE). `docs/big-bets/02-the-cartoon-ending.md`.
+4. **The cartoon ending.** Built, reviewed and merged into `sag/look`; the Copycat's and the computer players' parts come with those builds (START HERE). `docs/big-bets/02-the-cartoon-ending.md`.
 
 ## Later
 - **The copycat** (being built, START HERE), the box game's twelfth character: looks at a card and becomes it. It has to see something before it chooses, so it needs a second turn in the night. No other card does, which is why everyone can tap at once. **Briggsy's idea, 2026-12-31: do both right away.** The Copycat picks a player, sees that card at once, and gets that card's question straight after, in the same night. That is safe to show early: it is the card as dealt, before any swap. To keep it from giving them away, every phone gets a second question in a round with the Copycat on the card list. Still to settle: whoever ends up holding the Copycat card counts as what it copied, and may not know it.

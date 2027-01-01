@@ -2,6 +2,7 @@
 // Export only the class and the default handler: anything else crashes the runner at boot (BURNED insight 022).
 import { routePartykitRequest, Server, type Connection } from 'partyserver'
 import { MIXES } from '../game/mixes'
+import { MAX_PLAYERS } from '../game/roles'
 import { isConnected, newRoom, readSaved, nextDeadline, step, type Event, type Room } from '../game/round'
 import { parseMessage, ROOM_CODE, type FromScreen, type ToScreen } from './messages'
 import { phoneView, publicView } from './views'
@@ -23,6 +24,7 @@ interface Screen {
 const PING_EVERY = 10_000
 const SILENT_FOR = 25_000
 
+const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('')
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
 
 export class GaryRoom extends Server<Env> {
@@ -107,10 +109,16 @@ export class GaryRoom extends Server<Env> {
     if (screen.kind !== 'phone' || !this.room || !screen.token) return
     if (m.type === 'join') {
       if (screen.player) return
-      const id = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('')
+      const id = newId()
       return this.seat(connection, screen, id, { type: 'join', id, token: screen.token, name: m.name })
     }
     if (!screen.player || m.type === 'pong') return
+    if (m.type === 'fill') {
+      // No phone can have such a token, so nobody can sit down as a machine.
+      const seats = Array.from({ length: MAX_PLAYERS }, () => ({ id: newId(), token: `machine ${newId()}` }))
+      await this.apply({ ...m, by: screen.player, seats }, connection)
+      return
+    }
     await this.apply({ ...m, by: screen.player }, connection)
   }
 

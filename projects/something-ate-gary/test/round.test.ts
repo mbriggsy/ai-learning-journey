@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { EXCUSE_AFTER, GONE_AFTER, LIMITS, nextDeadline, readSaved } from '../src/game/round'
-import { Table } from './helpers'
+import { MACHINES } from '../src/bots/crew'
+import { canPlay } from '../src/bots/deck'
+import type { Role } from '../src/game/roles'
+import { EXCUSE_AFTER, GONE_AFTER, LIMITS, nextDeadline, readSaved, step } from '../src/game/round'
+import { publicView } from '../src/server/views'
+import { mixes, Table } from './helpers'
 
 describe('a whole round', () => {
   it('goes from lobby to result and round again, at every table size', () => {
@@ -434,5 +438,109 @@ describe('a room saved by an older version', () => {
       const { pausedAt: _, ...older } = room
       expect(readSaved(older, now + 5_000)).toEqual(room)
     }
+  })
+})
+
+describe('machines in the empty chairs', () => {
+  const bots = (t: Table) => t.room.players.filter((p) => p.bot)
+  const join = (t: Table, id: string, name: string) => t.do({ type: 'join', id, token: `t${id}`, name }).problem
+
+  it('sit down when the captain asks, each at most once, in an order that changes', () => {
+    const t = new Table(1).fill(5)
+    expect(t.room.players).toHaveLength(5)
+    expect(new Set(bots(t).map((p) => p.bot)).size).toBe(4)
+    expect(t.room.players.map((p) => p.badge)).toEqual([1, 2, 3, 4, 5])
+    const same = t.room
+    expect(t.fill(5).room.players, 'a second tap of the same button').toEqual(same.players)
+    expect(t.fill(6).room.players).toHaveLength(6)
+    expect(bots(t.fill(10)).map((p) => p.bot).sort()).toEqual(MACHINES.map((m) => m.key).sort())
+    expect(t.fill(10).room.players).toHaveLength(10)
+    const first = new Set(Array.from({ length: 30 }, (_, seed) => bots(new Table(1, seed).fill(2))[0]!.bot))
+    expect(first.size).toBeGreaterThan(4)
+  })
+  it('sit down for nobody else, and never during a round', () => {
+    expect(new Table(3).fill(5, 'p1').room.players).toHaveLength(3)
+    expect(new Table(3).to('talk').fill(5).room.players).toHaveLength(3)
+    expect(new Table(3).to('result').fill(5).room.players).toHaveLength(5)
+  })
+  it('never take a name somebody has', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const t = new Table(0, seed)
+      join(t, 'p0', 'CHIRP')
+      expect(bots(t.fill(10)).map((p) => p.bot)).not.toContain('chirp')
+      expect(t.room.players).toHaveLength(9)
+    }
+  })
+  it('are never the captain, and a restart drops the people and not them', () => {
+    const t = new Table(2).fill(5)
+    for (const p of t.room.players) t.do({ type: 'disconnect', id: p.id })
+    expect(t.room.players.map((p) => p.droppedAt === null)).toEqual([false, false, true, true, true])
+    t.do({ type: 'tick' }, 60_000)
+    expect(t.room.captain).toBeNull()
+    expect(t.do({ type: 'connect', id: 'p1' }).room.captain).toBe('p1')
+  })
+  it('end no phase by being finished: only a person does that', () => {
+    const t = new Table(1).fill(4).to('night'), start = t.room.startedAt
+    const pick = (i: number) => t.do({ type: 'choose', by: t.seats[i]!.id, phaseNo: t.room.phaseNo, pick: t.goodPick(i) }, 500)
+    for (const i of [1, 2, 3]) pick(i)
+    expect(nextDeadline(t.room)).toBe(start + 45_000)
+    pick(0)
+    expect(nextDeadline(t.room)).toBe(start + 12_000)
+    // The other way round: the person first. Then the night ends when the last machine is in, and not before its shortest time.
+    const u = new Table(1).fill(4).to('night')
+    u.do({ type: 'choose', by: 'p0', phaseNo: u.room.phaseNo, pick: u.goodPick(0) })
+    expect(nextDeadline(u.room)).toBe(u.room.startedAt + 45_000)
+    for (const i of [1, 2, 3]) u.do({ type: 'choose', by: u.seats[i]!.id, phaseNo: u.room.phaseNo, pick: u.goodPick(i) })
+    expect(nextDeadline(u.room)).toBe(u.room.startedAt + 12_000)
+  })
+  it('get up for a person, the newest first, and only between rounds', () => {
+    const t = new Table(2).fill(10).to('result')
+    t.do({ type: 'disconnect', id: 'p1' }, 1_000)
+    t.now += GONE_AFTER + 60_000
+    const newest = t.room.players.at(-1)!
+    expect(join(t, 'g', 'Guest')).toBeUndefined()
+    expect(t.room.players.map((p) => p.id)).toContain('p1')
+    expect(t.room.players).not.toContainEqual(newest)
+    expect(join(t.to('talk'), 'h', 'Hal')).toBe('Every chair is taken until this round ends. Try again then.')
+    for (const p of bots(t.to('result'))) t.do({ type: 'remove', by: 'p0', phaseNo: t.room.phaseNo, id: p.id })
+    expect(t.room.players).toHaveLength(3)
+    expect(t.room.round!.seats.filter((s) => s.bot), 'the result still knows who was a machine').toHaveLength(7)
+    expect(publicView(t.room).result!.seats.filter((s) => s.bot)).toHaveLength(7)
+  })
+  it('say "players" where not everyone is a person', () => {
+    expect(new Table(1).fill(2).tap('start').problem).toBe('It takes 3 players. The station counts 2.')
+  })
+  it('are dealt only the card lists they can play, and then the last one may come again', () => {
+    const noQuitter = (cards: readonly Role[]) => !cards.includes('leaver')
+    const starts = (t: Table, canPlay: (cards: readonly Role[]) => boolean) => Array.from({ length: 12 }, () => {
+      t.room = step(t.to('result').room, { type: 'next', by: 'p0', phaseNo: t.room.phaseNo }, { now: t.now, rng: t.rng, mixes, canPlay }).room
+      return t.room.round!.mix.includes('leaver')
+    })
+    expect(starts(new Table(1).fill(5), noQuitter)).not.toContain(true)
+    expect(starts(new Table(5), noQuitter)).toContain(true)
+    const only = mixes[5]![0]!.cards
+    const t = new Table(1).fill(5)
+    expect(starts(t, (cards) => cards === only)).toHaveLength(12)
+    expect(t.room.lastMix!.index, 'one left: two rounds running').toBe(0)
+    const none = step(t.to('result').room, { type: 'next', by: 'p0', phaseNo: t.room.phaseNo }, { now: t.now, rng: t.rng, mixes, canPlay: () => false })
+    expect(none.problem).toBe('The station has no cards for 5 players.')
+    expect(canPlay(only)).toBe(true)
+  })
+  it('join a room that an older build saved, in any phase', () => {
+    for (const phase of ['lobby', 'deal', 'night', 'talk', 'vote', 'result'] as const) {
+      const t = phase === 'lobby' ? new Table(3) : new Table(3).to(phase)
+      const old = structuredClone(t.room)
+      if (old.round) delete (old.round as Partial<typeof old.round>).claims
+      t.room = readSaved(old, t.now)
+      if (phase !== 'lobby') t.to('result')
+      t.fill(6).to('talk')
+      expect(t.seats).toHaveLength(6)
+      t.to('result')
+    }
+  })
+  it('leave no trace of themselves at a table of people', () => {
+    const t = new Table(4).to('result')
+    expect(JSON.stringify(publicView(t.room))).not.toContain('bot')
+    expect(JSON.stringify(t.room)).not.toContain('bot')
   })
 })

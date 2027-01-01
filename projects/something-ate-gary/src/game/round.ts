@@ -1,9 +1,11 @@
 // The round: one room's whole state, and the one function that changes it.
 // Pure: the time, the dice and every id come in from outside. See docs/plans/001, and 003 for the phases.
 import {
-  choiceNeeded, deal, judge, randomChoice, resolveNight,
+  choiceNeeded, deal, judge, randomChoice, resolveNight, shuffle,
   type Deal, type Night, type Rng, type Verdict,
 } from './engine'
+import { MACHINES } from '../bots/crew'
+import { canPlay } from '../bots/deck'
 import { claimProblem, MOST_CLAIMS, type Claim, type Said, type Talk } from './claims'
 import { answers, questionFor, toChoice, type Pick, type Question } from './questions'
 import { MAX_PLAYERS, MIN_PLAYERS, type Role } from './roles'
@@ -87,6 +89,8 @@ export type Event =
   | { type: 'disconnect'; id: string }
   | { type: 'talk-length'; by: string; minutes: TalkMinutes }
   | { type: 'remove'; by: string; phaseNo: number; id: string }
+  /** Machines take chairs until there are `to` players in all, so a second tap of the same button adds nobody. */
+  | { type: 'fill'; by: string; phaseNo: number; to: number; seats: { id: string; token: string }[] }
   | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready'; by: string; phaseNo: number }
   | { type: 'choose'; by: string; phaseNo: number; pick: Pick }
   | { type: 'vote'; by: string; phaseNo: number; seat: number }
@@ -96,7 +100,13 @@ export type Event =
   /** The laptop slept, or the server was down, so nobody could play while the clock ran. */
   | { type: 'was-away' }
 
-export interface Outside { now: number; rng: Rng; mixes: Readonly<Record<number, readonly Mix[]>> }
+export interface Outside {
+  now: number
+  rng: Rng
+  mixes: Readonly<Record<number, readonly Mix[]>>
+  /** Which of them are dealt at a table with a machine. */
+  canPlay?: (cards: readonly Role[]) => boolean
+}
 /** `problem` is a sentence for the one phone that asked. Late taps have none: they are just ignored. */
 export interface Result { room: Room; problem?: string }
 
@@ -120,6 +130,8 @@ export function readSaved(saved: Room, now: number): Room {
 
 export const isPaused = (room: Room): boolean => room.pausedAt != null
 export const isConnected = (p: Player): boolean => p.droppedAt === null
+/** With a machine at the table, not everyone is a person. */
+const folk = (room: Room): string => (room.players.some((p) => p.bot) ? 'players' : 'people')
 const goneFor = (p: Player, now: number): number => (p.droppedAt === null ? 0 : now - p.droppedAt)
 export const seatOf = (room: Room, id: string): number | null => {
   const i = room.round?.seats.findIndex((s) => s.id === id) ?? -1
@@ -133,10 +145,12 @@ export const since = (room: Room, now: number): number => (room.pausedAt ?? now)
 
 /**
  * The captain is the first connected player in join order, and during a round someone who is in it. A captain whose
- * phone drops keeps the job for a while, so it doesn't jump to whoever is awake each time a screen goes dark.
+ * phone drops keeps the job for a while, so it doesn't jump to whoever is awake each time a screen goes dark. Never a
+ * machine: a round waits for a person to start it.
  */
 function chooseCaptain(room: Room, now: number): string | null {
-  const seated = room.round ? room.players.filter((p) => seatOf(room, p.id) !== null) : room.players
+  const people = room.players.filter((p) => !p.bot)
+  const seated = room.round ? people.filter((p) => seatOf(room, p.id) !== null) : people
   const choose = (from: Player[]): string | null => {
     const first = from.findIndex(isConnected)
     const holder = from.findIndex((p) => p.id === room.captain)
@@ -144,7 +158,7 @@ function chooseCaptain(room: Room, now: number): string | null {
     return from[first]?.id ?? null
   }
   // Between rounds, with nobody from the last one here, anyone may take over.
-  return choose(seated) ?? (room.phase === 'result' ? choose(room.players) : null)
+  return choose(seated) ?? (room.phase === 'result' ? choose(people) : null)
 }
 
 /** Their phone now says "You are in next round". Keep that true if it locks while they wait: they have nothing to tap. */
@@ -181,7 +195,8 @@ function phaseDeadline(room: Room): number {
   const { round, phase } = room
   if (!round || phase === 'talk' || phase === 'lobby' || phase === 'result') return room.endsAt
   // Nobody has done anything yet: the phones may all be asleep, or the server just restarted. Wait it out.
-  if (!round.done.some(Boolean)) return room.endsAt
+  // Machines never sleep, so they don't count here.
+  if (!round.seats.some((s, i) => !s.bot && round.done[i])) return room.endsAt
   let all = room.startedAt + LIMITS[phase].min
   round.seats.forEach((seat, i) => {
     if (round.done[i]) return
@@ -225,13 +240,13 @@ function apply(room: Room, e: Event, out: Outside): string | void {
       if (same && !longGone.includes(same)) return 'Someone here already has that name.'
       if (same) leave(same)
       if (room.players.length >= MAX_PLAYERS) {
-        const oldest = longGone.sort((a, b) => a.droppedAt! - b.droppedAt!)[0]
-        if (!oldest) return 'The station is full. Ten people is the limit.'
-        leave(oldest)
+        const machine = room.players.findLast((p) => p.bot)
+        if (machine && !between) return 'Every chair is taken until this round ends. Try again then.'
+        const makesWay = machine ?? longGone.sort((a, b) => a.droppedAt! - b.droppedAt!)[0]
+        if (!makesWay) return 'The station is full. Ten people is the limit.'
+        leave(makesWay)
       }
-      let badge = 1
-      while (room.players.some((p) => p.badge === badge)) badge++
-      room.players.push({ id: e.id, token: e.token, name, badge, droppedAt: null })
+      room.players.push({ id: e.id, token: e.token, name, badge: freeBadge(room), droppedAt: null })
       promiseNextRound(room, e.id)
       return
     }
@@ -244,7 +259,7 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     }
     case 'disconnect': {
       const p = room.players.find((x) => x.id === e.id)
-      if (p && p.droppedAt === null) p.droppedAt = out.now
+      if (p && p.droppedAt === null && !p.bot) p.droppedAt = out.now
       return
     }
     case 'talk-length':
@@ -253,6 +268,17 @@ function apply(room: Room, e: Event, out: Outside): string | void {
     case 'remove':
       if (captain && between && e.id !== e.by) room.players = room.players.filter((p) => p.id !== e.id)
       return
+    case 'fill': {
+      if (!captain || !between) return
+      const free = shuffle(MACHINES.filter((m) => !room.players.some((p) => p.bot === m.key || sameName(p.name, m.name))), out.rng)
+      for (const { id, token } of e.seats) {
+        if (room.players.length >= Math.min(e.to, MAX_PLAYERS)) return
+        const machine = free.pop()
+        if (!machine) return
+        room.players.push({ id, token, name: machine.name, badge: freeBadge(room), droppedAt: null, bot: machine.key })
+      }
+      return
+    }
     case 'start':
     case 'next': {
       if (!captain || room.phase !== (e.type === 'start' ? 'lobby' : 'result')) return
@@ -319,6 +345,12 @@ function apply(room: Room, e: Event, out: Outside): string | void {
   }
 }
 
+function freeBadge(room: Room): number {
+  let badge = 1
+  while (room.players.some((p) => p.badge === badge)) badge++
+  return badge
+}
+
 /** Write down what a person says. */
 function say(room: Room, seat: number, says: Said[], now: number): string | void {
   const round = room.round!
@@ -361,9 +393,9 @@ function enter(room: Room, phase: Phase, now: number): void {
   room.endsAt = phase === 'lobby' || phase === 'result' ? null : now + phaseLength(room)
 }
 
-function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
+function startRound(room: Room, { now, rng, mixes, canPlay: plays = canPlay }: Outside): string | void {
   const awake = room.players.filter(isConnected).length
-  if (awake < MIN_PLAYERS) return `It takes ${MIN_PLAYERS} people. The station counts ${awake}.`
+  if (awake < MIN_PLAYERS) return `It takes ${MIN_PLAYERS} ${folk(room)}. The station counts ${awake}.`
   // Phones doze off while people laugh at the result. Whoever just played gets a card, asleep or not.
   // So does whoever waited for this round. The talk was long and not theirs, so their time counts from its result.
   const asleepFor = (p: Player) => (room.round && seatOf(room, p.id) === null ? Math.min(goneFor(p, now), now - room.startedAt) : goneFor(p, now))
@@ -372,9 +404,11 @@ function startRound(room: Room, { now, rng, mixes }: Outside): string | void {
   room.lastPlayed = here.map((p) => p.id)
   const options = mixes[n] ?? []
   const last = room.lastMix?.players === n ? room.lastMix.index : -1
-  const choices = options.map((_, i) => i).filter((i) => i !== last || options.length === 1)
+  // First what this table can play, then never the same twice running, unless it is all there is.
+  const usable = options.map((_, i) => i).filter((i) => !here.some((p) => p.bot) || plays(options[i]!.cards))
+  const choices = usable.filter((i) => i !== last || usable.length === 1)
   const index = choices[Math.floor(rng() * choices.length)]
-  if (index === undefined) return `The station has no cards for ${n} people.`
+  if (index === undefined) return `The station has no cards for ${n} ${folk(room)}.`
   room.lastMix = { players: n, index }
 
   const mix = [...options[index]!.cards]

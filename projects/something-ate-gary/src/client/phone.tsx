@@ -396,7 +396,8 @@ const captainName = (view: PhoneView): string => view.players.find((p) => p.id =
 const here = (view: PhoneView): number => view.players.filter((p) => p.connected).length
 const shortOf = (view: PhoneView): string | null => {
   const missing = MIN_PLAYERS - here(view)
-  return missing > 0 ? `${missing} more ${missing === 1 ? 'person' : 'people'} needed` : null
+  const [one, more] = view.players.some((p) => p.bot) ? ['player', 'players'] : ['person', 'people']
+  return missing > 0 ? `${missing} more ${missing === 1 ? one : more} needed` : null
 }
 
 function Lobby({ view, send, problem, sending }: PhaseProps) {
@@ -431,7 +432,7 @@ function Waiting({ view }: PhaseProps) {
     <Airlock>
       <h1>You are in next round</h1>
       <p>This one started without you. Watch the main board and judge people.</p>
-      <p className="aside">{view.players.filter((p) => p.seat !== null).length} people are playing now.</p>
+      <p className="aside">{view.players.filter((p) => p.seat !== null).length} {view.players.some((p) => p.bot) ? 'players' : 'people'} are playing now.</p>
     </Airlock>
   )
 }

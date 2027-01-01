@@ -13,6 +13,8 @@ export interface PublicPlayer {
   connected: boolean
   /** Place in this round, or null for someone waiting for the next one. */
   seat: number | null
+  /** Which machine this is. Left out for a person. */
+  bot?: string
 }
 
 /** What happened to the card a player was dealt: a swap for another Monster is still a swap. */
@@ -21,7 +23,9 @@ export type Moved = 'stayed' | 'swapped' | 'came-back'
 export interface RoundResult {
   seats: { id: string; name: string; badge: number; dealt: Role; final: Role; moved: Moved; vote: number | null; out: boolean; won: boolean
     /** Went out only because this seat, a `dragger`, had voted for them. Compare with null: seat 0 is a real answer. */
-    takenBy: number | null }[]
+    takenBy: number | null
+    /** Which machine this is, also when it has been removed since. Left out for a person. */
+    bot?: string }[]
   vats: { dealt: Role[]; final: Role[]; moved: Moved[] }
   events: NightEvent[]
   winner: Verdict['winner']
@@ -88,7 +92,7 @@ export function publicView(room: Room): PublicView {
     pausedAt: room.pausedAt ?? null,
     talkMinutes: room.talkMinutes,
     players: room.players.map((p) => ({
-      id: p.id, name: p.name, badge: p.badge, connected: isConnected(p), seat: seatOf(room, p.id),
+      id: p.id, name: p.name, badge: p.badge, connected: isConnected(p), seat: seatOf(room, p.id), ...(p.bot ? { bot: p.bot } : {}),
     })),
     captain: room.captain,
     mix: room.round && ROLES.flatMap((role) => {
@@ -111,6 +115,7 @@ function resultOf(room: Room): RoundResult | null {
       dealt: night.dealt.seats[i]!, final: night.final.seats[i]!, moved: moved.seats[i]!,
       vote: round.votes[i]!, out: verdict.out.includes(i), won: verdict.winners.includes(i),
       takenBy: verdict.taken?.find((t) => t.seat === i)?.by ?? null,
+      ...(s.bot ? { bot: s.bot } : {}),
     })),
     vats: { dealt: night.dealt.vats, final: night.final.vats, moved: moved.vats },
     events: night.events,

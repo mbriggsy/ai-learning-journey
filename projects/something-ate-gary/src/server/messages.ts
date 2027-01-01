@@ -11,6 +11,7 @@ export type FromScreen =
   | { type: 'join'; name: string }
   | { type: 'talk-length'; minutes: TalkMinutes }
   | { type: 'remove'; phaseNo: number; id: string }
+  | { type: 'fill'; phaseNo: number; to: number }
   | { type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'pause' | 'resume' | 'ready'; phaseNo: number }
   | { type: 'choose'; phaseNo: number; pick: Pick }
   | { type: 'vote'; phaseNo: number; seat: number }
@@ -87,6 +88,7 @@ export function parseMessage(raw: unknown): FromScreen | null {
     case 'start': case 'next': case 'back-to-lobby': case 'call-vote': case 'pause': case 'resume': case 'ready':
       return { type: m.type, phaseNo }
     case 'remove': return typeof m.id === 'string' && m.id.length <= 40 ? { type: 'remove', phaseNo, id: m.id } : null
+    case 'fill': return isWhole(m.to, MAX_PLAYERS) ? { type: 'fill', phaseNo, to: m.to } : null
     case 'say': {
       if (!Array.isArray(m.says) || m.says.length < 1 || m.says.length > 3 || 'joke' in m) return null
       const says = m.says.map((s: unknown) => readSaid(s as Record<string, unknown> | null))

@@ -41,6 +41,11 @@ export class Table {
   tap(type: 'start' | 'next' | 'back-to-lobby' | 'call-vote' | 'ready', by = 'p0'): this {
     return this.do({ type, by, phaseNo: this.room.phaseNo })
   }
+  /** Machines sit down until there are this many players. */
+  fill(to: number, by = 'p0'): this {
+    const seats = Array.from({ length: 10 }, (_, i) => ({ id: `m${this.room.phaseNo}-${this.room.players.length}-${i}`, token: `machine ${i}` }))
+    return this.do({ type: 'fill', by, phaseNo: this.room.phaseNo, to, seats })
+  }
   get seats() { return this.room.round!.seats }
   /** Every seat finishes the phase it is in. */
   allDo(): this {

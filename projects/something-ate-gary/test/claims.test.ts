@@ -90,7 +90,7 @@ describe('what speaks against a seat', () => {
   it('knows that a Clone who is alone leaves no other Clone at the table', () => {
     const t = talk([VIC, 'pair', { type: 'pair-meets', others: [] }], [DECAF, 'pair'])
     expect([types(t, VIC), types(t, DECAF)]).toEqual([['two-claims'], ['two-claims']])
-    expect(answer(t, BO, VIC)).toBe('Vic, somebody is lying. Too many of us say Clone. There are two.')
+    expect(answer(t, BO, VIC)).toBe('Vic, somebody is lying. We can’t all be the Clone. There are two.')
   })
   it('drops what somebody took back, and is no clash with themselves', () => {
     const t = talk([BO, 'psychic', looked(VIC, 'monster')], [BO, 'chief'])
@@ -101,6 +101,17 @@ describe('what speaks against a seat', () => {
   it('says the first reason there is, whoever speaks', () => {
     const t = talk([DECAF, 'chief'], [BO, 'psychic', looked(VIC, 'monster')], [VIC, 'chief'])
     expect(types(t, VIC)).toEqual(['two-claims', 'stories-clash', 'saw-monster'])
+  })
+})
+
+describe('saying the same again', () => {
+  it('is shorter, and gives a reason only when there is a new one', () => {
+    const t = talk([BO, 'psychic', looked(VIC, 'monster')]), why = reasonAgainst(t, VIC)
+    const again = talk([BO, 'psychic', looked(VIC, 'monster')], [DECAF, { is: 'suspect', seat: VIC, why }])
+    expect(accuse(again, DECAF, VIC)).toBe('Vic, I still think it’s you.')
+    const more = talk([BO, 'psychic', looked(VIC, 'monster')], [DECAF, { is: 'suspect', seat: VIC, why }], [ANN, 'chief'], [VIC, 'chief'])
+    expect(accuse(more, DECAF, VIC)).toBe('Vic, I still think it’s you. Ann says Chief too, and there is one.')
+    expect(accuse(talk([DECAF, { is: 'suspect', seat: VIC, why }], [DECAF, { is: 'nobody' }]), DECAF, VIC)).toBe('I think it’s Vic.')
   })
 })
 

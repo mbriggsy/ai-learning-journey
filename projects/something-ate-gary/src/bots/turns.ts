@@ -135,7 +135,9 @@ export function nextLine(view: PublicView): Line | 'done' | null {
     const whom = question('suspect', calm, speakers[0]!)
     if (whom !== undefined) return whom
   }
-  const next = opinions.length < PACE.opinions && speakers.find((seat) => opinions.filter((c) => c.by === seat).length < PACE.each)
+  // Nobody speaks twice running, unless there is only one machine.
+  const spoke = machines.length > 1 ? lines.at(-1)!.by : null
+  const next = opinions.length < PACE.opinions && speakers.find((seat) => seat !== spoke && opinions.filter((c) => c.by === seat).length < PACE.each)
   return next === false || next === undefined ? 'done' : line(calm, { seat: next, does: 'judge', joke: true })
 }
 

@@ -58,7 +58,10 @@ describe('the talk of the machines', () => {
       const t = playTalk(table(1, n, n), [], 7), lines = claims(t)
       const told = Math.max(...bots(t).map((b) => lines.findIndex((c) => c.by === b)))
       const opinions = lines.slice(told + 1).filter((c) => !c.says.some((s) => s.is === 'ask' || s.is === 'reply'))
-      expect(opinions).toHaveLength(Math.min(PACE.opinions, PACE.each * (n - 1)))
+      const most = Math.min(PACE.opinions, PACE.each * (n - 1))
+      expect(opinions.length).toBeLessThanOrEqual(most)
+      expect(opinions.length, 'the last one may not be said, or somebody would speak twice running').toBeGreaterThanOrEqual(most - 1)
+      for (const [i, c] of lines.entries()) if (i && n > 3) expect(c.by === lines[i - 1]!.by && opinions.includes(c)).toBe(false)
       for (const b of bots(t)) expect(opinions.filter((c) => c.by === b).length).toBeLessThanOrEqual(PACE.each)
     }
   })

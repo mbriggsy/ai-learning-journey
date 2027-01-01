@@ -39,7 +39,7 @@ function evidence(b: Between, why: Why, about: number): string {
   switch (why.type) {
     case 'two-claims': {
       const count = talk.cards.filter((r) => r === role).length
-      if (count > 1) return `Too many of us say ${bare(role)}. There are ${WORDS[count] ?? count}.`
+      if (count > 1) return `We can’t all be ${the(role)}. There are ${WORDS[count] ?? count}.`
       if (!own) return `${cap(by === b.me ? `I know ${spot(b, role, why.at)}` : `${says(b, by)} ${spot(b, role, why.at)}`)}, and there is one.`
       const both = lastCard(talk.claims, about) === role
       if (both && by === b.me) return `We both say ${bare(role)}, and there is one.`
@@ -111,7 +111,14 @@ function sentence(s: Said, me: number, before: Talk): string {
     }
     case 'copied': return `I copied ${name(s.seat)}’s card: ${the(s.role)}.`
     case 'night': return factText(s.fact, name)
-    case 'suspect': return s.why ? `${name(s.seat)}, I think it’s you. ${evidence(b(s.seat), s.why, s.seat)}` : `I think it’s ${name(s.seat)}.`
+    case 'suspect': {
+      // The same again is said shorter, and with its reason only when that is a new one.
+      const last = before.claims.filter((c) => c.by === me).flatMap((c) => c.says).filter((x) => x.is === 'suspect' || x.is === 'nobody').at(-1)
+      const again = last?.is === 'suspect' && last.seat === s.seat ? last : null
+      if (!s.why) return again ? `I still think it’s ${name(s.seat)}.` : `I think it’s ${name(s.seat)}.`
+      if (again && JSON.stringify(again.why) === JSON.stringify(s.why)) return `${name(s.seat)}, I still think it’s you.`
+      return `${name(s.seat)}, I ${again ? 'still ' : ''}think it’s you. ${evidence(b(s.seat), s.why, s.seat)}`
+    }
     case 'nobody': return 'I think every Monster is in the vats. Nobody should go.'
     case 'ask': {
       if (s.about === 'suspect') return `${s.seat === null ? 'Whom do you all suspect?' : `${name(s.seat)}, whom do you suspect?`} Tap “Say who I suspect” on your phone.`

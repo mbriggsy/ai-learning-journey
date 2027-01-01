@@ -26,7 +26,7 @@ export function choose(view: PhoneView, rng: Rng): Pick {
   const many = shape.startsWith('two') ? 2 : 1
   return shape.includes('player')
     ? { kind: 'seats', seats: shuffle(others(view), rng).slice(0, many) }
-    : { kind: 'vats', vats: shuffle(Array.from({ length: VATS }, (_, i) => i), rng).slice(0, many) }
+    : { kind: 'vats', vats: shuffle(Array.from({ length: VATS }, (_, i) => i), rng).slice(0, many).sort() }
 }
 
 export function speak(view: PhoneView, turn: Turn, rng: Rng): Words {

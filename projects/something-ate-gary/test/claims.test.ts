@@ -132,6 +132,10 @@ describe('a Night Guard who still had that card at dawn', () => {
     expect(accuse(t, BO, VIC)).toBe('Vic, I think it’s you. I swapped your card, and you say it was still there at dawn.')
     expect(accuse(t, VIC, BO)).toBe('Bo, I think it’s you. I still had the Night Guard at dawn, and you say you swapped it.')
   })
+  it('stands against the one who took it from the Guard, and not against whoever moved it on', () => {
+    const t = talk([BO, 'thief', took(VIC, 'guard')], [DI, 'tech', swapped(BO, ANN)], [VIC, 'guard', { type: 'guard-checks', saw: 'guard' }])
+    expect([BO, DI, VIC].map((s) => types(t, s).includes('guard-kept'))).toEqual([true, false, true])
+  })
   it('doesn’t when the card came back, or when they say it was gone', () => {
     const back = talk([BO, 'thief', took(VIC, 'guard')], [DI, 'tech', swapped(BO, VIC)], [VIC, 'guard', { type: 'guard-checks', saw: 'guard' }])
     expect([types(back, VIC), types(back, DI)]).toEqual([[], ['unbacked']])
@@ -189,6 +193,15 @@ describe('an answer to a person', () => {
     expect(answer(talk([BO, 'guard', { type: 'guard-checks', saw: 'monster' }], [BO, { is: 'nobody' }]), ANN, BO)).toBe('Bo, you had one at dawn.')
     const vat = talk([BO, 'psychic', { type: 'psychic-vats', vats: [0, 1], saw: ['crew', 'monster'] }], [ANN, 'chief', { type: 'chief-swaps', vat: 1 }], [VIC, { is: 'nobody' }])
     expect(answer(vat, DECAF, VIC)).toBe('Vic, Bo saw one in Vat 2, and it is at this table now.')
+  })
+  it('says "and I" about somebody who isn’t the one it speaks to', () => {
+    const t = talk([DECAF, 'chief'], [ANN, 'chief'], [VIC, thinks(ANN)])
+    expect(answer(t, DECAF, VIC)).toBe('Vic, could be. Ann and I both say Chief, and there is one.')
+  })
+  it('knows a Monster that came back, and one that somebody else saw too', () => {
+    const t = talk([BO, 'psychic', looked(VIC, 'monster')], [DI, 'thief', took(VIC, 'crew')], [ANN, 'tech', swapped(DI, VIC)])
+    expect(wordsOf(t, DECAF, [{ is: 'suspect', seat: VIC, why: reasons(t, VIC).find((w) => w.type === 'monster-moved')! }])).toBe('Vic, I think it’s you. Bo saw the Monster at you, and it came back to you.')
+    expect(answer(talk([BO, 'psychic', looked(VIC, 'monster')], [VIC, 'monster']), DECAF, VIC)).toBe('Vic, that fits. Then the Monster is you.')
   })
   it('stands by what it said itself', () => {
     const t = talk([DECAF, thinks(ANN)], [VIC, thinks(ANN)])

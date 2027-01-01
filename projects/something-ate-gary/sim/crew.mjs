@@ -12,7 +12,7 @@ registerHooks({ resolve: (spec, ctx, next) => next(spec.startsWith('.') && !/\.\
 const { MIXES } = await import('../src/game/mixes.ts')
 const { SIDE } = await import('../src/game/roles.ts')
 const { newRoom, nextDeadline, step } = await import('../src/game/round.ts')
-const { lastCard, reasonAgainst, talkIn } = await import('../src/game/claims.ts')
+const { lastCard, reasonAgainst, stories, talkIn } = await import('../src/game/claims.ts')
 const { movesDue, nextMove } = await import('../src/server/bots.ts')
 const { learned, publicView } = await import('../src/server/views.ts')
 const { MACHINES } = await import('../src/bots/crew.ts')
@@ -115,13 +115,15 @@ function shard(N, mode, from, to) {
       if (says.some((s) => s.is === 'taken')) { add('own'); add('ownTrue', now !== 'monster'); continue }
       const sus = says.find((s) => s.is === 'suspect')
       if (!sus && !says.some((s) => s.is === 'nobody')) continue
+      const loot = sus && stories(talk.claims, by).at(-1)?.facts.find((f) => f.type === 'thief-steals')
+      if (loot) for (const z of ['thief|*', ...(loot.target === sus.seat ? ['thief|robbed'] : [])]) { add(`${z}|n`); add(`${z}|B`, !crew(now)) }
       const some = talk.names.some((_, i) => i !== by && reasonAgainst(talk, i))
       const how = !sus ? 'nobody' : sus.why && sus.why.type !== 'unbacked' ? 'reason' : some ? 'bare though' : 'bare'
       for (const z of [how, '*']) { add(`a|${z}|n`); add(`a|${z}|B`, SIDE[now] === 'monster'); if (q === 'Q') { add(`a|${z}|qn`); add(`a|${z}|Q`, now === 'leaver') } }
     }
     // Two who each say the other Clone is in a vat: only one of them can be honest, like two on one card.
     const lone = openers.filter(([, c, alone]) => c === 'pair' && alone)
-    if (lone.length === 2) { add('two|n'); add('two|1', !crew(r.dealt[lone[0][0]])); add('two|2', !crew(r.dealt[lone[1][0]])) }
+    if (lone.length === 2) for (const z of ['two', 'lone']) { add(`${z}|n`); add(`${z}|1`, !crew(r.dealt[lone[0][0]])); add(`${z}|2`, !crew(r.dealt[lone[1][0]])) }
     for (const card of new Set(openers.map(([, c]) => c))) {
       const who = openers.filter(([, c]) => c === card)
       if (card && who.length === 2 && mix.filter((c) => c === card).length === 1) { add('two|n'); add('two|1', !crew(r.dealt[who[0][0]])); add('two|2', !crew(r.dealt[who[1][0]])) }
@@ -170,10 +172,15 @@ if (process.argv[2] === 'shard') {
       for (const w of ['M', 'F', 'Q']) { const v = off(b[`o|${q}|${kind}|${w}`], b[key], b[`o|${q}|*|${w}`], b[`o|${q}|*|n`]); if (v) miss(`opening "${kind}" comes from ${{ M: 'a Monster', F: 'the Superfan', Q: 'the Quitter' }[w]} x${v}`) }
     }
     if (b['two|n'] >= 100) for (const i of [1, 2]) { const p = b[`two|${i}`] / b['two|n'], e = 3 * Math.sqrt(p * (1 - p) / b['two|n']); if (p + e < 0.4 || p - e > 0.65) miss(`of two on one card, number ${i} is bad ${pc(p, 1)}`) }
+    { const v = off(b['thief|robbed|B'], b['thief|robbed|n'] ?? 0, b['thief|*|B'], b['thief|*|n'] ?? 1); if (v) miss(`a Brain Thief who accuses the one they robbed holds a bad card x${v}`) }
     for (const z of ['up', 'down']) { const v = off(b[`swap|${z}`], b[`swap|${z}n`], (b['swap|up'] ?? 0) + (b['swap|down'] ?? 0), b['swap|n'] ?? 1); if (v) miss(`a Swap Tech who names the two ${z === 'up' ? 'in' : 'against'} the order of the table comes from a liar x${v}`) }
     for (const z of ['reason', 'bare though']) for (const [w, n] of [['B', 'n'], ['Q', 'qn']]) { const v = off(b[`a|${z}|${w}`], b[`a|${z}|${n}`] ?? 0, b[`a|*|${w}`], b[`a|*|${n}`] ?? 1); if (v) miss(`accusing with "${z}" comes from ${w === 'B' ? 'the Monster side' : 'the Quitter'} x${v}`) }
     for (const [who, z] of [['honest', honest], ['silent', silent]]) if (rate(z) - 3 * se(z) > (N === 3 ? 1.5 : 1.3)) miss(`a person who is ${who} goes out x${rate(z).toFixed(2)}`)
   }
+  // Too rare for one size: two Clones who each say the other one is in a vat.
+  const lone = [1, 2, 'n'].map((z) => sizes.reduce((sum, N) => sum + (box[N].bots[`lone|${z}`] ?? 0), 0))
+  console.log(`all sizes, two lone Clones: ${lone[2]} times, bad: first ${pc(lone[0], lone[2])}, second ${pc(lone[1], lone[2])}`)
+  if (lone[2] >= 100) for (const i of [0, 1]) { const p = lone[i] / lone[2], e = 3 * Math.sqrt(p * (1 - p) / lone[2]); if (p + e < 0.4 || p - e > 0.65) misses.push(`of two lone Clones, number ${i + 1} is bad ${pc(p, 1)}`) }
   for (const [kind, z] of Object.entries(rare)) if (kind !== '*') { const v = z.bad / z.n / (rare['*'].bad / rare['*'].n); console.log(`all sizes, "${kind}": ${z.n} times, from a liar x${v.toFixed(2)}`); if (z.n >= 100 && (v < 0.5 || v > 1.5)) misses.push(`opening "${kind}" comes from a liar x${v.toFixed(2)}`) }
   console.log(misses.length ? `MISSED:\n  ${misses.join('\n  ')}` : 'Every mark is met.')
 }

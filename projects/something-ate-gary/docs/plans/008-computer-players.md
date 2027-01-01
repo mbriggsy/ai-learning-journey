@@ -584,7 +584,11 @@ It works out before each line, and before the vote, which side it believes it is
 - A card already claimed as often as the round has it is passed over one time in three. More often than that, and the first of two players with the same card is nearly always the liar.
 - The Clone is claimed only as "the other one was in a vat". That draw is kept 3 times in (players + 2), and never once a Clone has named the other one. After somebody else's "in a vat" it is passed over one time in three, like any card claimed too often: if nobody ever said it second, the first would always be the liar (the review, 2026-12-31).
 
-**What a made-up Psychic saw.** Any card the round still has, by its count, the Superfan and the Quitter too, or that story would clear its teller. Two limits: never a Monster-side card or the Quitter at another Monster's seat, and a machine dealt the Quitter never says it saw the Quitter.
+**What a made-up Psychic saw.** Any card the round still has, by its count, the Superfan and the Quitter too, or that story would clear its teller. Two limits: never a Monster-side card or the Quitter at another Monster's seat, and a machine dealt the Quitter never says it saw the Quitter. At somebody who has already said what they were, it saw that card or a bad one, never another crew card: crew tell the truth, so nobody honest could have seen that (the review, 2026-12-31).
+
+**What a made-up Night Guard found.** Still the Night Guard 85% of the time. Otherwise only a card that can have landed there: the Brain Thief's own, or with a Swap Tech in the round any but theirs.
+
+**Whom a Brain Thief on the bad side names.** Three times in four not the player it says it robbed, unless the record puts a Monster there. It knows what it left behind, so it named them in 85% of such lines.
 
 **Honest cards that found something bad.** A Brain Thief who took a Monster, a Superfan or the Quitter says "Brain Thief" and names the card that player already claimed, or else a harmless one. A Night Guard who saw one of those says it is still the Night Guard, and a liar who claims the Night Guard says so 85% of the time, as honest ones do. Everybody else who was dealt a crew card tells the truth.
 

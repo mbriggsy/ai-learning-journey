@@ -161,15 +161,27 @@ function crewStory({ cards, claims, names }: Talk, me: number, dealt: Role, alli
         return { role, fact: { type: 'psychic-vats', vats: [Math.min(v, u), Math.max(v, u)], saw: [x, y] } }
       }
       // It may have seen the Superfan or the Quitter too, or whoever says so would always be honest. Never at a friend's.
-      let saw = (rng() < 0.7 && said(a)) || one(rest, rng)
+      let saw = one(rest, rng)
       const no = (r: Role) => (allies.includes(a) ? !isCrew(r) : r === 'leaver' && dealt === 'leaver')
       for (let k = 0; no(saw) && k < 30; k++) saw = one(rest, rng)
-      return { role, fact: { type: 'psychic-player', target: a, saw: no(saw) ? someCrew() : saw } }
+      if (no(saw)) saw = someCrew()
+      // Crew say what they were dealt. So who has spoken was seen with that card, or with a bad one, and never with another crew card.
+      if (isCrew(saw) && lastCard(claims, a)) {
+        const bad = rest.filter((r) => !isCrew(r) && !no(r))
+        saw = said(a) ?? (bad.length ? one(bad, rng) : saw)
+      }
+      return { role, fact: { type: 'psychic-player', target: a, saw } }
     }
     case 'thief': return { role, fact: { type: 'thief-steals', target: a, got: said(a) ?? someCrew() } }
     case 'tech': return { role, fact: { type: 'tech-swaps', targets: [a, b] } } // in any order, as choose() picks them
     case 'chief': return { role, fact: { type: 'chief-swaps', vat: Math.floor(rng() * VATS) } }
-    case 'guard': return { role, fact: { type: 'guard-checks', saw: rng() < 0.85 ? 'guard' : someCrew() } }
+    case 'guard': {
+      // Only what can have landed there: the Brain Thief leaves their own card, the Swap Tech any but theirs.
+      const thief = cards.includes('thief'), tech = cards.includes('tech')
+      let saw: Role = 'guard'
+      if (rng() >= 0.85 && (thief || tech)) { saw = thief && (!tech || rng() < 0.5) ? 'thief' : someCrew(); for (let k = 0; saw === 'tech' && k < 30; k++) saw = someCrew() }
+      return { role, fact: { type: 'guard-checks', saw } }
+    }
     case 'pair': return { role, fact: { type: 'pair-meets', others: [] } }
     default: return { role, fact: null }
   }
@@ -210,6 +222,11 @@ function whomToThrowOut(view: PhoneView, talk: Talk, rng: Rng): number | null {
   // Somebody who names a player out of the blue is on the Monster side too often. Half the time it takes one of the accused.
   const accused = list.filter((i) => against[i] && (quitter || (mind.monster[i]! < 0.5 && mind.quitter[i]! < 0.5)))
   if ((quitter || monster) && accused.length && rng() < 0.5) list = accused
+
+  // A Brain Thief knows what they left behind: their own card. One who took something bad would always name the one they
+  // robbed, and an honest one hardly ever. Not never, or naming them would clear the speaker.
+  const robbed = stories(talk.claims, me).at(-1)?.facts.find((f) => f.type === 'thief-steals')?.target
+  if ((quitter || monster) && robbed !== undefined && list.length > 1 && rng() < 0.75 && !['saw-monster', 'monster-moved'].includes(reasonAgainst(talk, robbed)?.type ?? '')) list = list.filter((i) => i !== robbed)
 
   const heard = talk.names.map((_, i) => talk.names.reduce((sum, _name, j) => {
     if (j === me || opinion(talk.claims, j) !== i) return sum

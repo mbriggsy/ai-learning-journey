@@ -23,6 +23,13 @@ The marks counted what somebody had thought of: kinds of story, and two players 
 - The Clone may be claimed second too, passed over one time in three, like any other card that is taken.
 - Both are marks in `sim/crew.mjs` now, and the order has a test.
 
+A second reader, who hunted for nothing else, found three more after that:
+- A Brain Thief who accuses the player they robbed held a bad card 85% of the time. An honest one knows they left the Brain Thief there.
+- "I looked at Toner: the Chief", when Toner had said another crew card, came from a liar 72 of 72 times. Crew never lie about that.
+- "At dawn my card was the Chief" in a round where nothing could have put the Chief there: 36 of 36.
+
+These were about what an honest player can know, and no longer about order. Each is fixed with a share, never with "always" or "never": a liar who never names the one they robbed clears everybody who does.
+
 ## Key Insight
 
 **Draw a lie the way the truth is drawn, by the same steps, and let a liar make the mistakes honest players make.** Every tidy-up (sorting, skipping what can't be true, choosing the best) is a habit, and a habit is a name tag. When you look for tells, don't ask "is this kind of story too often a lie?" but "what can an honest player say that a liar never does?", and the other way round.

@@ -2,7 +2,7 @@
 
 ![Something Ate Gary: a bargain-bin space station crew all pointing at each other, one of them a blob in Gary's wig](docs/big-bets/art/poster.jpg)
 
-**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. Every screen is painted. After the vote, the board plays last night as a short cartoon. The narrator's voice is still to come.
+**Status: a rough version you can play, waiting for its first real game night.** The rules, the rooms and the screens work with practice players. Nobody has tried it on a real phone or TV yet. Every screen is painted. After the vote, the board plays last night as a short cartoon. A narrator talks, and an orchestra plays.
 
 Something on a cheap space station ate Gary. Now it's wearing one of the crew.
 

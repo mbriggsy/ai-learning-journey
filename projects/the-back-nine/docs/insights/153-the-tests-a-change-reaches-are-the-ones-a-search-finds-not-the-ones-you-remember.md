@@ -3,7 +3,7 @@ title: The tests a change reaches are the ones a search finds, not the ones you 
 date: 2026-11-23
 phase: The RightCapital mandate, gap 1 (the workbench's year-by-year table, U7)
 modules: [src/ui/workbench/, src/ui/devSeeds.ts, src/ui/__tests__/, scripts/__tests__/breakpoint-mirrors.test.ts]
-tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list, census-test, acaProbeInertness, directory-walker, reads-source-as-text, accountKindHomes, package-json, ci-gate-completeness, home-promote, phone-twin, sentence-choice, close-call, ci-job-name, handoff]
+tags: [test-cadence, reached-tests, partial-run, ci-red, grep-the-tests, sweep-tests, hand-pinned-list, guard-tests, breakpoint-mirrors, dev-seeds, source-bind, readFileSync, moved-code, regex-pin, slot-change, e2e-outside-tsconfig, coordinate-tap-arm, parallel-lanes, grep-by-field, import-search, path-reading-test, moved-surface, deleted-surface, e2e-selectors, live-copy-key, derive-from-registry, navModules, route-table, phone-menu, rc-screens, stale-expected-list, vacuous-guard, touched-files, changed-export, return-value-change, vitest-related, import-graph, startTotal, inheritedRowTotals, transitive-consumer, by-name-pin, component-host, tab-label, copy-key, grep-src, screen-read, YieldEstimateLines, U8, changed-files, hand-built-answer, partial-shape, whole-tree-scan, constants-gate, distinctive-value, new-literal, new-file, 415c, tree-as-text, csv-shape, e2e-reader, outside-typecheck, real-run-timeout, hang-guard, own-budget, import-cycle, tree-wide-pin, importCycles, KTD13, builder-brief, landmine-reach, brief-template, builder-check-list, census-test, acaProbeInertness, directory-walker, reads-source-as-text, accountKindHomes, package-json, ci-gate-completeness, home-promote, phone-twin, sentence-choice, close-call, ci-job-name, handoff, field-value-rule, who-reads-the-field, frozen-fixture, saved-plan-fixture, missing-fact, blank-medical, oopMedicalAnnual, promote-waits]
 ---
 
 ## Problem
@@ -264,3 +264,15 @@ search by name finds them.
 run 50520965006 they were in `verify-fit-3`; `fit-2`'s one red was another arm. On the next run `fit-2` came back green
 first, which nearly closed all six. Write the spec and line (`rc-screens.spec.ts:7324`), or the job's id, never the
 job's name from memory.
+
+## Extended (2027-01-02): a rule about a saved field reaches every test whose plan holds that field, and most of them never name it
+
+`78e4a0a0b` made a blank medical figure a fact the plan still owes. The test files were picked by searching for the field's
+name, and they were green. CI went red on 6 tests in four files (run 50998864919, on `44ec74b21`; fixed in `7c591ab74`).
+Three of the four never name the field. `session.test.ts` and `scenarioFromDraft.test.ts` load saved plans kept as files,
+which hold it blank. `stressRun.test.ts` runs a dev seed, whose blank the same build had changed to an answer of $0. The
+fourth, `devSeeds.test.ts`, took 14 minutes of that run and is left to CI.
+
+What it adds: for a rule about a field's value, search by who reads it. List the seeds and the saved-plan fixtures that hold
+the value the rule now treats differently, and run the tests that load those. A file left to CI is a result still owed, so
+wait for that job before the build goes to the app's own address.

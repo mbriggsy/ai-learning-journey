@@ -3,7 +3,7 @@ title: "Measure a change BEFORE making it, on a frozen `git archive` HEAD copy t
 date: 2026-10-31
 phase: the pay check's Phase C — U10's seed measurement (b9-6), the whole-file review's fix lanes (b9-9); the A6 byte-identity proof (b9-14)
 modules: [src/ui/devSeeds.ts, src/intake/workingYearQuote.ts]
-tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50, recorder-call, call-argument, tsx-strips-types, base-side, prediction-line, tableRequestsOn, leftOverState, strip-arm-path, weekly-identity, checkpoint, own-parent, wrong-tree, head-reading, page-baseline, noise-floor, unsettled-capture, waiting-words, read-twice]
+tags: [measurement, method, frozen-copy, git-archive, byte-identity, before-after, fix-lanes, parallel-agents, merge-file, junction, pure-refactor, verbatim-copy-in-test, seeded-sweep, engine-identity, live-side, tree-side, mtime, self-check, one-hook-probe, static-predicate, may-move, mid-run-state, predicted-identical, cached-base, tree-record, strip-field, additive-proof, digest, healthReadout, surtax, cpu-contention, run-alone, probe-record, recorder-digest, re-stamp, per-key-timing, observe-only, shared-recorder, recorder-hash, whole-arm-strip, every-key, timeout, slow-side, taxPaidP50, conversionP50, recorder-call, call-argument, tsx-strips-types, base-side, prediction-line, tableRequestsOn, leftOverState, strip-arm-path, weekly-identity, checkpoint, own-parent, wrong-tree, head-reading, page-baseline, noise-floor, unsettled-capture, waiting-words, read-twice, build-between, middle-build, mixed-release, priced-and-plain, tolerance-to-equality, saved-plan, release-walk, landing-order, merge-base]
 ---
 
 ## Problem
@@ -197,3 +197,18 @@ Three checks of "nothing else moved", each with a fault in its before side.
 
 What it adds: the frozen copy makes the before side repeatable, not right. Check which tree it is, that it was finished,
 and how far it differs from itself.
+
+## Extended (2027-01-02): a release that mixes priced and plain changes is proved through the version between them
+
+Two releases of 2026-12-24 each held a few changes that move answers on purpose (the marketplace price by age, the spousal benefit,
+cash's own return, tax and Medicare rules) and many that must move nothing. Old against new could only say "it moved a little,
+and that looks right", which would also hide a small fault in a plain change.
+
+So one extra build was made, from the commit on main that held all the priced changes and none of the new screens or saved fields
+(`5d6da741e`, then `264f078ba`). From the old build to it, each move was checked by hand. From it to the new build, every saved
+plan had to match to the cent and to the future, and every one did. A plan no priced change reaches was held from old to new
+directly. The extra build took about a minute.
+
+What it adds: when a release mixes the two kinds, split the comparison, and a tolerance becomes an equality. It needs a commit where
+the priced changes are all in and the plain ones are not, so land the priced ones together, first. Check that the new build stands
+on that commit (`git merge-base --is-ancestor`) before reading anything from it.

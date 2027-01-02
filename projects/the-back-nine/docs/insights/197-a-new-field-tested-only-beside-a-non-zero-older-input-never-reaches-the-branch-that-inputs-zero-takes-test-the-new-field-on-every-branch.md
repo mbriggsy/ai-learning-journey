@@ -3,7 +3,7 @@ title: A new field tested only beside a non-zero older input never reaches the b
 date: 2026-11-29
 phase: the 3.8% surtax build's whole-file review (b9-8, 2026-11-29, `072435e1`)
 modules: [src/engine/taxOverlay.ts, src/engine/__tests__/netInvestmentIncomeTax.test.ts]
-tags: [test-design, branch-coverage, new-field, zero-branch, short-circuit, cross-product, fixture-sharing, co-set-inputs, planted-fault, mutation-survival, surtax, niit, investment-income, prepareWorkingYearFloor, working-year-floor, rosy-direction, whole-file-review, testing-lens, equivalence-test, oracle-reach, unreachable-by-construction, life-table-cap, lifespanShiftYears, longer-life, survivor-reorder, hand-worked-case, copy-arm, source-arm, budget-quote, nothing-added, out-of-pocket-medical, oopMedicalAnnual, datefixed, datesplit, datemixed, workingYearQuote, witness, worked-example, at-essentials-flag, nothing-cuttable]
+tags: [test-design, branch-coverage, new-field, zero-branch, short-circuit, cross-product, fixture-sharing, co-set-inputs, planted-fault, mutation-survival, surtax, niit, investment-income, prepareWorkingYearFloor, working-year-floor, rosy-direction, whole-file-review, testing-lens, equivalence-test, oracle-reach, unreachable-by-construction, life-table-cap, lifespanShiftYears, longer-life, survivor-reorder, hand-worked-case, copy-arm, source-arm, budget-quote, nothing-added, out-of-pocket-medical, oopMedicalAnnual, datefixed, datesplit, datemixed, workingYearQuote, witness, worked-example, at-essentials-flag, nothing-cuttable, equal-figures, distinct-values, same-value-fixture, wrong-person, benchmark-cap, marketplace-premium, stopYearMonths]
 ---
 
 ## Problem
@@ -90,3 +90,16 @@ what the expression returns at each input's zero; the flag as built also needs a
 
 What it adds: a ruling's worked witness is a fixture with the same blind spot as any other. Before building a reading
 from one, set each of its inputs to 0 and read what the expression returns.
+
+## Extended (2027-01-02): two figures that are equal in a fixture hide which one the code reads
+
+Where a spouse has a marketplace plan of their own, the year of a stop must hold each person's benchmark at their own plan's
+price. The tests of that year gave every plan a price equal to its benchmark, $1,100 a month. So the missing cap cost $0
+there, and $3,000 on a household with $800 plans ($772 charged, $3,772 by the law; [[233]]). The tests then written for the
+cap used two plans at the same $800. A cap read off the spouse's price, planted on purpose, passed all 52 tests of the two
+cover files. A $500 plan beside a $1,100 one catches it: $7,972 charged, and $772 with the fault (`stopYearMonths.test.ts`,
+"each one’s own plan is the cap", `e0a73c0c8`).
+
+What it adds: a zero is not the only value that hides a branch. Where two figures in a fixture are equal, a test can't tell
+a limit from no limit, or one person's figure from the other's. Give every figure in a fixture its own value, and each
+person their own.

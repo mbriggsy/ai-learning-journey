@@ -3,7 +3,7 @@ title: "A partition of a closed vocabulary typed as a Set or a ternary decides e
 date: 2026-10-31
 phase: the pay check's whole-file review (Phase C, b9-9) — advisory a3, findings c6 / c7, rulings 41 and 42
 modules: [src/ui/assumptionRegistry.ts, src/intake/WorkingYearLedger.tsx]
-tags: [typescript, exhaustive, record, partition, vocabulary, set-membership, ternary, default-arm, copy-selection, compile-time, sign-partition, tie, zero, percentile, fan-place, slotOf, stop-line, account-kinds, inherited-ira, type-level-test, control-arm, exported-tuple, type-checker-scan, slice-order, compiler-forced, refusal-list, questions-owed]
+tags: [typescript, exhaustive, record, partition, vocabulary, set-membership, ternary, default-arm, copy-selection, compile-time, sign-partition, tie, zero, percentile, fan-place, slotOf, stop-line, account-kinds, inherited-ira, type-level-test, control-arm, exported-tuple, type-checker-scan, slice-order, compiler-forced, refusal-list, questions-owed, widened-type, two-way-reader, new-member, third-state, string-comparison, markets, not-run, health-cover]
 ---
 
 ## Problem
@@ -96,3 +96,16 @@ Gap 3 added `inherited` to the account kinds, and four lessons came out of it.
   estate ran on the heir's ten-year rule, which is rosy. The vocabulary leaked where the plan named the case in prose
   and no code asked for it. Check that each refused case has the question that refuses it, with a test per refusal
   reason keyed by `InheritedRefusal` (`src/intake/inheritedIraQuestions.ts`).
+
+## Extended (2027-01-02): widening a vocabulary does not make typecheck find its two-way readers
+
+Three builds on one day each added a member where the readers were not Records. Typecheck passed with the old readers in place.
+
+- Five markets in place of two (`aa4e7cf77`): `future === 'steady' ? … : roughCaption(…)` gives each new market the rough one's
+  caption.
+- A third reading of the state's tax, `'not-run'` (`69dd8b947`): a page that still hands over the old two-way reading compiles,
+  and goes on saying B9 doesn't work out a state's tax that it does.
+- A new kind of health cover (`2a8f3487b`): the readout counted covers by comparing strings, so the new kind was dropped.
+
+What it adds: the day a vocabulary grows, search for its members' names and for the function that hands it out, and list every
+reader. Make each a Record where you can. Then look at every page that reads it, in every value, the new ones first.

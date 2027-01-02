@@ -3,7 +3,7 @@ title: "Money has a grain, and every rule that compares, rounds or prints a mone
 date: 2026-10-31
 phase: the pay check (A7 and its review, Phase B, the whole-file review — rulings 39 and 40); the RIB-LIM reorder (b9-11); the earnings test (b9-12)
 modules: [src/intake/sanity.ts, src/intake/fields.tsx, src/engine/workingYearLedger.ts, src/engine/moneyGrain.ts, src/engine/earningsTest.ts, src/engine/socialSecurityBenefit.ts]
-tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines, order-of-addition, re-sum, one-producer, sibling-sum, exact-zero, difference-of-sums, float-step, acaCliffFillLanded, portfolioOrdinaryIncome, federalGain, inheritedSplit, float-product, snap-the-difference, toCents, guardrails, floor-and-ceiling, steady-future, at-essentials-flag, sub-cent, gap-endpoints, ceiling-ladder, calibration]
+tags: [money, grain, rounding, cents, float-dust, tie-rule, gloomy-side, edge, display, mixed-basis, dime, round-fixtures, stored-precision, roundCents, difference-of-rounded, snap-operands, silent-comparison, same, print-rounding, predicate-grain, yes-no, none-taxed, read-back, home-sale, exclusion-edge, homeSaleReadBackLines, order-of-addition, re-sum, one-producer, sibling-sum, exact-zero, difference-of-sums, float-step, acaCliffFillLanded, portfolioOrdinaryIncome, federalGain, inheritedSplit, float-product, snap-the-difference, toCents, guardrails, floor-and-ceiling, steady-future, at-essentials-flag, sub-cent, gap-endpoints, ceiling-ladder, calibration, total-beside-parts, subtractableDollarBlock, addableDollarBlock, shared-step, savings]
 ---
 
 ## Problem
@@ -156,3 +156,13 @@ the difference of two sums of the same parts.
 What it adds: a rule that DECIDES on money compares at the printed grain and snaps the difference between two records,
 never each side. Probe an exactly steady future for flags as well as moves: it is the one input that lands on every
 "equal" line. Two figures printed as the ends of one gap share one grain.
+
+## Extended (2027-01-02, `4c371957e`): a total printed beside its parts shares one step with them, fine enough that they subtract
+
+Savings' growth line said the market "adds $8,000" beside gains of $180,000 and losses of $180,000. Each figure was rounded on
+the step for its own size, so each was right, and the reader's own subtraction gave $0. `subtractableDollarBlock`
+(`src/ui/money.ts`) already did this job on Comparisons. The new line had called the plain formatter.
+
+What it adds: one shared step is not always enough. The step gets finer until the printed total IS the difference of the
+printed parts (or their sum: `addableDollarBlock`). Any line that prints a total with its parts calls one of the two. Still
+open the same way: the register's *The Winner card's figures don't subtract to its headline…*.

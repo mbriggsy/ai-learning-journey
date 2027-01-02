@@ -3,7 +3,7 @@ title: A refusal arm's copy must describe the predicate's whole extension — ne
 date: 2026-07-23
 phase: The median-advantage + typed-refusal steer increment (review wf_6f89fe6f-35a)
 modules: [src/ui/copy.ts, src/intake/solveDispatch.ts, src/engine/solver/candidates.ts]
-tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium, worked-example, ruling-example, construct-the-household, blind-lens, cold-panel-limit, hold-over-spending, two-bases, recorded-readings, settled-words, rule-vs-example, acceptance-test, ruling-reason, named-case, phrase-list]
+tags: [copy-contract, refusal-arm, predicate-extension, calm-but-wrong, no-pretax, superset, stopgap-help, household-shapes, ruled-words, render-sites, conditional-sentence, judging-side, time-axis, dated-figure, when-you-answered, decider-input, narrowest-witness, remedy, inherited-words, new-kind, closed-vocabulary, delete-advice, home-sale, gift, cross-page-instruction, asksArrivedBySave, counts-twice, per-person, each-member, whose-end, lifespans, line-plan-window, reason, lineAbsences, plan-copy-rule, undefined-referent, never-met, leave-out-words, loan-drawer, all-retired, review-fix, fix-gate, fallback, medicare-extras, w-withhold, own-figure, what-the-tool-did, hasnt-added, docblock-rule, same-commit, asked-twice, entered-premium, worked-example, ruling-example, construct-the-household, blind-lens, cold-panel-limit, hold-over-spending, two-bases, recorded-readings, settled-words, rule-vs-example, acceptance-test, ruling-reason, named-case, phrase-list, year-gate, note-over-many-years, in-some-years, chart-note, has-it-this-year]
 ---
 
 ## Problem
@@ -226,3 +226,16 @@ cost beside it. The test sweep passed, because its list of phrases that name a c
 
 What it adds: build to the reason, not the named case. List every state the reason is true of, and compare that list with
 the one the ruling names. A test's phrase list can hold the same mistake, so read each phrase in it for what it says.
+
+## Extended (2027-01-02): a note over many years is gated on the years it is true in, never on the plan
+
+Three notes written in one day were true of the household and false of most of the years they stood over. A fresh reader
+found each one.
+
+- The gains chart draws every year, and its note put the 3.8% tax on investment income on top of the rate. Only some years
+  owe that tax. The note now opens "In some years you also owe" (`9d89ee198`).
+- Cash Flows' note on a care cost after the money runs out printed on plans with no care left to pay (`8f2c0da44`).
+- The note on a loan paid off early claimed a lump that nobody paid in a year after the money ran out (the same commit).
+
+What it adds: the years on the page are part of the predicate's reach. Ask whether a year HAS the thing, never whether the
+plan ever does. Where one note has to speak for the whole span, it says "in some years".

@@ -3,7 +3,7 @@ title: A door is read by where it lands — "Try current law in the action items
 date: 2026-12-08
 phase: The what-if rules line's door (b9-cloud-29 `918dc07`; b9-cloud-30 `22ce42a`, `2fb9062`)
 modules: [src/ui/shell/Shell.tsx, src/ui/copy.ts, src/ui/screens/retirement/probabilityView.ts, e2e/rc-screens.spec.ts]
-tags: [door, landing, door-words, promise, result-not-run, comparison, control-not-result, first-frame, tray, action-items, current-law, subsidy-rules, bigger-discount, ask, stay-here, unkept-work, phone-sheet, caddie, healthnc, tryCurrentLaw, misattributed-figure, calm-but-wrong, pointer, pointer-verb, starting-state, leave-a-few-on, edit-list, after-the-action, mildest-outcome, stress-test, combined, stressSomeOff, stressCombinedHowLikely, refresh, TrayRefresh, bringTrayIntoView, moved-reader, laptop-landing, unfiled-twin, page-to-top]
+tags: [door, landing, door-words, promise, result-not-run, comparison, control-not-result, first-frame, tray, action-items, current-law, subsidy-rules, bigger-discount, ask, stay-here, unkept-work, phone-sheet, caddie, healthnc, tryCurrentLaw, misattributed-figure, calm-but-wrong, pointer, pointer-verb, starting-state, leave-a-few-on, edit-list, after-the-action, mildest-outcome, stress-test, combined, stressSomeOff, stressCombinedHowLikely, refresh, TrayRefresh, bringTrayIntoView, moved-reader, laptop-landing, unfiled-twin, page-to-top, follow-the-pointer, go-to, place-without-the-thing, loan-drawer, deposit, work-status, unsafe-destination, press-the-button]
 ---
 
 ## Problem
@@ -94,3 +94,20 @@ the phone the sheet shuts first. On a wide window the tray stays open. What the 
 What it adds: a fix that scrolls or moves the reader (here, the tray brought up under its handle) changes where every
 later action lands. For each action that can be taken from the new position, read its landing again at every size,
 not only on the surface where the hole was filed.
+
+## Extended (2027-01-02): a sentence that sends the household somewhere is only as true, and as safe, as the place
+
+Three new sentences, each right where it stood and each wrong about the place it named.
+
+- **The place said the opposite (`7110830ee`).** After a plan moves to a new year, a line asks whether a loan due to be paid off
+  early the year before was paid, and sends the household to the loan's drawer. The drawer still said B9 takes that payoff from
+  the year's income. The run charges nothing for it.
+- **The place didn't have the thing (`40d3b6932`).** The pay card said to change a deposit under Profile → Net Worth. Deposits
+  are under Savings. 13,094 tests, a fresh reader and 30 browser arms had passed the sentence, because each checked that the
+  words were there.
+- **The place did damage (`1c13c71fe`).** "If they have stopped, change Work status" was the right advice. But an older Save
+  there deleted the other person's smaller job and put their full pay back: on a made-up couple, 22 futures in 100 read 44.
+
+What it adds: test a pointer by following it, on the plan that shows the sentence. Is the thing there? What does the place say
+about it? Do what the sentence asks, save, and compare the answer before and after. The place is older than the sentence, and
+nobody wrote it for a reader who arrives this way.

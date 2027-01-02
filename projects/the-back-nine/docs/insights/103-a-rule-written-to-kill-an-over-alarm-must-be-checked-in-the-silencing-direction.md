@@ -3,7 +3,7 @@ title: A rule written to kill an over-alarm must be checked in the silencing dir
 date: 2026-07-25
 phase: Act-4 · U17 S4 (the exposure-gated action-warning register)
 modules: [src/store/staleness.ts, src/ui/stalenessExposure.ts, src/intake/intakeMap.ts]
-tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone, due-not-landed, first-year-cut, cant-repair, steady-market, backed-out, true-warning-dropped, typed-settings, typed-start, reachable-states, unshipped-state, edge-rates, probe-coverage, return-condition, no-date, later-date]
+tags: [alarm-when-fine, silent-stale, exposure-gate, vintage-stamp, producers-output, calm-but-wrong, pilot-ruling, new-control, both-directions, keep-door, harmless-misread, refuter, literal-act, retype, scope-clause, rosy-over-confusing, park-the-words, borrowed-threshold, sibling-gate, median-turns-at-half, run-out-futures, silencing-a-true-sentence, hedge-alone, due-not-landed, first-year-cut, cant-repair, steady-market, backed-out, true-warning-dropped, typed-settings, typed-start, reachable-states, unshipped-state, edge-rates, probe-coverage, return-condition, no-date, later-date, count-the-silences, sort-by-harm, rounding-agreement, finer-count, agreesWithCount, per-100, withheld-figure]
 ---
 
 ## Problem
@@ -153,3 +153,16 @@ Two sentences about a spending style, both checked on households that could not 
 What it adds: a probe proves a sentence only for the states it reached. List the inputs that can lead to the state, run
 them at the edges of what a household can type (the `~G<n>` forms, for a starting rate), and count how many runs landed
 in the state before reading the result. A condition that held on runs that never came near it has not been tested.
+
+## Extended (2027-01-02, `4b8e450ed`): count what a guard silences, and sort that list by harm
+
+Probability's comparison adds each side's finer count ("Out of 100 futures, ..."). At first it printed only where the figure
+rounded to exactly the count on its ring, so the page could never seem to disagree with itself. It read as careful. A fresh
+reader ran 8,158 real pairs, and the guard had silenced 320. Where both rings print one count, 48 pairs were 9 or more points
+apart, and the guard had silenced 34 of them: 64 against 54 read "Both read 6 of 10." and nothing more. The sentence had been
+built for those pairs. Every figure held back was one point from agreeing, so the guard now allows one (`agreesWithCount`,
+`src/ui/readingCount.ts`).
+
+What it adds: a guard's wrong silences are not spread evenly. A rounding check fails at the edge of a step, which is where two
+sides with one count stand furthest apart. 320 of 8,158 sounds small until the list is sorted by the gap it hid. Run the guard
+over real cases, list what it drops, and read that list worst first before calling it safe.

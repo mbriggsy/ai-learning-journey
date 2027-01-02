@@ -3,7 +3,7 @@ title: Parallel agents in ONE working tree couple through the tree itself — vi
 date: 2026-07-12
 phase: Act 3 follow-up (the ask-for-Medicare-extras unit — the parallel seed-tuner, session 2026-07-11; reconstructed from the tuner transcript at the closeout review)
 modules: [e2e, ui, process]
-tags: [parallel-agents, shared-working-tree, scratch-fixtures, vitest-globs, eol, crlf, coordination, decide-before-dispatch, seed-tuning, hmr-reload, test-results, dev-server, lf-to-crlf, python-text-mode, new-file-eol, git-ls-files-eol, git-bash-grep, line-endings, builder-agent]
+tags: [parallel-agents, shared-working-tree, scratch-fixtures, vitest-globs, eol, crlf, coordination, decide-before-dispatch, seed-tuning, hmr-reload, test-results, dev-server, lf-to-crlf, python-text-mode, new-file-eol, git-ls-files-eol, git-bash-grep, line-endings, builder-agent, file-list, slot-runner, rt-sh, tsbuildinfo, private-copy, planted-faults, before-after-figures, neighbours-half, lead-commits]
 ---
 
 ## Problem
@@ -91,3 +91,17 @@ The check that works: `git ls-files --eol` on changed files (no `i/lf` beside `w
 as bytes (in node, `readFileSync(p).includes(13)`). Normalize with a script that detects and keeps each file's own
 ending. `docs/landmines.md` (*Windows and the shell*) carries it, and the Act 6 plan's builder brief (section 7.1) now
 names that section.
+
+## Extended (2027-01-02): three builders in one tree can test beside each other, and their figures carry each other's work
+
+Three builders fixed the 19 findings of the typed stops' review side by side in one tree (`1c13c71fe` on `ready/typed-stops`,
+66 files). Each owned a list of files ([[157]]), and only the lead committed. What let them also check their work at once:
+
+- One runner for tests: one named file, one worker, three at a time at most ([[246]]).
+- A typecheck cache file each, and errors in another builder's half-made files ignored.
+- Planted faults in a private copy, never in the shared tree.
+- A line needed in someone else's file goes by message. Three lines for one builder went into another's `intakeMap.ts` that way.
+
+What it adds: figures couple through the tree too. One builder's odds sat a little under the reviewers', because a neighbour's
+fix was already in the files. A before-and-after table from a shared tree names what else was in it, or comes from a frozen
+copy ([[148]]).

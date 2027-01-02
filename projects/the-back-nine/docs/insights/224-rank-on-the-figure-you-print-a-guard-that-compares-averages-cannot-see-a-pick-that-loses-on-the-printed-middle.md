@@ -3,7 +3,7 @@ title: "Rank on the figure you print: the strategy search picked the plan that w
 date: 2026-12-19
 phase: The finish plan, step 7 (the withdrawal strategy for a working couple, `d164dbef5`)
 modules: [src/engine/solver/objectiveHeadline.ts, src/engine/solver/select.ts, src/engine/solver/oddsTrade.ts, src/engine/validation/evaluate.ts]
-tags: [ranking, objective, headline, mean-vs-median, average, middle-future, skew, runner-up, winner, recommendation, solver, pay-less-tax, leave-more, single-source, goalMiddleReal, assertObjectiveMatchesHeadline, guard-blind, dominated-pick, working-couple]
+tags: [ranking, objective, headline, mean-vs-median, average, middle-future, skew, runner-up, winner, recommendation, solver, pay-less-tax, leave-more, single-source, goalMiddleReal, assertObjectiveMatchesHeadline, guard-blind, dominated-pick, working-couple, grade, confidence-word, fairly-sure, recommendGradeOddsOnly, ranking-key-change]
 ---
 
 ## Problem
@@ -52,3 +52,14 @@ row where the runner-up wins all of them.
   same commit.
 - Insight 141: a headline figure and its caveat must share one population. Here the ranking and the headline must share
   one statistic.
+
+## Extended (2027-01-02, `8f353f7fa` and `c93c5058b`): a word of confidence rests on the figure that made the choice
+
+The fix above moved the ranking to the middle future's dollars. The grade beside the pick went on reading the odds. On a made-up
+working couple the card said "fairly sure" over a pick that led by $173 on about $1.1 million. Over 21 other sets of futures
+that lead was $0 or less in 10. The pick's odds were ahead in all 21, so the grade was right about the odds and had never looked
+at the choice. The card now says what was checked and what was not (`recommendGradeOddsOnly`, `src/ui/copy.ts`; the measurement
+is in `docs/decisions/survival-tie-tolerance.md`).
+
+What it adds: a grade is one more reader of the ranking's figure. When the ranking key changes, list every claim of confidence
+built on the old one in the same build. Each must read the new figure, or say what it did check.

@@ -3,7 +3,7 @@ title: A guard against counting money twice must key on when the balances it pro
 date: 2026-11-28
 phase: The RightCapital mandate, gap 5 (one-time money in): the plan's check (b9-1, b9-2, 2026-11-27), U4 (b9-5) and the gift half's whole-file review, round 1 (b9-7, `11fa931f`)
 modules: [src/ui/resultSave.ts, src/ui/scenarioFromDraft.ts, src/ui/IntakeApp.tsx, src/ui/shell/Shell.tsx, src/ui/screens/setup/Stepper.tsx, src/ui/screens/profile/drawers/oneTimeFields.ts, docs/plans/features/one-time-money-in-build-spec.md]
-tags: [clock, frame, save-stamp, savedAt, re-minted-stamp, boundary, strictly-after, counts-twice, double-count, inheritance, gift, R15, R17, balancesYearFor, balancesSaveYear, agedBalancesYearFor, persisted-vs-draft, load-time-stamp, live-state, dirty, yearly-update, rosy-direction, calm-but-wrong, one-risk-one-rule, plan-check, review-round]
+tags: [clock, frame, save-stamp, savedAt, re-minted-stamp, boundary, strictly-after, counts-twice, double-count, inheritance, gift, R15, R17, balancesYearFor, balancesSaveYear, agedBalancesYearFor, persisted-vs-draft, load-time-stamp, live-state, dirty, yearly-update, rosy-direction, calm-but-wrong, one-risk-one-rule, plan-check, review-round, old-balance, mirror-fault, partial-update, new-year-move, movedToYear, balancesFields, loan, changeLoan, balance-before-plan, trayRefusedLoanOldBalance, refuse-the-cause, extreme-outcome]
 ---
 
 ## Problem
@@ -65,3 +65,22 @@ event the guard exists for. Before reusing a save-time stamp, check which copy e
 - [[167]]: store an edit in the frame of the thing it edits. This is the same frame trap for a guard's clock.
 - [[073]]: the save stamp is wall time, and it breaks byte identity the same day.
 - [[144]]: a mark that vouches for a fact must live where the fact is seen.
+
+## Extended (2027-01-02): a balance older than the plan's first year is wrong too, and the guard tests its date, not the worst result it can give
+
+Two builds of 2026-12-23 met the other side of this clock.
+
+- **The move to a new year** (`57386ea9c`). A saved plan's first year never moved, so balances entered a year later were
+  read as the first year's money, and a year of pay and deposits was counted twice. The first design moved the plan even
+  with old balances left in it. That is the mirror fault: last year's money read as this year's. A retired couple skips a
+  year of withdrawals (rosy), a working couple skips a year of pay (gloomy), and money moved from one account to another
+  can sit in both. The built rule moves the plan only when every balance has been entered, the same figure typed again
+  included.
+- **The what-if loans** (`5b1cadbba`). The tray refused a loan change only where the loan's cost came to $0. A reader ran
+  300,000 made-up loans and found cases just short of that. With a balance read before the plan's first year, a higher
+  payment was credited for months the plan never charges. In one, about $224,000 went for nothing. `changeLoan`
+  (`src/intake/loanSchedule.ts`) now compares the balance's year with the plan's first year, and the words ask for today's
+  balance (`trayRefusedLoanOldBalance`).
+
+What it adds: after fixing "this input is too old", ask what happens when only some of the inputs are new. And refuse the
+cause, which is the old date. A guard on the extreme result, a cost of $0, lets through every case just short of it.

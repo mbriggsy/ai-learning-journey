@@ -3,7 +3,7 @@ title: A frame law borrowed onto a seed outside the law's own list may never hav
 date: 2026-11-27
 phase: The RightCapital mandate, gap 4 (a line's repeat and rate): U15's fit arm (b9-16, `a7b97513`)
 modules: [e2e/rc-screens.spec.ts]
-tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure, fixed-costs, candidate-seats, council-premise, plant-before-build, key-metric-column, arm-asserts-law, logged-rows, scroll-reachable, essentials-row, ladder-rungs, chair-arithmetic]
+tags: [whole-route-sweep, headless-reader, all-seeds, paofftrackone, fit-arm, frame-law, one-frame-law, borrowed-law, seed-list, RC4_FRAME_SEEDS, before-and-after, before-measure, baseline, pre-existing, action-items-handle, surpluswidestrelief, widest-names, print-both-readings, wrong-contract, register-filing, conditional-bound, layout-budget, stale-plant, re-plant, notes-budget, data-stress-notes, above-baseline, stress-test, closing-unit, longer-words, dropped-line, hidden-cost, restored-row, frame-remeasure, fixed-costs, candidate-seats, council-premise, plant-before-build, key-metric-column, arm-asserts-law, logged-rows, scroll-reachable, essentials-row, ladder-rungs, chair-arithmetic, answer-sets-the-form, third-column, fullest-form, long-names, short-seed-names, yearrec, yeartwostops]
 ---
 
 ## Problem
@@ -119,3 +119,14 @@ plant a ruled layout move on the route's states before anything is built on it.
 
 What it adds: each assertion in a fit arm names the law it holds, so a red reads as the law's or as a measurement's.
 And a plant of a council's form carries its fallback rungs in the same run.
+
+## Extended (2027-01-02, `7b167eb32` and `d515d2b3d`): a page that fits because of what the answer happens to be is not fitted
+
+Social Security's Every age table has a third column only for some answers. A build that gave cash its own return made 68 beat
+67 by 3 futures in 1,000 on `yearrec`, and the new column put the page's handle at 770 px of 731. That build had not touched the
+page. A couple who stop in different years can reach a third pair of ages too (`yeartwostops`, its last row at 749.2). The first
+cure still wrapped with names longer than "Alex" and "Sam", the two its seed uses.
+
+What it adds: the answer sets the page's form, such as how many columns and which notices, and any engine change can move a seed
+from one form to another. Before calling a page fitted, list its fullest form (most columns, every notice, long names), find or
+plant a household that shows it, and measure that one.

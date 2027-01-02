@@ -3,7 +3,7 @@ title: A new input that every reader must take is threaded as a REQUIRED argumen
 date: 2026-12-09
 phase: The RightCapital mandate, map item 8 (the engine-stresses plan's U6, b9-49, `123929ab`; the plan's whole-file review, b9-51, `2a4fcc10`)
 modules: [src/engine/priceIndex.ts, src/engine/taxCore.ts, src/engine/stateTax.ts, src/engine/payrollTax.ts, src/engine/healthOverlay.ts, src/engine/taxOverlay.ts, src/engine/magiLandscape.ts, src/engine/workingYearLedger.ts, src/engine/validation/__tests__/acaProbeInertness.test.ts]
-tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket, PriceShift, union-type, neutral-member, as-const, literal-widening, memo-key, frozen-value, priceShiftFor, priceShiftOfRun, import-allowlist, anchor-year-residual, bare-number, StopTimes, stop-year, branded-type, silent-caller]
+tags: [required-argument, optional-argument, default-zero, typecheck-worklist, bottom-up, leaf-first, context-type, codemod, typescript-compiler-api, test-call-sites, literal-zero, plan-readers, price-shift, priceShift, inflationShift, taxRateFactor, rateFactor, census-test, source-text-pin, acaProbeInertness, e2e-outside-typecheck, rosy, stress-test, thread-a-parameter, staleness-exposure, priceFramedSpendingForRun, loan, deflator, trend-edition, predicate-reader, blank-meaning, nullish-default, one-predicate, budgetOopOwed, no-run-fallback, workingYearQuote, extrasValue, out-of-pocket, PriceShift, union-type, neutral-member, as-const, literal-widening, memo-key, frozen-value, priceShiftFor, priceShiftOfRun, import-allowlist, anchor-year-residual, bare-number, StopTimes, stop-year, branded-type, silent-caller, new-kind, union-member, null-has-words, exclude-type, narrowed-input, datedOffset, SearchedTrack, typed-stop, no-date]
 ---
 
 ## Problem
@@ -155,3 +155,17 @@ reading.
 
 What it adds: the worklist is only as complete as the types. Before trusting it, search for every place the old figure is
 held as a bare `number`, and give the figure its own type first where it has none.
+
+## Extended (2027-01-02): when null already has words, take the new kind out of the function's input type
+
+`datedOffset` (`src/intake/stopYears.ts`) gives a track's date, or null where the search found none. Null has words: "B9 found
+no date". Typed retirement ages then added a fourth kind of track, one read at a stop the household typed, where no date was
+looked for (`e2694716f`, on `ready/typed-stops`). The easy change was null again. It compiles everywhere, and the callers would
+have spoken of a search that never ran.
+
+The function now takes a `SearchedTrack`, the union without the new kind. Each caller that could hold a typed track stopped
+compiling, in four files, and each had to say what a typed stop means there: its own answer, the typed year, or nothing to show.
+
+What it adds: a required argument lists the callers that lack a value. A narrower input type lists the callers that would pass
+the new kind on without a thought. Before returning null, undefined or a default for a new kind, ask what the callers already
+say when they get it. If they say something, the new kind may not use it.

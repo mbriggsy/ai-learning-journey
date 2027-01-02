@@ -3,7 +3,7 @@ title: "A cold reader's or an adversary's figure, argued from the page, is a gue
 date: 2026-11-23
 phase: build 2's U11 walks (walks 5 and 6, b9-6's Caddie card) and the composites fit plan (b9-3)
 modules: [src/ui/devSeeds.ts, src/intake/intakeMap.ts, e2e/reviewSurface.ts]
-tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion, measure-before-council, plain-remedy, arm-nr, registered-method, measure-before-words, calibration, rendered-figure, thin-hold, true-percentile, event-count, page-definition]
+tags: [measurement, caddie, walk, hold, refuter, adversary, counterpart, honest-counterpart, seed-fields, engine-oracle, controls, reproduce-committed, fit, composites, probe, coupled-levers, twin, split, decomposition, order-dependent, hero-split, candidate-rows, spending-order, conversion, measure-before-council, plain-remedy, arm-nr, registered-method, measure-before-words, calibration, rendered-figure, thin-hold, true-percentile, event-count, page-definition, two-helpers-disagree, page-prints-it, finer-count, console-log]
 ---
 
 ## Problem
@@ -115,3 +115,12 @@ the unknown.
 
 What it adds: measure each open row through the engine before the council and before the words, and make each probe
 reproduce a rendered figure first, so it measures the page's own population and definition.
+
+## Extended (2027-01-02, `4b8e450ed`): when two helpers' figures for one page disagree, have the page print it
+
+On `recbudgetguardrails` the builder's run gave your plan 88 futures in 100 and Recommended 85. The reviewer's run gave both
+88. Each had run the real engine, and each figure was passed on as the fact in turn. A browser check already stood on that
+page, so one printed line there (`[finer-count]`, `e2e/rc-screens.spec.ts`) settled it: 88 and 85.
+
+What it adds: an engine run is still a guess about the page when the helper builds the plan its own way. Where a test already
+opens the page, have it print the figure before anyone repeats either one.

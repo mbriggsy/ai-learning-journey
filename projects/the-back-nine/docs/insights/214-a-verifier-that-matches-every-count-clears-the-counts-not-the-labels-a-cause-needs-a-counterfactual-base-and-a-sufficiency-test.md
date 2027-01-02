@@ -3,7 +3,7 @@ title: A verifier that matched every count cleared the counts, not the labels â€
 date: 2026-12-11
 phase: Gap 9, spending that reacts to the markets â€” U12's measurement (b9-75, `7c56c00c0`) and U4's (b9-77, `c1e086fcb`)
 modules: [scripts/measure-spending-rule.ts, docs/decisions/spending-rule-measure.md]
-tags: [measurement, verifier, independent-verifier, cause-label, labelling-rule, counterfactual, sufficiency-test, middle-market, steady-market, replay, identity-check, attack-the-method, explanation, worked-future, reach-test, first-cause-bucket, read-row-by-row, counts-vs-labels, report-file-refused, cut-off-report, idle-notice, sendmessage-in-parts, guardrails, rail-crossing, insight-141, insight-143, insight-045, comparator-pool, ratio-of-rates, like-for-like, persistent-step, untraced-deduction, gated-years, describe-not-clear, planted-trees, prediction-first, fingerprint, replacement-state, cause-by-removal, controls, second-instrument, hook, measurer-writes-record, tests-the-effect, print-condition, medicare-surcharge, last-level, cause-in-the-condition]
+tags: [measurement, verifier, independent-verifier, cause-label, labelling-rule, counterfactual, sufficiency-test, middle-market, steady-market, replay, identity-check, attack-the-method, explanation, worked-future, reach-test, first-cause-bucket, read-row-by-row, counts-vs-labels, report-file-refused, cut-off-report, idle-notice, sendmessage-in-parts, guardrails, rail-crossing, insight-141, insight-143, insight-045, comparator-pool, ratio-of-rates, like-for-like, persistent-step, untraced-deduction, gated-years, describe-not-clear, planted-trees, prediction-first, fingerprint, replacement-state, cause-by-removal, controls, second-instrument, hook, measurer-writes-record, tests-the-effect, print-condition, medicare-surcharge, last-level, cause-in-the-condition, red-browser-check, column-count, lost-state, test-couple, datetwostops, every-age, tie-as-printed, rounding-step, re-tune, run-the-search-in-node]
 ---
 
 ## Problem
@@ -142,3 +142,17 @@ reader had asked for it.
 
 What it adds: the cause label can be wrong in the app's own condition, not only in a measurement. If a sentence says
 "because of X", its condition reads X. A condition that reads the gap prints X's name on every other cause of the gap.
+
+## Extended (2027-01-02, the two-stop couple, `33b761602`): a red browser check says a state is gone, never why
+
+A browser test wanted three pairs of ages side by side on Social Security's Every age, and found two. The engine had just begun to
+count deaths before 65. Either the page had lost a column, or the made-up couple no longer had three pairs to show.
+
+The search's own result, read in Node on the engine before and after, settled it. Before, the named pair was 70/68 at $1,130,000 and
+the most-paid pair was 70/69 at $1,140,000. After, 70/68, 70/69 and 70/70 all print $1,080,000, and in a tie the named pair counts as
+the most paid. So two columns is right. The couple was moved (one benefit from $20,000 to $23,000, picked from a sweep), and the
+third pair came back on both engines.
+
+What it adds: a count on a page is the same kind of evidence as a count in a table. Before re-tuning a test household, read the state
+from the code that makes it, on both versions. A re-tune by eye would have turned the test green just as well over a real fault. And a
+household that exists to show a difference needs more than one rounding step of it, or the next small move takes it away.

@@ -3,7 +3,7 @@ title: "A fixed em-reserve is a guess that drifts — reserve layout by stacking
 date: 2026-07-03
 phase: Act 3 (the levers)
 modules: []
-tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head, share-by-construction, landing, reserve-all-forms, caption-seat, reserve-cost, routine-change, side-drafts, widest-figure, phone-reserve, survivor-row, widest-form-first]
+tags: [reserve, layout-shift, hidden-stack, known-alternatives, next-state-forms, pinned-answer, transient-line, overlay-padding, fold-law, absolute-position, provisional-tag, data-spend, pending-to-sized, first-frame, scoped-form, reserveClauseFor, door-arm, real-transition, rules-head, share-by-construction, landing, reserve-all-forms, caption-seat, reserve-cost, routine-change, side-drafts, widest-figure, phone-reserve, survivor-row, widest-form-first, shared-chart, copied-height, stressPhoneHeight, care-bars]
 ---
 
 # A fixed em-reserve is a guess that drifts — reserve layout by stacking the REAL content hidden
@@ -96,3 +96,13 @@ seat can show. Neither fault moves a row's top, so a fit check reads bottoms and
 What it adds: before holding room, ask which event changes the words and whether the page already moves at that event;
 hold only what changes without such a move, at widths read from what this side can print; and measure every form a
 slot can print, its widest first, before choosing its words.
+
+## Extended (2027-01-02, `0bc6a68ec`): a height copied beside a shared chart is a guess the next change makes wrong
+
+Health Care's two care bars draw through Stress Test's chart. Stress Test gave the chart's credit a row of its own on the phone
+and raised its own height to pay for it (`ac18e70e7`). Health Care held its own copy of the old height, 172 px, so there the
+credit's row came out of the bars: 2 px between two names where the rule is 6. Both pages now read one function,
+`stressPhoneHeight` (`src/viz/charts/stressBarsOptions.ts`), beside the spacing it pays for.
+
+What it adds: a shared chart's height is worked out where its rows are, never typed by each page that draws it. Before
+changing its spacing, list every page that draws it.

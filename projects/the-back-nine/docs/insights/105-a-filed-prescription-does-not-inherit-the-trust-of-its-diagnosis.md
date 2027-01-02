@@ -3,7 +3,7 @@ title: A filed prescription does not inherit the trust of its diagnosis — audi
 date: 2026-07-27
 phase: U17 — the S5 residue sweep (the pre-work before S6)
 modules: [TODO.md, src/ui/styles/recommendation.css, src/ui/__tests__/recommendationSaveGesture.test.tsx, src/ui/devSeeds.ts, .claude/workflows/caddie.js]
-tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold, entry-argument, stated-reason, buys-nothing, measure-the-argument, council-ground, net-count, lower-count, in-every-case, medicaid, work-rule, stop-condition, reach, ruled-by-note, owner-note]
+tags: [process, queue, prescriptions, verification, mobile-first, mutation-testing, dev-seeds, insight-017, entry-premise, impossible-household, prescription-vs-negative, walk-refuter, retired-wordings, copyguard, plan-r-lines, x_t, the-pair, comparison-metric, example-sentence, standing-ban, pointer-arm, dead-pointer, counterAsk, working-route, income-without, calibration, process-clause, solver-bump, ledger-row, solverCodeVersion, pricingVersion, slot-contract, difference-of-medians, median-of-differences, health-line, render-gate, never-renders, filed-from-code, survivor-card, spendingBasisLine, steady, refuted-entry, twin-face, same-facts, compileBudget, budget-leave-out, out-of-pocket-medical, oopHelpKeyFor, setup-order, omission-comment, counted-twice, replaced-screen, act-6, for-u12, stale-findings, walk-findings, register-pass, read-only-seats, cut-not-filed, plan-index, impossibility-claim, research-summary, cannot-be-done, requested-step, measurement-first, KTD15, two-ways-in, run-through-producer, applyBundle, apply-hold, entry-argument, stated-reason, buys-nothing, measure-the-argument, council-ground, net-count, lower-count, in-every-case, medicaid, work-rule, stop-condition, reach, ruled-by-note, owner-note, reviewer-fix, code-review-finding, vault, only-copy, backup, restore, reload, rot, recovery-wrap, otherwise-go-on, blind-reader]
 ---
 
 ## Problem
@@ -289,3 +289,19 @@ the council the result ([[163]]: measure before the council).
 
 What it adds: a line that stops work (a council first, a halt, a "do not touch") gets less checking than a fix, because
 obeying it feels safe. It costs a build all the same. Ask what would make it false, and look.
+
+## Extended (2027-01-02): a strong review's fixes are unproven too, and on a person's only copy they are read cold before they are built
+
+A review of the vault found four real faults, and each was filed with an exact fix. Three blind readers of the plan built from
+them proved three of the four unsafe or false (`b0f3461ff` built them otherwise):
+
+- **Restoring a backup.** Keep a stored plan that the backup's key opens and this build can decode, "otherwise go on as now".
+  A whole plan that only a newer build can decode fell under "otherwise" and would have been overwritten.
+- **Saving a backup file.** Repair the disk first, then export. With the disk full or a key record missing the repair fails,
+  and the one tab still holding the good plan gives no good file.
+- **A changed key record.** Read it as another tab's restore and say to reload. Where the record had only rotted, the reload
+  throws away its last good copy.
+
+What it adds: each finding was right, and each fix failed in a state the finding was not about. On code that guards the only
+copy of something, list every state the store can be in and walk the fix through each ([[232]]). Look hardest at "otherwise",
+at "reload", and at any step that must succeed before the person gets the file.

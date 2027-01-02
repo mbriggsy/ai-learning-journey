@@ -3,7 +3,7 @@ title: "A UI predicate that re-derives an engine DECISION from the engine's INPU
 date: 2026-09-13
 phase: Act 4 hardening (the sibling-sheets Caddie walk, Card 8 — the walk's calm-but-wrong)
 modules: [src/ui/healthSheetChrome.ts, src/ui/copy.ts, src/engine/taxOverlay.ts, src/engine/simulate.ts, src/shared/model.ts, src/ui/__tests__/healthSheetChrome.test.ts, src/ui/__tests__/healthSheetSeedGate.test.ts, src/engine/__tests__/healthReadout.test.ts]
-tags: [calm-but-wrong, medicare, irmaa, readout-wire, single-source, proxy-by-derivation, council, caddie, trend, fixtures, fra-year-exemption, held-back-reason, classifier-order, ruleSummary, summarize, engine-side-reading, presence-keyed, worker-wire, roth-owners, built-once-at-intake, solver-conversions, mark-at-the-move, fallback-year, no-date-state, decide-track, window-last-year]
+tags: [calm-but-wrong, medicare, irmaa, readout-wire, single-source, proxy-by-derivation, council, caddie, trend, fixtures, fra-year-exemption, held-back-reason, classifier-order, ruleSummary, summarize, engine-side-reading, presence-keyed, worker-wire, roth-owners, built-once-at-intake, solver-conversions, mark-at-the-move, fallback-year, no-date-state, decide-track, window-last-year, rule-before-the-run, mirror-with-a-test, jobOverFrom, pay-steps, every-year, drawer-note]
 ---
 
 ## Problem
@@ -82,3 +82,14 @@ carry it on the wire.
 What it adds: a list built before the run is a guess about the run. If anything later can change the fact (a solver, a
 what-if, a conversion), record the change where it happens. When a state needs a stand-in value, take it from the test
 that put the plan in that state. A value from another rule can contradict the state's own words.
+
+## Extended (2027-01-02, `25a2445f5`): a rule the page must say before any run exists is checked against the run's builder, for every year
+
+The pay drawer says "Alex's job ends first, so B9 doesn't count it" while a raise's year is being typed. No run exists yet, so
+there is no decision on the wire, and the page needs its own copy of the rule (`jobOverFrom`, `src/intake/laterStop.ts`). The
+rule has several cases: a smaller job follows, the same job goes on, a stop partway through a year, a stop already passed. One
+test settles them all. For each household it builds the run with the raise in each of ten years and asks whether the raise is
+still there ("when a job ends, against the run", `typedStopPages.test.tsx`).
+
+What it adds: a page may hold a copy of an engine rule only where it speaks before the run, and only with a test that builds
+the real run on both sides of the rule's edge. Then the two can't drift apart without a red.

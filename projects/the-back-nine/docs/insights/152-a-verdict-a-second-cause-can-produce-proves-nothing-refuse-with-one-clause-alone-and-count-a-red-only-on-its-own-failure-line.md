@@ -3,7 +3,7 @@ title: "A test verdict that a second cause can produce proves nothing about the 
 date: 2026-10-31
 phase: schema v4 — the mutant pass (predictions b9-3; the whole-file review wf_edc27bef-48a and the runtime pass, b9-4)
 modules: [src/ui/IntakeApp.tsx, src/ui/draftFromScenario.ts, src/shared/scenarioCodec.ts, src/store/session.ts, src/ui/__tests__/IntakeApp.test.tsx, src/store/__tests__/session.test.ts, src/store/__tests__/backup.test.ts]
-tags: [mutant-proof, mutation-testing, attribution, failure-line, cascade, test-isolation, afterEach, teardown, broadcastchannel, single-writer, overdetermined-refusal, redundant-clause, guard-clause, hydrate-gate, schema-v4, kill-set, vacuous-arm]
+tags: [mutant-proof, mutation-testing, attribution, failure-line, cascade, test-isolation, afterEach, teardown, broadcastchannel, single-writer, overdetermined-refusal, redundant-clause, guard-clause, hydrate-gate, schema-v4, kill-set, vacuous-arm, new-refusal, save-refused, nothing-changed, no-write-test, stays-green, blank-medical, livingSpendStyle]
 ---
 
 ## Problem
@@ -104,3 +104,14 @@ Insight 126 predicts which tests a mutant will red. This lesson goes one level d
   from timeouts to cascades), 029 (an equality check where both sides are the default proves nothing; the review cited
   it for the gate arms), 081 (never trust a witness you have not seen go red), 025 and 126's witness-label extension (a
   plan's predicted mechanism is a guess until it is derived from the code).
+
+## Extended (2027-01-02): a new refusal turns every "nothing changed" test into a pass that proves nothing
+
+`160691139` made the Living expenses drawer refuse a Save while its medical question is blank. The first run had 24 red
+tests, and those named themselves. Two that stayed green were worse. "a Save with nothing changed writes nothing over a plan
+that holds a style" and "an edit staged on the style not chosen writes nothing" press Save and expect the plan untouched.
+Their plan had a blank medical answer, so the Save never ran, and the plan was untouched for the wrong reason.
+They were found by reading, not by a run. Their fixture now answers the question (`answered`, `livingSpendStyle.test.tsx`).
+
+What it adds: the second cause can arrive later, from a change somewhere else. When a gate starts refusing, its reds are only
+half the list. Search for every test that presses it and expects no write, and give each a plan the gate accepts.

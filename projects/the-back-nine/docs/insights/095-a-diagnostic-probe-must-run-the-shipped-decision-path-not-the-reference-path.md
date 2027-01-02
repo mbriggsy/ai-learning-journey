@@ -3,7 +3,7 @@ title: A diagnostic probe computed on the REFERENCE path annotates a crown the u
 date: 2026-07-19
 phase: Act 4 · U15 (solver core, ultramode fold)
 modules: [engine/validation, engine/solver]
-tags: [named-driver, sensitivity-probe, shrinkage, oracle-vs-production, two-authorities, proof-tool, compare-tool, key-set, identity-proof, stream11]
+tags: [named-driver, sensitivity-probe, shrinkage, oracle-vs-production, two-authorities, proof-tool, compare-tool, key-set, identity-proof, stream11, test-helper, answer-kind, runAt, typed-stop, route, spendingAsEntered, new-kind]
 ---
 
 ## Problem
@@ -61,3 +61,14 @@ blind readers caught it, and a new diff of the two `stream11` records' `creditCo
 written for it (b9-9; the rebuild spec's KTD8 records why). This is this insight's law for a proof tool instead of a
 probe: a proof only proves something if it compares the two records the proof will actually have, over the keys the
 claim names. Before naming a tool as a proof, read which records it loads and which keys it compares.
+
+## Extended (2027-01-02): a test helper that builds the wrong kind of answer tests a road the app never takes
+
+`runAt` in `src/ui/workbench/__tests__/tableRun.test.ts` builds every run as an answer to "what date can they stop?". A plan
+with its stop entered gets a different kind of answer in the app, `typed`. So a plan with stops entered came out of the
+helper as the wrong kind, and a rule keyed on `typed` could never fire there: a stop this year makes the first year's
+spending an estimate (`spendingAsEntered`). The code review of the typed stops (`1c13c71fe`) gives those runs the app's kind
+before it checks the rule.
+
+What it adds: a helper is a path of its own. When the app gains a new kind of answer, have each helper build what the app
+builds for that plan, or assert the kind it made before asserting anything that depends on it.

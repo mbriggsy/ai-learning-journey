@@ -57,6 +57,13 @@ like prod; re-planting is an explicit re-entry of the URL, never a refresh side 
 of `RETURN_DAY` (`devSeeds.ts`; it moves with `GATE_DAY`, so read it, never type it). In a harness, `gotoVaultFinal`, or
 `pinPlantDay(page, key)` and then `goto` (`e2e/reviewSurface.ts`). On the build year's own clock each plan reads as this year's.
 
+### A state no dev household has
+
+Change the served file on its way to the browser, never the tree. Playwright's `page.route` on `/src/ui/devSeeds.ts` fetches the
+file, replaces one line and fulfills with the result: a passed stop, a spending style or a December stop takes about a minute
+each. Count the replacements and print the count: a line that no longer matches changes nothing and the page reads as it always
+did. A worked copy is `tools/states.mjs` in the session records of `b9-sitdown-40`; it also prints every page's words.
+
 ### The no-solve drive recipe (recovery + restore, minutes not hours)
 
 ⚑ **NO-SOLVE DRIVE RECIPE, so the next walk costs minutes not hours.** `?vault=rec` → Unlock

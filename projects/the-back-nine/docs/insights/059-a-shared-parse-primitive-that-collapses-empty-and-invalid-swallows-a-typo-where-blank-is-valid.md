@@ -37,6 +37,8 @@ byte-identical (a required field still collapses both to `undefined → NaN → 
 
 > **Out of date (corrected 2026-11-27):** `src/intake/fields.tsx` and `src/intake/BudgetLineItem.tsx` left with the intake walk at Act 6 · RC14 (`c43d7a50`, 2026-11-25). The budget line's editor is now `LineRow` in `src/ui/screens/profile/drawers/ExpensesDrawers.tsx`, on the kit's number inputs (`src/ui/kit/NumberInputs.tsx`): a refused entry keeps its own words and the `data-typed-refused` mark, and the kit Drawer's Save refuses to run past it (insight 180).
 
+> **Out of date (corrected 2027-01-01):** the budget line editor moved again on 2026-12-21 (`bcccff464`). The current `LineRow` lives in `src/ui/screens/profile/drawers/BudgetLines.tsx`, shared by both expense cards; the refused-text guard is as the note above says.
+
 ## Key Insight
 
 When a shared input primitive folds several distinct outcomes into ONE sentinel, that fold is safe

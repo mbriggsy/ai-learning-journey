@@ -27,9 +27,10 @@ marketplace cover is $1,000 a month with no discount.
 | Payroll tax (7.65%) | $0 | $3,825 |
 | The year's costs | $90,000 | $30,000 + $52,500 = $82,500 |
 | Cover before 65 | $12,000 | $7,000 (after U1 alone: $12,000) |
-| **Drawn from savings** | **$102,000** | **$53,325** (after U1 alone: $58,325) |
+| **Drawn from savings** | **$102,000** | **$53,325** (after U1 alone: $58,325), where what is left over from pay is saved |
 
-Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 never deposited.
+The five months of pay leave $6,175 after their own costs. A household that did not say it saves that money spends it, so it draws **$59,500** (the review's
+fix, T15). Counting from January 1 is then $42,500 too gloomy on the draw, and $12,500 is never deposited.
 
 ## What he sees
 
@@ -130,6 +131,8 @@ Counting from January 1 is $61,175 too gloomy: $48,675 more drawn, and $12,500 n
   the stop, so a part first year would lose the rest of it for good, which is rosy (found in U1's build).
   The retired part carries what a retired year carries: medical's growth, and the care-home stop. Never reuse `retirementSpending` for it: it
   charges 100%, and its presence already means "expenses start at the first stop" in four other files.
+  **What the worked months leave is spent, unless the run carries a saved left over** (the review's fix, the careful side). It joins that year's cost
+  (`spentWhileWorking`, `src/engine/taxOverlay.ts`), so it never pays for the months after the stop. Unfixed, it read 1 to 4 futures in 100 too high.
 - **T16. Cover before 65 in the stop year is charged by the month only in the plain case:** everyone living is under 65 all that year, nobody is on
   COBRA or cover of their own, and nobody whose cover sets the date has died by then. U2 scales both price lists to the months left. Any other case
   charges the whole year from January, and so does Medicare.
@@ -244,8 +247,18 @@ phone's. What the review needs to know:
   run's offset too, and the two must agree.
 - `whatIfStops.test.ts` compares the run after Apply with the what-if's, input for input, in nine cases.
 - "The same year" leaves the saved `laterStop` in place, unread (T8). `StopsOffer.saved` hands it to the tray's boxes when the years part again.
-- A what-if with its first stop in the plan's first year carries no saved left over, as the plan after Apply can't.
-- **Not seen yet in a browser:** a what-if over a stop already passed, and one on a plan that holds a spending style.
+- With the first stop in the plan's first year, a saved left over is judged on one whole working year, so the odds bar, the what-if and the plan after Apply
+  carry the same figure (the review's fix; it was dropped on two of the three).
+
+**The code review, once over the whole branch: done 2027-01-01. Built: `1c13c71fe`.** Fourteen faults, each proven before it was fixed, and five small ones; no
+false alarms. What it settled, for whoever reads this code next:
+- `firstRetiredYear` is the first year with NO PAY (`TableMeta.noPayFrom`); `lastStopYear` is the year work stops. Every printed stop year reads the second. T13
+  asked for this and U1 to U6 never built it on the pages.
+- Once the first of two has stopped, the other is on the smaller job they entered: `runAfterFirstStop` (`src/intake/laterStop.ts`), in the run alone, never in the
+  saved plan. Marking the first one retired writes it into the plan, and the drawer says so before Save.
+- A stop already passed is said as passed on every page (`StopTimes.passed`), with T7's notice over them.
+- Seen in a real browser after the fixes: a plan with its first stop passed, one holding Guardrails (worked out, and not), a last stop in December, and the
+  warning when someone is marked retired.
 - Files: `intake/whatIf.ts`, `ui/workbench/whatIfRun.ts`, `ui/workbench/railChrome.ts`, `ui/screens/retirement/trayView.ts`, `ActionItemsTray.tsx`.
 - The tray's words (section 5 of the same map). `trayStopsNote`, `workbenchRailStopNote` and the Apply notes say Apply never saves the year, and B9 finds the date again.
   Both are false on a typed plan. A year picked there keeps each one's own month (by age: the birthday), and the row says so.
@@ -277,6 +290,8 @@ Then `/ultramode-code-review` once, `/distill`, CI on all six jobs, the walk wit
 | A discount in the stop year: a whole year's share of income comes off part of a year's benchmark | worse; $1,447 and $2,342 on two years worked by hand |
 | Life cover from a job pays nothing for a death in the stop year; an HSA pays no medical bills that year | worse |
 | Someone already collecting, birth month in, who stops in January of the plan's first year: last December's check is not held back | better, by one Social Security check, once (today's search has it too) |
+| A what-if that gives a later year to someone whose stop has passed puts both back on their main jobs; "Odds by stop year" keeps the smaller job | better, by 5 to 6 futures in 100, on that what-if only |
+| A purchase in the stop year is not taken off what the worked months leave | worse |
 | A spending style starts the year after the stop | either, small |
 | Yearly bills inside the working-year cost count as months/12 | either, small |
 

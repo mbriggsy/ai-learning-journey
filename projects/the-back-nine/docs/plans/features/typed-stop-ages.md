@@ -196,11 +196,21 @@ the lead and its rings drawn at 2, 5 and 9 of 10, ten more pages at 5, and nine 
 - **The words are in, for every page that reads the answer's shape:** the lead (and its arm for a stop already past), the essentials line, "as you plan" wherever
   a page names the stop year, "Your stop" on the odds chart. U6 keeps them or betters them; `atTypedStop` (`styledAnswers.ts`) makes a typed answer for its tests.
 - **Still said, and false on a typed plan, for U6:** Snapshot's cash line and its button (`staleCashDate`, `staleCashDoorDate`: the odds pair beside them is the right
-  one) and Goals' `profileFindsDate`. The tray's two are U7's, below.
+  one). The tray's two are U7's, below.
 - A count of "better than 9 of 10" can stand beside "On track" (0.95 to 0.97): both are true.
 - The Home and Tax pages were not waited for at the final tier in the browser; U6's walk does that.
 
-**U5. The card and its drawer (1; T1 to T3, T8).**
+**U5. The card and its drawer (1; T1 to T3, T8).** **Built: `757caa11a`.** Seen in a real browser at the laptop's size and the phone's, in first-run setup too.
+What the next units need to know:
+- `stopWords(d, i)` (`src/ui/screens/profile/stopWords.ts`) says any stop in words, whichever way it was entered: `sentence`, `row`, `work` and `lastPay`. Ask it
+  for any line that names a stop's month; `sameYearNotes(d)` gives T8's two lines.
+- The drawer is `RetirementAgeDrawer` (`LaterStopDrawers.tsx`); its door is still `later-stop`. Goals' and Blueprint's tiles for someone working open it, with one
+  worker too. Goals no longer says B9 finds the date on a typed plan.
+- Save refuses a way whose blank boxes still keep a stop entered the other way, and "Clear both stops" is how both are emptied.
+- The month box is named "First month with no pay", so January 2030 can't be read as the last month of work.
+- `own` names no box in its Save, so a passed stop nobody touched never blocks (`RUNS_ANYWAY`); the build refuses a changed one.
+- The plan asked for the fact row, the box mapping and the stepper's target; setup's Complete still never refuses a passed stop (T7).
+
 - Files: `profileView.ts`, `LaterStopDrawers.tsx`, `laterStopFields.ts`, `stepperView.ts` (`targetForField`, `checkStep`), `factRegistry.ts`, `blueprintView.ts`.
 - Tests it changes: `laterStopFields.test.tsx` (16 pin the old card), `profileView.test.ts` (the Income list), `factRegistry.test.tsx`, `walkLaws.test.tsx`.
 - The way of answering is a two-way choice per person. On a switch, the other way shows the same stop

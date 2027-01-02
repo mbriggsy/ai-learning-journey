@@ -17,6 +17,7 @@ import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
 import type { EnteredAccount, LaterStop, LaterStopV23, PersonInputsV3, WhatIfLaterStopV24, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '@ui/copy'
+import { priceFrameOf } from './ownRates'
 import { pretaxPart, workingYearCostFigure, workingYearStateTaxReading } from './workingYearQuote'
 
 export const bothWork = (d: Pick<ScenarioDraft, 'people' | 'passed'>): boolean =>
@@ -233,7 +234,7 @@ function costsRetirementExpenses(d: ScenarioDraft, pay: number): ScenarioDraft {
   const state = d.retirementState
   const taxOnPay =
     state !== undefined && isPricedState(state) && workingYearStateTaxReading(d) === 'class-based'
-      ? stateIncomeTax({ state, filing: d.filing ?? 'mfj', calendarYear: d.startCalendarYear, priceShift: 0, minLivingAge: 0, pretaxDistribution: 0, conversion: 0, ongoingTaxable: pay, realizedGain: 0, ssBenefitTaxable: 0 })
+      ? stateIncomeTax({ state, filing: d.filing ?? 'mfj', calendarYear: d.startCalendarYear, priceShift: priceFrameOf(d), minLivingAge: 0, pretaxDistribution: 0, conversion: 0, ongoingTaxable: pay, realizedGain: 0, ssBenefitTaxable: 0 })
       : 0
   const least = retirementYearReal(d) + (w.kind === 'entered' ? (w.premiumsReal ?? 0) : 0) + taxOnPay
   if (least <= workingYearCostFigure(w)) return d

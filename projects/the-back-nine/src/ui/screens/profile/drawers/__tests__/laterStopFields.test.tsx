@@ -117,10 +117,12 @@ describe('the later stop', () => {
 
   it('its card shows while both work, and says each answer', () => {
     const card = (d: ScenarioDraft) => incomeView(d, false).cards.find((c) => c.id === 'later-stop')
-    expect(card(dip)!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNotAnswered }])
-    expect(card({ ...dip, stopTogether: true })!.rows).toEqual([{ label: copy.laterStopRowWho, value: copy.laterStopNobody }])
-    expect(card(saved)!.rows.map((r) => r.value)).toEqual(['Sam', '4 more years', '$20,000', copy.profileYes, copy.laterStopSpendNotAnswered])
-    expect(card({ ...saved, people: [{ ...dip.people[0], workStatus: 'retired' }, dip.people[1]] })).toBeUndefined()
+    // The first row says no stop is entered (`retirementAge.test.tsx` has the card with stops in).
+    const none = { label: copy.stopRowWhen, value: copy.stopRowNone }
+    expect(card(dip)!.rows).toEqual([none, { label: copy.laterStopRowWho, value: copy.laterStopNotAnswered }])
+    expect(card({ ...dip, stopTogether: true })!.rows).toEqual([none, { label: copy.laterStopRowWho, value: copy.laterStopNobody }])
+    expect(card(saved)!.rows.map((r) => r.value)).toEqual([none.value, 'Sam', '4 more years', '$20,000', copy.profileYes, copy.laterStopSpendNotAnswered])
+    expect(card({ ...saved, people: [{ ...dip.people[0], workStatus: 'retired' }, dip.people[1]] })!.rows, 'one worker: no first stop to work past').toHaveLength(1)
   })
 
   // The words name who stops first; with no name typed they say "the first of you", never "You stops".
@@ -152,7 +154,7 @@ describe('the later stop', () => {
   it('in the drawer: choosing a person asks the rest, and Save with nothing else answered saves nothing', () => {
     const { model, recompute } = profileStore(dip)
     render(<DrawerFor target={{ kind: 'later-stop' }} model={model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
-    for (const radio of screen.getAllByRole('radio')) expect(radio, 'nobody has answered').not.toBeChecked()
+    for (const name of [copy.laterStopNobody, 'Alex', 'Sam']) expect(screen.getByRole('radio', { name }), 'nobody has answered').not.toBeChecked()
     expect(screen.queryByText(copy.laterStopJobLegend)).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Sam' }))
     expect(screen.getByText(copy.laterStopJobLegend)).toBeInTheDocument()

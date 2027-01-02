@@ -192,6 +192,8 @@ Sorted alphabetically; `§` and number-prefixed statutory terms are grouped at t
 
 **Two-pane** — the laptop composition that promotes the live answer to a persistent panel beside the questions (stacks on phone); the home for the U6 band / D2 surface. → [plans/2-first-answer.md](plans/2-first-answer.md) (unit D2)
 
+**Typed stop (`plannedStop`)** — when a working person plans to stop, as they entered it: an age (that birthday) or a month and year, the month being the first with no pay (Profile → Income → Retirement age, 2027-01-01). With one in for everyone who works, the answer is the odds at those stops (`at-typed-stop`) and the searched year is shown nowhere. `typedStopsFor` (`src/intake/laterStop.ts`) alone turns them into the run's stop year and months. → [plans/features/typed-stop-ages.md](plans/features/typed-stop-ages.md)
+
 **Unsourced sentinel** — the constants-table value for a figure the research names but has not valued: `unsourced()` (`src/engine/constants/types.ts`) builds an `Unsourced` whose `.value` **throws** — never a plausible in-range default (burned/062). → [architecture.md §8](architecture.md)
 
 **Vault** — the encrypted-at-rest local store (IndexedDB + AES-GCM under a PBKDF2-600k passphrase key); the trust layer that makes the at-rest promise provable. → [architecture.md §7.3](architecture.md)

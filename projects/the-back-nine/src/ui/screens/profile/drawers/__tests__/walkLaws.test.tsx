@@ -79,7 +79,7 @@ describe('the work-status branch (asked, never inferred): the person drawer', ()
     expect(d.draft().people[1]!).toMatchObject({ workStatus: 'retired', retirementAge: 65, earnedIncomeReal: 0 })
   })
 
-  it('a still-working person is never asked a retirement date, and the draft holds none (the placeholder is intakeMap’s)', () => {
+  it('the person drawer asks a still-working person for no stop (Retirement age does), and the draft holds none', () => {
     const d = open({ kind: 'person', index: 0 }, working)
     expect(d.draft().people[0].workStatus, '[test setup]').toBe('working')
     expect(screen.queryByLabelText(copy.stopAgeLabel)).toBeNull()

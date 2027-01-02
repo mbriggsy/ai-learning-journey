@@ -55,12 +55,12 @@ export function passedNotes(d: ScenarioDraft, card: PassedCard): readonly string
 
 const CARD_OF: Readonly<Record<string, PassedCard>> = { living: 'retirement', 'working-cost': 'working', 'tax-deductions': 'deductions', health: 'health' }
 
-/** A Profile page's cards where one of the two has passed: the late one's pay, later stop, outside income and stop age go (they
- *  stay saved, and Undo brings the cards back), and a card typed for two says what B9 uses. The list itself with no mark. */
+/** A Profile page's cards where one of the two has passed: the late one's pay, outside income and stop age go (they stay
+ *  saved, and Undo brings the cards back), and a card typed for two says what B9 uses. The list itself with no mark. */
 export function forOneCards(d: ScenarioDraft, cards: readonly CardView[]): readonly CardView[] {
   if (d.passed === undefined) return cards
   const late = d.passed.personIndex
-  const gone = new Set([`salary-${late}`, `invest-${late}`, `retirement-${late}`, 'later-stop', ...d.enteredAccounts.flatMap((a, i) => (a.ownerIndex === late ? [`account-${i}`] : []))])
+  const gone = new Set([`salary-${late}`, `invest-${late}`, `retirement-${late}`, ...d.enteredAccounts.flatMap((a, i) => (a.ownerIndex === late ? [`account-${i}`] : []))])
   return cards
     .filter((c) => !gone.has(c.id))
     .map((c) => {

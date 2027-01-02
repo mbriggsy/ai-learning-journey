@@ -116,6 +116,7 @@ export function targetForField(field: FieldPath): DrawerTarget | null {
   if (head === 'people' && (i === 0 || i === 1)) {
     if (leaf === 'birthYear' || leaf === 'retirementAge') return { kind: 'person', index: i }
     if (leaf === 'pia' || leaf === 'socialSecurityClaimAge') return { kind: 'social-security', index: i }
+    if (leaf === 'plannedStop') return { kind: 'later-stop' }
   }
   if (field === 'annualSpendingReal' || field === 'spendEntryPeriod') return { kind: 'living' }
   if (head === 'medicareExtrasByPerson') return { kind: 'medicare' }

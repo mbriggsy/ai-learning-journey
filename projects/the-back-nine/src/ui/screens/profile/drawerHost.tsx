@@ -31,7 +31,7 @@ import { SalaryDrawer, SocialSecurityDrawer, WorkInvestDrawer } from './drawers/
 import { HomeKeptDrawer } from './drawers/HomeKeptDrawer'
 import { HomeSaleDrawer } from './drawers/HomeSaleDrawer'
 import { RetiredIncomeDrawer } from './drawers/RetiredIncomeDrawer'
-import { LaterStopDrawer, RetirementHoldDrawer } from './drawers/LaterStopDrawers'
+import { RetirementAgeDrawer, RetirementHoldDrawer } from './drawers/LaterStopDrawers'
 import { LoanDrawer } from './drawers/LoanDrawer'
 import { OwnRatesDrawer } from './drawers/OwnRatesDrawer'
 import { MixPathDrawer } from './drawers/MixPathDrawer'
@@ -144,7 +144,7 @@ export function DrawerFor({ target: asked, ...props }: DrawerBodyProps & { reado
     case 'medicare':
       return <MedicareDrawer {...(target.section !== undefined ? { section: target.section } : {})} {...props} />
     case 'later-stop':
-      return <LaterStopDrawer {...props} />
+      return <RetirementAgeDrawer {...props} />
     case 'retired-income':
       return <RetiredIncomeDrawer {...props} />
     case 'retirement-hold':

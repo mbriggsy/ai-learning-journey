@@ -167,7 +167,7 @@ export const PERSON_FACTS: Record<keyof PersonDraft, FactDisposition> = {
   retirementAge: shown('person'),
   earnedIncomeReal: shown('salary'),
   paySteps: shown('salary'),
-  plannedStop: notAFact('Nothing writes it yet. The Retirement age drawer (docs/plans/features/typed-stop-ages.md, U5) brings its box, and this line then names that drawer.'),
+  plannedStop: shown('later-stop'),
   payPeriod: shown('salary'),
   workInvestPeriod: shown('work-invest'),
   pia: shown('social-security'),

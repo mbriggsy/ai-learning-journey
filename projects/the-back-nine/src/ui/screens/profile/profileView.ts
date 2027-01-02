@@ -43,7 +43,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
-import { anyUnder60, bothWork, laterStopFor, laterStopSaved, spendsFromFirstStop } from '@intake/laterStop'
+import { anyUnder60, bothWork, laterJobMissing, laterStopFor, laterStopSaved, spendsFromFirstStop, typedStopsFor, workingPeople } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { cardPrices, carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
@@ -78,6 +78,7 @@ import { holdsIra } from './drawers/taxDeductionsFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
+import { sameYearNotes, stopWords } from './stopWords'
 import { loanEndedBefore, loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { heirName, shareWords } from './drawers/heirsFields'
 import { lifeCardNotes } from './drawers/lifeInsuranceFields'
@@ -546,26 +547,7 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
       target: { kind: 'salary', index: i },
     })
   }
-  if (bothWork(d)) {
-    const later = laterStopSaved(d)
-    cards.push({
-      id: 'later-stop',
-      kind: copy.profileKindSalary,
-      icon: 'salary',
-      name: copy.laterStopName,
-      rows:
-        later === undefined
-          ? [{ label: copy.laterStopRowWho, value: d.stopTogether === true ? copy.laterStopNobody : copy.laterStopNotAnswered }]
-          : [
-              { label: copy.laterStopRowWho, value: person(d, later.personIndex).label },
-              { label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) },
-              { label: copy.profileRowYearlyPay, value: later.payReal === undefined ? copy.laterStopSamePay : dollars(later.payReal) },
-              { label: copy.laterStopRowCovers, value: later.coversBoth ? copy.profileYes : copy.profileNo },
-              { label: copy.laterStopRowSpend, value: later.spendingStarts === undefined ? copy.laterStopSpendNotAnswered : later.spendingStarts === 'first-stop' ? copy.laterStopSpendFirst : copy.laterStopSpendSecond },
-            ],
-      target: { kind: 'later-stop' },
-    })
-  }
+  if (workingPeople(d).length > 0) cards.push(retirementAgeCard(d))
   for (const i of BOTH) {
     if (i === late) {
       cards.push(lateSocialSecurityCard(d, i))
@@ -1017,6 +999,46 @@ function healthRows(d: ScenarioDraft): CardView['rows'] {
   ]
 }
 
+/** The row that says no stop is entered: B9 finds the date. Blueprint leaves it off its tile. */
+const noStopRow = (d: ScenarioDraft, working: readonly number[]): CardView['rows'][number] => {
+  const one = working.length === 1 ? person(d, working[0]!) : null
+  return { label: one === null ? copy.stopRowWhen : slots.stopWhenRow(one.mid, one.you), value: copy.stopRowNone }
+}
+
+/** Income's Retirement age (`docs/plans/features/typed-stop-ages.md`, U5): the stop each of them entered, or that B9 finds the date.
+ *  Then who works longer, asked while no stop is in and given by the two stops once they are, and the answers about that job. */
+function retirementAgeCard(d: ScenarioDraft): CardView {
+  const working = workingPeople(d)
+  const stops = working.map((i) => stopWords(d, i))
+  const entered = stops.some((s) => s !== undefined)
+  const typed = typedStopsFor(d)
+  const later = laterStopSaved(d)
+  const who = entered ? typed?.later?.personIndex : later?.personIndex
+  const rows: CardView['rows'][number][] = entered
+    ? working.flatMap((i, at) => {
+        const stop = stops[at]
+        return [
+          { label: slots.stopsLabel(person(d, i).label, person(d, i).you), value: stop?.row ?? copy.profileNotAnswered, words: true as const },
+          ...(stop?.lastPay === undefined ? [] : [{ label: copy.stopRowLastPay, value: stop.lastPay, words: true as const }]),
+        ]
+      })
+    : [noStopRow(d, working)]
+  if (bothWork(d)) {
+    if (who !== undefined) {
+      const asked = entered && laterJobMissing(d)
+      rows.push(
+        { label: copy.laterStopRowWho, value: person(d, who).label },
+        ...(entered || later === undefined ? [] : [{ label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) }]),
+        { label: copy.profileRowYearlyPay, value: asked || later === undefined ? copy.profileNotAnswered : later.payReal === undefined ? copy.laterStopSamePay : dollars(later.payReal) },
+        { label: copy.laterStopRowCovers, value: asked || later === undefined ? copy.profileNotAnswered : later.coversBoth ? copy.profileYes : copy.profileNo },
+        { label: copy.laterStopRowSpend, value: later?.spendingStarts === undefined ? copy.laterStopSpendNotAnswered : later.spendingStarts === 'first-stop' ? copy.laterStopSpendFirst : copy.laterStopSpendSecond },
+      )
+    } else if (!entered) rows.push({ label: copy.laterStopRowWho, value: d.stopTogether === true ? copy.laterStopNobody : copy.laterStopNotAnswered })
+  }
+  const notes = [...stops.flatMap((s) => (s?.blankMonth === undefined ? [] : [s.blankMonth])), ...sameYearNotes(d)]
+  return { id: 'later-stop', kind: copy.profileKindSalary, icon: 'salary', name: copy.profileRetirementAgeName, rows, ...(notes.length > 0 ? { note: notes.join(' ') } : {}), target: { kind: 'later-stop' } }
+}
+
 /** Who stops first when `later` works on, for a line that counts from that stop: their name, else words that take the same
  *  verb ("the first of you stops", never "You stops"). */
 export function firstToStop(d: ScenarioDraft, later: 0 | 1): string {
@@ -1188,18 +1210,18 @@ export function goalsView(typed: ScenarioDraft, readOnly: boolean, todayEpochDay
   const run = runsOn(d)
   const living = livingIn(d)
   const steps = intakeStepIds(run)
-  // While both work, each card says who works on after the first stop and opens that question (his sit-down's note 21: both
-  // read the same line and opened the birth year). With one worker or none, the person drawer holds the work status.
+  // Each working person's card says when they stop and opens Retirement age, which asks it (his sit-down's note 21: both read the
+  // same line and opened the birth year). For someone who has stopped, the person drawer holds the work status.
   const later = laterStopFor(d)
   const workRow = (i: 0 | 1): string =>
-    later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i]!.workStatus === 'working' ? copy.profileFindsDate : workValue(d, i)
+    stopWords(d, i)?.work ?? (later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i]!.workStatus === 'working' ? copy.profileFindsDate : workValue(d, i))
   const cards: CardView[] = living.map((i) => ({
     id: `retirement-${i}`,
     kind: copy.profileKindRetirement,
     icon: 'retirement',
     name: slots.profileRetirementOf(person(d, i).possessive),
     rows: [{ label: copy.profileRowWork, value: workRow(i) }],
-    target: bothWork(d) ? { kind: 'later-stop' } : { kind: 'person', index: i },
+    target: d.people[i]!.workStatus === 'working' ? { kind: 'later-stop' } : { kind: 'person', index: i },
   }))
   // The 59½ rule, while either of them is under it; a saved one stays in view after that.
   if (anyUnder60(run) || d.retirementAccountsHeld === true) {

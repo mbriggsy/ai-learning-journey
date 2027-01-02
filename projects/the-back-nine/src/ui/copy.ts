@@ -5924,6 +5924,7 @@ export const copy = {
   // (the Living worksheet and the tray's line drawer).
   profileInvalidYearOffset: 'B9 can’t read that. Enter a whole number of years, like 3.',
   profileInvalidYear: 'B9 can’t read that. Enter a year, like 1962.',
+  profileInvalidStopYear: 'B9 can’t read that. Enter a year, like 2030.',
   profileInvalidPercent: 'B9 can’t read that. Enter a percent, like 50.',
   profilePlaceOther: 'another card',
   // The account drawer's mix and deposits.
@@ -6000,6 +6001,24 @@ export const copy = {
   profileKindWorkingCost: 'While you work',
   profileWorkingCostName: 'Expenses while you work',
   profileRetirementAgeName: 'Retirement age',
+  // --- The stops they enter (docs/plans/features/typed-stop-ages.md, U5): the Retirement age card and its drawer. The month named
+  // is the first one with no pay, whichever way the stop is entered. ---
+  stopIntroBoth: 'Enter when each of you plans to stop working. Leave both blank, and B9 finds the date you can stop.',
+  stopWayAge: 'Age',
+  stopWayMonth: 'Month and year',
+  stopBoxAge: 'Age',
+  stopBoxMonth: 'First month with no pay',
+  stopBoxYear: 'Year',
+  stopBothNeeded: 'Enter a stop for both of you, or clear both.',
+  stopMonthNeeded: 'Choose a month.',
+  stopYearNeeded: 'Enter the year.',
+  stopClearBoth: 'Clear both stops',
+  stopClearOne: 'Clear this stop',
+  stopPassedNoPay: 'That is before your plan’s first year, so B9 counts no pay from that job.',
+  /** The card's row with no stop entered. */
+  stopRowWhen: 'When you stop working',
+  stopRowLastPay: 'Last month of pay',
+  stopRowNone: 'Not entered: B9 finds the date',
   profileWorkingWhen: 'Until you’ve both stopped working.',
   profileWorkingWhenFirst: 'Until the first of you stops working.',
   profileRowWorkingYear: 'Spending and premiums',
@@ -6017,7 +6036,6 @@ export const copy = {
   profileRowCouldJoin: 'Could join the plan at work',
   profileRowStoppedIncome: 'Their interest and dividends',
   // --- Who keeps working after the first stop, and the 59½ rule (the separate-stops build's U4; D1 to D7). ---
-  laterStopName: 'If one of you works longer',
   /** Who stops first, where no name was given (`firstToStop`, `profileView.ts`): it takes the same verb a name does. */
   laterStopFirst: 'the first of you',
   laterStopWhoLegend: 'Who works longer?',
@@ -14544,6 +14562,33 @@ export const slots = {
   workbenchRailRefusedOverLimitIn: (year: string): string =>
     `In ${year}, these deposits, added up, go over the law’s yearly limit. Lower one to try this what-if.`,
   profileLimitFamilyPlan: (): string => 'every 401(k), 403(b) and Roth 401(k)',
+  /** The stops they enter (the typed ages' U5). `you`: the label is "You", which takes the other verb. */
+  stopsLabel: (label: string, you: boolean): string => `${label} ${you ? 'stop' : 'stops'}`,
+  stopIntroOne: (mid: string, you: boolean): string => `Enter when ${mid} ${you ? 'plan' : 'plans'} to stop working. Leave it blank, and B9 finds the date you can stop.`,
+  stopWhenLegend: (mid: string, you: boolean): string => `When ${you ? 'do' : 'does'} ${mid} stop working?`,
+  stopWhenRow: (mid: string, you: boolean): string => `When ${mid} ${you ? 'stop' : 'stops'} working`,
+  stopAtAge: (age: number): string => `at ${age}`,
+  stopIn: (when: string): string => `in ${when}`,
+  stopInAt: (when: string, age: number): string => `in ${when}, at ${age}`,
+  stopInYearTurning: (when: string, mid: string, you: boolean, age: number): string => `in ${when}, the year ${mid} ${you ? 'turn' : 'turns'} ${age}`,
+  stopLastPay: (month: string): string => `${month} is the last month of pay.`,
+  stopBlankMonth: (possessive: string, year: number): string => `While ${possessive} birth month is blank, B9 counts none of ${possessive} pay in ${year}.`,
+  /** The Goals card's row, beside "Work". */
+  stopsWork: (at: string): string => `Stops ${at}`,
+  /** Both stop in one year, over a saved later job: what is saved and not counted. */
+  stopsSameYearJob: (possessive: string): string => `You both stop in the same year, so B9 doesn’t count ${possessive} smaller job.`,
+  stopsSameYearExpenses: (when: string): string => `Your Retirement expenses start when the last of you stops, in ${when}.`,
+  /** Over the questions about the later job, which the two stops ask for. */
+  stopsLater: (first: string, firstYou: boolean, later: string, laterYou: boolean, until: string): string =>
+    `After ${first} ${firstYou ? 'stop' : 'stops'}, ${later} ${laterYou ? 'work' : 'works'} until ${until}.`,
+  stopTooEarly: (year: number): string => `Enter a stop in ${year} or later.`,
+  stopTooLate: (year: number, two: boolean): string => `${two ? `One of you has to stop by ${year}.` : `Enter a stop in ${year} or earlier.`} B9 looks no further ahead.`,
+  stopTooFarApart: (years: number, year: number): string => `The two stops can be ${years} years apart at most. Enter a stop in ${year} or earlier.`,
+  /** A switch to a way that can't say their stop leaves its boxes blank. Save never drops what they entered. */
+  stopKept: (way: string, kept: string): string => `Enter a stop here, or choose “${way}” to go back to ${kept}.`,
+  stopKeptAge: (age: number): string => `age ${age}`,
+  /** Before Save on a birth date: it moves a stop entered as an age. */
+  profileMoveStop: (label: string, you: boolean, now: string, was: string): string => `With this birth date, ${label} ${you ? 'stop' : 'stops'} in ${now}, not ${was}.`,
   /** The later stop's years (the separate-stops build's U4): the card's row, and the drawer's refusal. */
   laterStopYearsValue: (years: number): string => `${years} more ${years === 1 ? 'year' : 'years'}`,
   laterStopYearsRange: (min: number, max: number): string => `Enter a whole number of years, ${min} to ${max}.`,

@@ -8,17 +8,18 @@
  * box rounds for display is never written back over the exact one), so a Save with nothing changed moves nothing.
  */
 import { personField, type FieldPath } from '@intake/sanity'
-import { withoutLaterStop } from '@intake/laterStop'
+import { plannedStopYear, withoutLaterStop } from '@intake/laterStop'
 import { pretaxPart } from '@intake/workingYearQuote'
 import { writeOwnCoverFacts } from '@intake/steps'
 import type { IncomeStream, RetirementState, Sex, WorkStatus } from '@shared/model'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
-import { slots } from '../../../copy'
+import { copy, slots } from '../../../copy'
 import { movedToYear } from '../../../planMove'
 import { tablePerson } from '../../../workbench/tableRun'
 import { incomeCardName } from '../profileView'
 import type { FieldErrors } from './drawerSave'
 import { writeOwnWorkInvest } from './incomeFields'
+import { monthYearWords } from './loanFields'
 import { buildPassed, passedFormFrom, type PassedField, type PassedForm } from './passedFields'
 
 export interface PersonForm {
@@ -132,8 +133,21 @@ function withoutPretaxPremiums(d: ScenarioDraft, i: 0 | 1): ScenarioDraft {
 /** Is a stream paying at the owner's `age`: started, and not past its last paying age (`endAge`). */
 const payingAt = (s: IncomeStream, age: number): boolean => s.startAge <= age && (s.endAge === undefined || s.endAge >= age)
 
-/** What a birth year moved from one known year to another would shift, in the household's words, before Save (milestone
- *  3's review, round 2; the drawer's notice, never blocking): the Social Security claim's calendar year (the typed claim
+/** A stop entered as an age moves with the birth date it is counted from; one entered as a month and year stays where it is. Where
+ *  the new month is before the plan's first year, the plan runs as stopped, and the line says what to do about it. */
+function stopMoves(d: ScenarioDraft, after: ScenarioDraft, i: 0 | 1): string[] {
+  const [was, now] = [d.people[i], after.people[i]]
+  const [from, to] = [was === undefined ? undefined : plannedStopYear(was), now === undefined ? undefined : plannedStopYear(now)]
+  if (was === undefined || now === undefined || from === undefined || to === undefined || now.plannedStop === undefined || !('age' in now.plannedStop)) return []
+  const [old, next] = [monthYearWords(from, was.birthMonth ?? 1), monthYearWords(to, now.birthMonth ?? 1)]
+  if (old === next) return []
+  const who = tablePerson(after, i, 0, 0)
+  return [slots.profileMoveStop(who.mid, who.you, next, old), ...(to < after.startCalendarYear ? [copy.errPlannedStopPassed] : [])]
+}
+
+/** What a birth date moved from one known one to another would shift, in the household's words, before Save (milestone
+ *  3's review, round 2; the drawer's notice, never blocking): the month of a stop entered as an age (a birth month alone moves that,
+ *  and nothing else here), the Social Security claim's calendar year (the typed claim
  *  AGE stays), and each of this person's income streams whose "paying now" reading flips at the new age (one that would
  *  start later, start now, stop, or pay again). An age here is the one reached in the plan's first year, which can still be a birthday
  *  ahead: a start at it, or an end one year back, names the year, never "now" or "ended" (as the Income card does, `endedWords`).
@@ -142,10 +156,11 @@ export function birthYearMoves(d: ScenarioDraft, i: 0 | 1, seed: PersonForm, for
   const was = seed.birthYear
   const now = form.birthYear
   // Nothing of someone who has passed is still to come.
-  if (was === undefined || now === undefined || was === now || form.passed !== undefined) return []
+  if (was === undefined || now === undefined || (was === now && seed.birthMonth === form.birthMonth) || form.passed !== undefined) return []
   const built = buildPerson(d, i, seed, form)
   const after = built.ok ? built.draft : d // names read from the edit (a name changed in the same Save)
-  const lines: string[] = []
+  const lines: string[] = stopMoves(d, after, i)
+  if (was === now) return lines
   const claimAge = d.people[i]!.socialSecurityClaimAge
   if (claimAge !== undefined) {
     lines.push(slots.profileMoveClaimYear(slots.profileSocialSecurityOf(tablePerson(after, i, 0, 0).possessive), now + claimAge, was + claimAge, claimAge))

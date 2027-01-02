@@ -52,7 +52,7 @@ import { lineDisplayName } from '@intake/budgetLines'
 import { loanSchedule } from '@intake/loanSchedule'
 import { purchaseYears } from '@intake/purchases'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
-import { laterStopFor, spendsFromFirstStop } from '@intake/laterStop'
+import { laterStopFor, spendsFromFirstStop, workingPeople } from '@intake/laterStop'
 import { stillForTwo } from '@intake/applyForOne'
 import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import { personOffsetsFor } from '@engine/simulate'
@@ -64,6 +64,7 @@ import { headlineWords } from '../../headlineWords'
 import { hostReadingFor } from '../../workbench/whatIfRun'
 import type { BalancesYear } from '../../resultSave'
 import { draftStopTimes, oneTimeMixOf, tablePerson } from '../../workbench/tableRun'
+import { stopWords } from './stopWords'
 import { loanEndedBefore, loanEndWords, loanOwedNow, monthYearWords, wallMonth } from './drawers/loanFields'
 import { lateIn, livingIn, placeOf, runsOn, speaksToOne, spoken } from './forOne'
 import {
@@ -252,6 +253,11 @@ function ownerOf(d: ScenarioDraft, target: DrawerTarget): number | null {
       return d.incomeStreams[target.index]?.ownerIndex ?? null
     case 'account':
       return d.enteredAccounts[target.index]?.ownerIndex ?? null
+    // Retirement age is the one worker's, and both people's where both work.
+    case 'later-stop': {
+      const working = workingPeople(d)
+      return working.length === 1 ? working[0]! : null
+    }
     // A couple's inheritance or gift that is one person's sits in that person's cell; one that is both people's is the
     // household's (gap 5's U4), and so is a home sale, which carries no heir (gap 5's U7).
     case 'one-time': {
@@ -506,13 +512,14 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
     const who = person(d, i)
     // Each person's stop: a retired person's entered age; a working person's is the answer's date.
     const retirement = goalsLegend('retirement')
-    const stopBase = { id: `retirement-${i}`, legend: retirement.id, category: retirement.label, tone: retirement.tone, name: slots.profileRetirementOf(who.possessive), target: { kind: 'person', index: i } } as const
+    const opens: DrawerTarget = p.workStatus === 'working' ? { kind: 'later-stop' } : { kind: 'person', index: i }
+    const stopBase = { id: `retirement-${i}`, legend: retirement.id, category: retirement.label, tone: retirement.tone, name: slots.profileRetirementOf(who.possessive), target: opens } as const
     if (p.workStatus === 'working') {
       if (later?.personIndex === i) {
         placed.push(
           stop.kind === 'calendar' && stop.last !== undefined
             ? { tile: { ...stopBase, value: slots.snapshotRingLastStop(stop.last.who, stop.last.year) }, at: { kind: 'year', year: stop.last.year }, rank: 0 }
-            : { tile: { ...stopBase, value: slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: fromFirst ? later.years : 0 }, rank: 0 },
+            : { tile: { ...stopBase, value: stopWords(d, i)?.work ?? slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: fromFirst ? later.years : 0 }, rank: 0 },
         )
       } else if (stop.kind === 'calendar') {
         // Everyone else still working stops in the one year, so the price stands once, on the first of them.
@@ -520,7 +527,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
         placed.push({
           tile: {
             ...stopBase,
-            value: stop.lead ?? copy.profileFindsDate,
+            value: stop.lead ?? stopWords(d, i)?.work ?? copy.profileFindsDate,
             ...(stop.edge === true ? { note: slots.dateWindowEdgeNote(stop.year) } : {}),
             ...(stop.price !== undefined && first ? { price: stop.price } : {}),
             crowned: true,
@@ -530,7 +537,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
         })
       } else {
         placed.push({
-          tile: { ...stopBase, value: stop.lead ?? copy.profileFindsDate },
+          tile: { ...stopBase, value: stop.lead ?? stopWords(d, i)?.work ?? copy.profileFindsDate },
           // "After" counts from the first year nobody works, which is not this one's stop where the other keeps on; or from
           // this one's, where Retirement expenses start there.
           at: later === undefined || fromFirst ? { kind: 'after', years: 0 } : { kind: 'none' },
@@ -706,6 +713,12 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   // to every plan.
   const income = incomeView(d, readOnly, balances).cards.map(withPayChanges).flatMap((c) => {
     if (c.id === 'retired-income') return d.retiredIncomeLeft === undefined ? [] : [c]
+    if (c.id === 'later-stop') {
+      // The tile prints the first row: Goals says already that B9 finds the date, and a second stop goes under the first.
+      if (!d.people.some((p) => p.plannedStop !== undefined)) return c.rows.length > 1 ? [{ ...c, rows: c.rows.slice(1) }] : []
+      const stops = c.rows.filter((r) => r.label !== copy.stopRowLastPay).slice(0, workingPeople(d).length)
+      return [withChanges(c, stops.slice(1))]
+    }
     if (c.id !== 'tax-deductions') return [c]
     const rows = c.rows.filter((r) => r.value !== copy.taxDeductionsNone)
     return rows.length > 0 ? [{ ...c, rows }] : []

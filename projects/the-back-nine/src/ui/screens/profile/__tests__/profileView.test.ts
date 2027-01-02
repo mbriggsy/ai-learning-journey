@@ -49,12 +49,12 @@ describe('Income', () => {
     expect(ids(incomeView(retired, false))).toEqual(['ss-0', 'ss-1', 'retired-income', 'tax-deductions'])
   })
 
-  it('a working household: Salary for the working person only, then Social Security, then the working-year income, then other income, in the walk’s order', () => {
+  it('a working household: Salary for the working person only and when they stop, then Social Security, then the working-year income, then other income, in the walk’s order', () => {
     const withPension = {
       ...working,
       incomeStreams: [{ ownerIndex: 1, type: 'pension', annualRealToday: 12_000, startAge: 60, colaMode: 'real-flat', survivorPct: 0.5 } as const],
     }
-    expect(ids(incomeView(withPension, false))).toEqual(['salary-0', 'ss-0', 'ss-1', 'invest-0', 'income-0', 'retired-income', 'tax-deductions'])
+    expect(ids(incomeView(withPension, false))).toEqual(['salary-0', 'later-stop', 'ss-0', 'ss-1', 'invest-0', 'income-0', 'retired-income', 'tax-deductions'])
   })
 
   it('Already started is drawn only once an earlier year held the start: each January, whoever starts that year has not yet', () => {

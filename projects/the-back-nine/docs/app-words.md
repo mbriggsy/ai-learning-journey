@@ -68,7 +68,8 @@ but not their rules." A choice of month or year, a line-by-line list, a Delete: 
 | How often? | the unit choice's question, on every card | |
 | Not answered yet / Not entered | a blank that is owed / a blank that owes nothing, such as a birth month. What that blank costs starts with “While Alex’s birth month is blank” | |
 | the first of you / the last of you | whose stop it is, where they stop in different years | the second of you |
-| If one of you works longer | the card about the second stop, on Income and on Goals | |
+| Retirement age | the card on Income that asks when each of you plans to stop, and who works longer. Its two ways are “Age” and “Month and year”. A sentence still says “stop working” | If one of you works longer, planned stop, target age |
+| a stop | when one of you stops working, as entered: “Enter a stop for both of you”. The month named is the first one with no pay | retirement date, end date |
 | passes / on your own | one of the two dying / the one left | dies, widow, survivor (in a sentence), alone |
 | Sam has passed; “you” | a plan for the one who is left: Sam keeps the name typed, the one left is “you”, and a thing that was Sam’s says so. A card was “entered for two people”; money that was Sam’s “counts as yours now” | the late, deceased, your spouse, both of you, each person, typed for two; any sympathy |
 | survivor benefit | Social Security’s own name for the benefit on the other one’s record, once that person has passed; beside it, “your own benefit” | widow’s benefit, survivor (alone) |

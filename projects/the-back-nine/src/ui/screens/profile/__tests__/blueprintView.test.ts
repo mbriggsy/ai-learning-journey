@@ -420,13 +420,15 @@ describe('Income, Savings, Expenses', () => {
     expect(b.lanes.map((l) => l.id)).toEqual(['income', 'savings', 'expenses'])
     const cards = [...incomeView(working, false).cards, ...savingsView(working, false).cards, ...expensesView(working).cards]
     for (const t of tilesOf(v)) expect(t.target, t.id).toEqual(cards.find((c) => c.id === t.id)!.target)
-    // The two cards with no tile until they are answered: where left over income goes, and Tax deductions. Both owe nothing, and a
-    // typed $0 is an answer.
-    const waits = ['retired-income', 'tax-deductions']
+    // The three cards with no tile until they are answered: when Alex stops, where left over income goes, and Tax deductions. All
+    // owe nothing, and a typed $0 is an answer.
+    const waits = ['later-stop', 'retired-income', 'tax-deductions']
     expect(tilesOf(v).map((t) => t.id).sort()).toEqual(cards.map((c) => c.id).filter((id) => !waits.includes(id)).sort())
-    const answered: ScenarioDraft = { ...working, retiredIncomeLeft: 'spent', lossCarryover: { amount: 0, year: working.startCalendarYear } }
+    const people = [{ ...working.people[0], plannedStop: { year: working.startCalendarYear + 3, month: 1 } }, working.people[1]!] as unknown as ScenarioDraft['people']
+    const answered: ScenarioDraft = { ...working, people, retiredIncomeLeft: 'spent', lossCarryover: { amount: 0, year: working.startCalendarYear } }
     const both = tilesOf(blueprintView(input(answered, { tab: 'ise' })))
     expect(both.map((t) => t.id).sort()).toEqual(cards.map((c) => c.id).sort())
+    expect(both.find((t) => t.id === 'later-stop')).toMatchObject({ target: { kind: 'later-stop' }, value: expect.stringContaining(`Alex stops: In January ${working.startCalendarYear + 3}`) })
     expect(both.find((t) => t.id === 'tax-deductions')!.value).toBe(slots.bpRowValue(slots.taxDeductionsLoss(working.startCalendarYear), '$0'))
     // Alex's salary and Social Security in Alex's column; Sam (retired) puts nothing in.
     expect(b.lanes[0]!.cells![0]!.tiles.map((t) => t.id)).toEqual(['salary-0', 'ss-0', 'invest-0'])

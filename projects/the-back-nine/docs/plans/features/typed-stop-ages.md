@@ -188,13 +188,17 @@ The pattern was the last shape step: `697a412e6`, then its floor commit `6218fc0
    the card says there is no full working year to show.
 - Shown by: round trip; a frozen version-52 save opens whole; T5's example; both ages moved one year changes the answer's key; each of T6's cases names the card.
 
-**U4. The answer at the typed stop (1; T10 to T12, T18).**
-- Files: `shared/model.ts`, `engine/dateSearch.ts`, `engine/confidence.ts`, `intake/stopYears.ts`, `intake/solveDispatch.ts`, `store/memoryModel.ts` (`holdWinnerDates`), then
-  every reader typecheck lists. `stopYears.test.ts`, `socialSecurityView.test.ts` and `copyGuard.test.ts` type `found`.
-- Typecheck can't see these, so read them by hand: every `'no-date-in-window'` test (`snapshotView.ts`, `confidenceView.ts` and `probabilityView.ts` have one each that
-  takes a fourth kind as a date), `dated` and `isFloorLifestyleInverted` (`dateSplit.ts`), `dated()` and its casts in `dateSearch.ts`, `crownedOffset` in `Shell.tsx`, the
-  re-figuring line in `ringReading.ts`, and every test on `route`.
-- Shown by: at ages that land on the searched year with no months, the bars, range and readings equal the blank plan's. At 2 of 10, every page draws.
+**U4. The answer at the typed stop (1; T10 to T12, T18).** **Built: `e2694716f`.** Shown by the real search (`dateSearch.test.ts`, *at a stop they typed*), by
+the lead and its rings drawn at 2, 5 and 9 of 10, ten more pages at 5, and nine pages read in a real browser. What the next units need to know:
+- A typed track (`at-typed-stop`) holds `atStop` (its own bar at that stop) and `outcomeState` (its word, off its own run-out years). Ask `readAtTypedStop(outcome)`
+  (`stopYears.ts`) whether an answer is typed; `StopYear.basis` and `TableMeta.route` say `typed`.
+- With a style, the headline's reading is `working` with `state: 'typed'` and `against` (higher, same, lower, ceiling).
+- **The words are in, for every page that reads the answer's shape:** the lead (and its arm for a stop already past), the essentials line, "as you plan" wherever
+  a page names the stop year, "Your stop" on the odds chart. U6 keeps them or betters them; `atTypedStop` (`styledAnswers.ts`) makes a typed answer for its tests.
+- **Still said, and false on a typed plan, for U6:** Snapshot's cash line and its button (`staleCashDate`, `staleCashDoorDate`: the odds pair beside them is the right
+  one) and Goals' `profileFindsDate`. The tray's two are U7's, below.
+- A count of "better than 9 of 10" can stand beside "On track" (0.95 to 0.97): both are true.
+- The Home and Tax pages were not waited for at the final tier in the browser; U6's walk does that.
 
 **U5. The card and its drawer (1; T1 to T3, T8).**
 - Files: `profileView.ts`, `LaterStopDrawers.tsx`, `laterStopFields.ts`, `stepperView.ts` (`targetForField`, `checkStep`), `factRegistry.ts`, `blueprintView.ts`.

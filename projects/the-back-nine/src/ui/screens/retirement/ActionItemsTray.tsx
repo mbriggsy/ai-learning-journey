@@ -1861,7 +1861,7 @@ function LineDrawer({
   const anyWorking = draft.people.some((p) => p.workStatus === 'working')
   // The what-if's own later stop, where it holds one: its run counts the line's years from there.
   const laterLever = pending.find((l) => l.kind === 'later-stop')
-  const triedLater = laterLever?.kind !== 'later-stop' ? laterStopSaved(draft) : laterLever.choice.kind === 'together' ? undefined : { ...laterLever.choice.laterStop, spendingStarts: laterLever.choice.laterStop.spendingStarts ?? laterStopSaved(draft)?.spendingStarts }
+  const triedLater = laterLever?.kind !== 'later-stop' ? laterStopSaved(draft) : laterLever.choice.kind === 'together' ? undefined : { ...laterLever.choice.laterStop, spendingStarts: laterLever.choice.laterStop.spendingStarts ?? draft.laterStop?.spendingStarts }
   const windowHelp = anyWorking ? (triedLater?.spendingStarts === 'first-stop' && bothWork(draft) ? copy.budgetWindowHelpFirst : copy.budgetWindowHelp) : slots.budgetWindowHelpRetired(draft.startCalendarYear)
   // Where year 0 is the plan's first year (no one working: the help names it), each box names the calendar year its count
   // lands on, as the Living worksheet does; never under a blank box.

@@ -857,7 +857,7 @@ export function stopLine(meta: TableMeta, run: string, named: 'plan' | 'what-if'
   if (meta.atHeadline !== undefined) return slots.cashFlowsRunStopsHeadline(run, at, styleName(meta.atHeadline.style), meta.route === 'dated', 'table')
   const stop = enteredStopWords(meta.enteredStop)
   if (stop !== null) return named !== null ? slots.enteredStopOfRun(run, named === 'plan', at, stop) : slots.enteredStop(maps ? 'figures' : 'table', at, stop)
-  if (meta.route === 'typed') return named !== null ? slots.typedStopOfRun(run, at) : slots.typedStop(maps ? 'figures' : 'table', at)
+  if (meta.route === 'typed') return named !== null ? slots.typedStopOfRun(run, at, meta.lastStopMoved) : slots.typedStop(maps ? 'figures' : 'table', at, meta.lastStopMoved)
   if (meta.route === 'dated') return named !== null ? slots.cashFlowsRunStopsDated(run, at) : maps ? slots.mapsStopsIn(at) : slots.workbenchStopsIn(at)
   return named !== null ? slots.cashFlowsRunStopsNoDate(run, at) : maps ? slots.mapsNoDate(at) : slots.workbenchNoDate(at)
 }

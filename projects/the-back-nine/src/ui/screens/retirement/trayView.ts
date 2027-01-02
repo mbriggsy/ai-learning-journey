@@ -32,7 +32,7 @@ import { owesDeductedAnswer } from '@intake/accountForm'
 import { formatMoneyCents } from '@intake/moneyFormat'
 import { nominalDeflator } from '@intake/priceFrame'
 import { saleEffects, saleLeavesBehind } from '@intake/saleCosts'
-import { bothWork, laterStopSaved } from '@intake/laterStop'
+import { bothWork, laterStopSaved, typedStopsFor } from '@intake/laterStop'
 import { acaPricedForRun, buildControlPreviewParams, healthcarePriced, isDateRoute, KIND_TO_BUCKET, medicareOnlyPriced, noDiscountInRun, pricedStateForRun, spendingRuleBuildForRun, spineMedicarePriced } from '@intake/intakeMap'
 import { linePlanHasLineYear, offeredConversionLines } from '@intake/conversionLines'
 import { rothPlanMissingField, rothPlanWindowMissingField } from '@intake/rothPlan'
@@ -78,6 +78,7 @@ import {
   type SetSource,
 } from '../../workbench/railChrome'
 import { priceFrameOfMeta, draftStopTimes, enteredAccountName, tablePerson } from '../../workbench/tableRun'
+import { stopWords as enteredStopWords } from '../profile/stopWords'
 import { endedWords, incomeCardName } from '../profile/profileView'
 import { monthYearWords } from '../profile/drawers/loanFields'
 import { purchaseTwinWords, purchaseWords } from '../profile/drawers/purchaseFields'
@@ -527,25 +528,36 @@ export function trayView(input: TrayInput): TrayView {
     const lever = find(pending, 'stop-year')
     const year = lever?.kind === 'stop-year' ? lever.calendarYear : stop.planYear
     const each = bothWork(draft) && stop.working.length >= 2
+    const later = find(pending, 'later-stop')
+    // Both stop levers on one copy, so the row names the stops the what-if runs.
+    const held = [lever, later].filter((l) => l !== undefined)
+    const copied = held.length === 0 ? null : applyBundle(draft, held, balancesYear)
+    const run = copied?.ok === true ? copied.draft : draft
+    const entered = typedStopsFor(draft) !== undefined
+    // With stops entered, each one's month and age; the years alone where B9 finds them.
+    const stopNotes = [
+      entered ? stop.working.flatMap((i) => enteredStopWords(run, i)?.brief ?? []).join(' ') : stopWords(run, stop.working, year),
+      entered
+        ? copy.trayStopNoteEntered
+        : stop.lastYearWith !== undefined
+          ? slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, draftStopTimes(draft, stop.planYear - draft.startCalendarYear), stop.lastYearWith, false, 'tray')
+          : each
+            ? copy.trayStopsNote
+            : copy.workbenchRailStopNote,
+    ]
     goalItems.push({ id: 'stop-year', label: each ? copy.trayStopsRow : copy.workbenchRailStopLabel })
     if (shows('stop-year') && each) {
-      const later = find(pending, 'later-stop')
-      const copied = later === undefined ? null : applyBundle(draft, [later], balancesYear)
-      const run = copied?.ok === true ? copied.draft : draft
       goals.push({
         id: 'stop-year',
         lever: 'stop-year',
         label: copy.trayStopsRow,
         compared: '',
         changed: lever !== undefined || later !== undefined,
-        notes: [
-          stopWords(run, stop.working, year),
-          stop.lastYearWith === undefined ? copy.trayStopsNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, draftStopTimes(draft, stop.planYear - draft.startCalendarYear), stop.lastYearWith, false, 'tray'),
-        ],
+        notes: stopNotes,
         control: {
           kind: 'stops',
-          offer: { min: stop.years[0]!, max: stop.years[stop.years.length - 1]!, planYear: stop.planYear, planLater: laterStopSaved(draft) },
-          value: stopsFormFrom(year, run.laterStop),
+          offer: { min: stop.years[0]!, max: stop.years[stop.years.length - 1]!, planYear: stop.planYear, planLater: laterStopSaved(draft), saved: draft.laterStop },
+          value: stopsFormFrom(year, laterStopSaved(run)),
           holdsStop: lever !== undefined,
         },
       })
@@ -558,10 +570,7 @@ export function trayView(input: TrayInput): TrayView {
         changed: lever !== undefined,
         // Your plan's year is the answer's date, or where the style finds none, the window's last year, said as the pair's
         // plan side says it (S22).
-        notes: [
-          stopWords(draft, stop.working, year),
-          stop.lastYearWith === undefined ? copy.workbenchRailStopNote : slots.cashFlowsRunStopsHeadline(copy.workbenchRailPlanLabel, draftStopTimes(draft, stop.planYear - draft.startCalendarYear), stop.lastYearWith, false, 'tray'),
-        ],
+        notes: stopNotes,
         control: { kind: 'stop', value: year, min: stop.years[0]!, max: stop.years[stop.years.length - 1]! },
       })
     }
@@ -1179,6 +1188,9 @@ export interface StopsOffer {
   readonly planYear: number
   /** Your plan's own later stop, or undefined: they stop together. */
   readonly planLater: LaterStopV23 | undefined
+  /** What your plan has saved about a later job. The same as `planLater`, but where the stops entered fall in one year: there the
+   *  answers wait, unread, and two different years take them up again. */
+  readonly saved?: LaterStopV23 | undefined
 }
 
 /** The rows for a first stop in `first` and who works past it. */
@@ -1204,9 +1216,10 @@ export function stopsMove(offer: StopsOffer, form: StopsForm, person: 0 | 1, yea
   const years: readonly [number, number] = person === 0 ? [year, form.years[1]] : [form.years[0], year]
   const who = stopsLater({ years })
   if (who === undefined || who === form.who) return { ...form, years }
-  const plan = stopsFormFrom(offer.planYear, offer.planLater)
+  const planJob = offer.planLater ?? offer.saved
+  const plan = stopsFormFrom(offer.planYear, planJob)
   // The household's answer: the form's own, or your plan's where the form came from a “same year” what-if, which holds none.
-  const kept = form.spending ?? offer.planLater?.spendingStarts
+  const kept = form.spending ?? planJob?.spendingStarts
   const spending = kept !== undefined ? { spending: kept } : {}
   if (plan.who !== who) return { years, who, ...spending }
   const { spending: _planOwn, ...own } = plan
@@ -1237,7 +1250,8 @@ export function stopsCommit(
   if (form.job === undefined) return wait(copy.laterStopJobNeeded, 'job')
   if (form.job === 'smaller' && !(form.pay !== undefined && form.pay > 0)) return wait(copy.laterStopPayNeeded, 'pay')
   if (form.covers === undefined) return wait(copy.trayStopsCoversNeeded, 'covers')
-  const monthly = offer.planLater?.payPeriod === 'month' && offer.planLater.personIndex === who
+  const planJob = offer.planLater ?? offer.saved
+  const monthly = planJob?.payPeriod === 'month' && planJob.personIndex === who
   const laterStop: LaterStopV23 = {
     personIndex: who,
     years,

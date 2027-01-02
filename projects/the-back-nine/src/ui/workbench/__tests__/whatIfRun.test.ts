@@ -717,13 +717,14 @@ describe('copyBasesFor — a still-working copy’s two runs, from one applied c
 })
 
 describe('whatIfRunFor — a plan with no style runs as it always did, whether or not its caller keeps one', () => {
-  // The keys as the app made them before a copy had two stop years.
+  // The keys as the app made them before a copy had two stop years; a stop year's now names the plan too, whose entered stops it moves.
   it.each([
     ['another lever', [{ kind: 'withdrawal-order', policy: 'pre-tax-first' }], 'date:final:k1|[{"kind"=s"withdrawal-order","policy"=s"pre-tax-first"}]', 9],
     ['a stop year', [{ kind: 'stop-year', calendarYear: 2029 }], 'date:final:k1|[{"calendarYear"=n2029,"kind"=s"stop-year"}]', 3],
   ] as const)('%s', (_name, bundle, key, offset) => {
     const kept = runOf(whatIfRunFor(UNSTYLED.working, 1, bundle, BALANCES_YEAR, true))
-    expect(kept.key).toBe(key)
+    expect(kept.key.split('|draft:')[0]).toBe(key)
+    expect(kept.key.includes('|draft:')).toBe(bundle[0].kind === 'stop-year')
     expect(kept).toEqual(runOf(whatIfRunFor(UNSTYLED.working, 1, bundle, BALANCES_YEAR, false)))
     const applied = applyBundle((UNSTYLED.working as Extract<ModelAnswer, { kind: 'date' }>).draft, bundle, BALANCES_YEAR)
     if (!applied.ok) throw new Error('[test setup]')
@@ -828,6 +829,10 @@ describe('whatIfRunFor — keys and waiting states', () => {
     expect(meta).toMatchObject({ lastStopMoved: true, stopYear: dip.startCalendarYear + 5, lastStop: { person: 1, year: dip.startCalendarYear + 8 } })
     const alone = (m: typeof meta) => stopNotes([{ title: 'New what-if', meta: m } as unknown as Parameters<typeof stopNotes>[0][number]], false)
     expect(alone({ ...meta, route: 'dated' })).toEqual([slots.cashFlowsRunStopsDated('New what-if', stopTimesOf(meta)!)])
+    // Where the stops are entered there is no date, and the last one is not the one they planned.
+    const typedAlone = alone({ ...meta, route: 'typed' })
+    expect(typedAlone).toEqual([slots.typedStopOfRun('New what-if', stopTimesOf(meta)!, true)])
+    expect(typedAlone.join(' ')).not.toMatch(/your date|as you plan/)
     const other = runOf(whatIfRunFor(plan, SEED, [{ kind: 'aca-subsidy', enhanced: true }], BALANCES_YEAR, false)).meta
     expect(other).not.toHaveProperty('lastStopMoved')
     expect(alone({ ...other, route: 'dated' })).toEqual([])
@@ -858,9 +863,9 @@ describe('whatIfRunFor — keys and waiting states', () => {
       'set-withdrawals': { kind: 'set-withdrawals', choice: { kind: 'none' } },
     }
     // The one kind that reads the balances' year, and the draft for a sale's costs and loans (U3's), and those that read the committed draft (the reacting-spending
-    // plan's U5 and U21, each its own test below, version 24's three, version 27's two, version 35's one and the set withdrawals); every other key stays byte for byte.
+    // plan's U5 and U21, each its own test below, version 24's three, version 27's two, version 35's one and the set withdrawals, and the stop year, which moves the stops they entered); every other key stays byte for byte.
     const readsClock = (l: WhatIfLeverV6) => l.kind === 'one-time-inflow'
-    const readsDraft = (l: WhatIfLeverV6) => ['spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase', 'set-withdrawals'].includes(l.kind)
+    const readsDraft = (l: WhatIfLeverV6) => ['stop-year', 'spending-style', 'stock-fall', 'later-stop', 'new-income', 'new-account', 'loan', 'new-loan', 'new-purchase', 'set-withdrawals'].includes(l.kind)
     const levers = Object.values(sample)
     const quiet = levers.filter((l) => !readsClock(l) && !readsDraft(l))
     for (const l of levers) expect(whatIfBundleKey([l], 2026, answer).includes('|draft:'), l.kind).toBe(readsDraft(l) || readsClock(l))

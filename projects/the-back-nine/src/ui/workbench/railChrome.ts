@@ -44,7 +44,7 @@ import { isWorkingYearCostStale, workingYearCostFigure } from '@intake/workingYe
 import { workingYearLeftOverWaitingWords } from '@intake/workingYearLeftOver'
 import { lineDisplayName } from '@intake/budgetLines'
 import { budgetGoverns } from '@budget/budgetModel'
-import { laterStopFor, laterStopSaved, spendsFromFirstStop } from '@intake/laterStop'
+import { laterStopFor, laterStopSaved, spendsFromFirstStop, typedStopsFor, withStopsMoved, workingPeople } from '@intake/laterStop'
 import { hasBenefitToStart } from '@intake/benefitCut'
 import { liveMixPath } from '@intake/mixPath'
 import { holdFigureAnswered } from '@intake/spendingStyle'
@@ -429,7 +429,7 @@ export function kindsOf(bundle: readonly WhatIfLeverV6[]): readonly WhatIfLeverK
 
 export type ApplyState =
   | { readonly kind: 'empty' }
-  /** A stop year, the mix or a single stock's fall is in the bundle (KTD15, the plan's U15; U21), or a spending style Apply would write that builds
+  /** A stop year that B9 finds, the mix or a single stock's fall is in the bundle (KTD15, the plan's U15; U21), or a spending style Apply would write that builds
    *  no rule ({@link applyState}): the words say why and that taking those out lets the rest apply exactly as compared. */
   | { readonly kind: 'withheld'; readonly words: string }
   /** The what-if is not yet worked out on the answer it would be applied to: Apply waits. */
@@ -445,14 +445,17 @@ export type ApplyState =
    *  write (`useWhatIf.apply`). `rulesNote` while the bundle changes the marketplace
    *  subsidy rules away from the plan's (the rules line group's (d)): which rules Apply puts the plan on. `laterStopNote`
    *  while it changes who works longer: Apply writes that, and B9 then finds the date again, so the plan afterwards may
-   *  stop in another year than the pair compared. */
+   *  stop in another year than the pair compared. With stops entered there is no date to find: Apply writes the stops compared,
+   *  and the note says so. */
   | { readonly kind: 'open'; readonly laterStopNote?: string; readonly leftOverNote?: string; readonly deleteNote?: string; readonly moveNote?: string; readonly saleNote?: string; readonly rulesNote?: string }
 
 /** Apply's state for a bundle on the committed draft. `balancesYear`: the year the balances on screen are as of, the clock
  *  `applyBundle` takes (the one-time what-if plan's KTD4). `current`: the what-if's reading is worked out on this answer. */
 export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[], balancesYear: number, current: boolean): ApplyState {
   if (bundle.length === 0) return { kind: 'empty' }
-  const stop = bundle.some((l) => l.kind === 'stop-year')
+  // Where they entered when each of them stops, a stop year is theirs to change, so Apply writes it. Blank, B9 finds that year.
+  const entered = typedStopsFor(draft) !== undefined
+  const stop = !entered && bundle.some((l) => l.kind === 'stop-year')
   const mix = bundle.some((l) => l.kind === 'mix')
   // A fall is a question about the plan, never a change to it: applied, it would write the fallen balance over what the
   // household holds (U21).
@@ -484,15 +487,35 @@ export function applyState(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[
   const rulesMove = rules?.kind === 'aca-subsidy' && rules.enhanced !== (draft.enhancedSubsidies === true) ? rules.enhanced : undefined
   const leftOver = leftOverApplyRead(draft, bundle, balancesYear)
   const laterStop = bundle.find((l) => l.kind === 'later-stop')
+  const stopsNote = entered ? enteredStopsApplyWords(draft, bundle) : undefined
   return {
     kind: 'open',
-    ...(laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : laterStopApplyWords(draft, laterStop.choice.laterStop) } : {}),
+    ...(stopsNote !== undefined ? { laterStopNote: stopsNote } : {}),
+    ...(!entered && laterStop?.kind === 'later-stop' ? { laterStopNote: laterStop.choice.kind === 'together' ? copy.trayStopsApplyTogether : laterStopApplyWords(draft, laterStop.choice.laterStop) } : {}),
     ...(leftOver !== null ? { leftOverNote: LEFT_OVER_APPLY_NOTE[leftOver.note](draft, leftOver.applied) } : {}),
     ...(deleted.length > 0 ? { deleteNote: [slots.trayOneTimeApplyDeletes(deleted, sales.keepsCost, sales.othersStay && moved.length === 0), ...(moved.length > 0 ? [] : sales.loans)].join(' ') } : {}),
     ...(moved.length > 0 ? { moveNote: [slots.trayOneTimeApplyMoves(moved), ...sales.loans, ...(sales.othersStay ? [copy.homeSaleOthersStay] : [])].join(' ') } : {}),
     ...(sales.othersStay ? { saleNote: copy.homeSaleOthersStay } : {}),
     ...(rulesMove === undefined ? {} : { rulesNote: rulesMove ? copy.trayApplyRulesBigger : copy.trayApplyRulesCurrent }),
   }
+}
+
+/** What Apply puts in where stops are entered: the stops themselves, what is answered about the later job, when Retirement expenses
+ *  start. Nothing where the levers say what the plan already does. */
+function enteredStopsApplyWords(draft: ScenarioDraft, bundle: readonly WhatIfLeverV6[]): string | undefined {
+  const first = bundle.find((l) => l.kind === 'stop-year')
+  const later = bundle.find((l) => l.kind === 'later-stop')
+  const moved = withStopsMoved(draft, first?.kind === 'stop-year' ? first.calendarYear - draft.startCalendarYear : undefined, later?.kind === 'later-stop' ? later.choice : undefined) !== draft
+  const own = laterStopSaved(draft)
+  const tried = later?.kind === 'later-stop' && later.choice.kind === 'later' ? later.choice.laterStop : undefined
+  const job = tried !== undefined && (own === undefined || own.personIndex !== tried.personIndex || own.payReal !== tried.payReal || own.coversBoth !== tried.coversBoth)
+  const start = tried?.spendingStarts !== undefined && tried.spendingStarts !== own?.spendingStarts
+  const said = [
+    ...(moved ? [workingPeople(draft).length > 1 ? copy.trayStopsApplyEntered : copy.trayStopApplyEntered] : []),
+    ...(job ? [moved ? copy.trayStopsApplyJobToo : copy.trayStopsApplyJob] : []),
+    ...(start ? [moved || job ? copy.trayStopsApplySpendingToo : copy.trayStopsApplySpendingEntered] : []),
+  ]
+  return said.length === 0 ? undefined : said.join(' ')
 }
 
 /** What Apply puts in for a what-if's later stop: how much longer, when Retirement expenses start, or both. */

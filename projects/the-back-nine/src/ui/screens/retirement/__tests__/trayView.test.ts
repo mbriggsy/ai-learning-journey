@@ -2016,6 +2016,36 @@ describe('a stop year for each of two people who both work (schema version 24)',
     expect(withoutHidden(pending, new Set(['stop-year']))).toEqual([])
   })
 
+  describe('where the stops are entered (the typed ages’ T17)', () => {
+    const typed = DEV_SEEDS.stopscouple // Alex in May, five years out; Sam on a smaller job until the January three years later
+    const T = typed.startCalendarYear
+    const noDate = (words: string) => expect(words).not.toMatch(/your date|works out|never changes/)
+
+    it('the row names each one’s month, a year picked there keeps it, and it says Apply writes the year', () => {
+      expect(stopRow(typed, []).notes).toEqual([`Alex stops in May ${T + 5}, at 63. Sam stops in January ${T + 8}, at 66.`, copy.trayStopNoteEntered])
+      const row = stopRow(typed, [{ kind: 'stop-year', calendarYear: T + 7 }])
+      expect(row.notes[0]).toBe(`Alex stops in May ${T + 7}, at 65. Sam stops in January ${T + 10}, at 68.`)
+      expect(row.control).toMatchObject({ value: { years: [T + 7, T + 10] } })
+      row.notes.forEach(noDate)
+    })
+
+    it('one worker’s row says the same of one stop', () => {
+      const one = DEV_SEEDS.stopsone
+      const view = trayView({ draft: one, balancesYear: BALANCES_YEAR, offers: railOffers(one, { year: one.startCalendarYear + 1 }), pending: [{ kind: 'stop-year', calendarYear: one.startCalendarYear + 4 }], committed: [], hidden: new Set(), awaitingEmployer: new Map(), anchor: planClockAnchor(one.startCalendarYear, one.startCalendarYear) })
+      const row = view.left.flatMap((s) => s.rows).find((r) => r.id === 'stop-year')!
+      expect(row.notes[0]).toContain(`stops in July ${one.startCalendarYear + 4}`)
+      expect(row.notes[1]).toBe(copy.trayStopNoteEntered)
+    })
+
+    it('two stops in one year over a saved later job: the row opens in one year, and two years again take the saved answers up', () => {
+      const same = { ...typed, people: [typed.people[0], { ...typed.people[1]!, plannedStop: { year: T + 5, month: 1 } }] } as ScenarioDraft
+      const control = stopRow(same, []).control
+      if (control.kind !== 'stops') throw new Error('the two stops’ row')
+      expect(control.value).toEqual({ years: [T + 5, T + 5] })
+      expect(stopsMove(control.offer, control.value, 1, T + 7)).toEqual({ years: [T + 5, T + 7], who: 1, job: 'smaller', pay: 20_000, covers: true, spending: 'first-stop' })
+    })
+  })
+
   it('with one of them working the single stop row stays', () => {
     const one: ScenarioDraft = { ...draft, people: draft.people.map((p, i) => (i === 1 ? { ...p, workStatus: 'retired' as const } : p)) as unknown as ScenarioDraft['people'] }
     expect(stopRow(one, []).control.kind).toBe('stop')

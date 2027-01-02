@@ -228,6 +228,32 @@ describe('applyState — who works longer, a new income and a new account (schem
     expect(applyState(draft, [stop, later], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.trayStopsApplyWithheld })
     expect(copy.trayStopsApplyWithheld).not.toContain('exactly as compared')
   })
+
+  describe('where the stops are entered (the typed ages’ T17): Apply writes them', () => {
+    const typed = DEV_SEEDS.stopscouple
+    const stop: WhatIfLeverV6 = { kind: 'stop-year', calendarYear: typed.startCalendarYear + 7 }
+    const withLater = (more: object): WhatIfLeverV6 => ({ kind: 'later-stop', choice: { kind: 'later', laterStop: { ...typed.laterStop!, ...more } } })
+    const note = (d: ScenarioDraft, bundle: readonly WhatIfLeverV6[]) => {
+      const state = applyState(d, bundle, BALANCES_YEAR, true)
+      return state.kind === 'open' ? state.laterStopNote : state.kind
+    }
+
+    it('a stop year alone, beside a later stop, and “the same year” are all open, and the note speaks of no date', () => {
+      expect(note(typed, [stop])).toBe(copy.trayStopsApplyEntered)
+      expect(note(DEV_SEEDS.stopsone, [{ kind: 'stop-year', calendarYear: DEV_SEEDS.stopsone.startCalendarYear + 3 }])).toBe(copy.trayStopApplyEntered)
+      expect(note(typed, [stop, withLater({ years: 2 })])).toBe(copy.trayStopsApplyEntered)
+      expect(note(typed, [{ kind: 'later-stop', choice: { kind: 'together' } }])).toBe(copy.trayStopsApplyEntered)
+      expect(note(typed, [withLater({ years: 4, payReal: 30_000, spendingStarts: 'second-stop' })])).toBe(`${copy.trayStopsApplyEntered} ${copy.trayStopsApplyJobToo} ${copy.trayStopsApplySpendingToo}`)
+      expect(note(typed, [withLater({ payReal: 30_000 })]), 'no stop moved').toBe(copy.trayStopsApplyJob)
+      expect(note(typed, [withLater({ spendingStarts: 'second-stop' })])).toBe(copy.trayStopsApplySpendingEntered)
+      expect(note(typed, [withLater({})]), 'what the plan already does').toBeUndefined()
+    })
+
+    it('a mix or a stock’s fall still holds Apply, and its words name no stop year', () => {
+      expect(applyState(typed, [stop, { kind: 'mix', stockPct: 60, bondPct: 40, cashPct: 0 }], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: copy.workbenchRailApplyWithheldMix })
+      expect(applyState(typed, [stop, { kind: 'stock-fall', ticker: 'ZZZQX', to: 'half' }], BALANCES_YEAR, true)).toEqual({ kind: 'withheld', words: slots.workbenchRailApplyWithheldFall(false, false, 1) })
+    })
+  })
 })
 
 describe('applyState — Apply is withheld for a stop year and the mix, with words (KTD15, the plan’s U15)', () => {

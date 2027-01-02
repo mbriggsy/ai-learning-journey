@@ -12,6 +12,8 @@ import { MONTH_ITEMS, monthYearWords } from './drawers/loanFields'
 export interface StopWords {
   /** "Alex stops in May 2031, at 63. April is the last month of pay." */
   readonly sentence: string
+  /** The same with no word about pay: "Alex stops in May 2031, at 63." */
+  readonly brief: string
   /** The same as a card's rows, "Alex stops" and "Last month of pay": "In May 2031, at 63" and "April 2031". */
   readonly row: string
   readonly lastPay?: string
@@ -28,11 +30,10 @@ export function stopWords(d: ScenarioDraft, i: number): StopWords | undefined {
   if (p === undefined || stop === undefined) return undefined
   const who = tablePerson(d, i, 0, 0)
   const year = plannedStopYear(p)
-  const said = (at: string): { readonly sentence: string; readonly row: string; readonly work: string } => ({
-    sentence: `${slots.stopsLabel(who.label, who.you)} ${at}.`,
-    row: `${at.charAt(0).toUpperCase()}${at.slice(1)}`,
-    work: slots.stopsWork(at),
-  })
+  const said = (at: string): { readonly sentence: string; readonly brief: string; readonly row: string; readonly work: string } => {
+    const brief = `${slots.stopsLabel(who.label, who.you)} ${at}.`
+    return { sentence: brief, brief, row: `${at.charAt(0).toUpperCase()}${at.slice(1)}`, work: slots.stopsWork(at) }
+  }
   // An age with no birth year to count from: the plan waits for the birth year, and there is no month to name.
   if (year === undefined) return said(slots.stopAtAge('age' in stop ? stop.age : 0))
   const month = 'month' in stop ? stop.month : (p.birthMonth ?? 1)

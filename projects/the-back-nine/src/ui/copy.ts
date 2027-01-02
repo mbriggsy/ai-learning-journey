@@ -3902,6 +3902,8 @@ export const copy = {
   // --- The what-if tray's own later stop, new income and new account ---
   trayStopsRow: 'The year each of you stops working',
   trayStopsNote: 'B9 works out the year the first of you stops working. You can try another year here, but Apply never changes that year in your plan.',
+  // Where they entered when each of them stops: a year picked here keeps that month (or that birthday), and Apply writes it.
+  trayStopNoteEntered: 'A new year keeps the same month. Apply puts that year in your plan.',
   // Short, as its row's column is narrow; the box itself is named by Profile's whole label (`laterStopPayLabel`).
   trayStopsPay: 'Yearly pay',
   trayStopsPayHelp: 'Enter it before anything is taken out, in today’s dollars. Deposits and the employer match stop when the main job ends.',
@@ -3911,6 +3913,11 @@ export const copy = {
   trayStopsApplySpending: 'Apply puts in your plan your choice of when Retirement expenses start. B9 then finds your date again, so both years can move.',
   trayStopsApplySpendingToo: 'It also puts in your choice of when Retirement expenses start.',
   trayStopsApplyTogether: 'Apply puts in your plan that you both stop working in the same year. B9 then finds your date again, so that year can move.',
+  trayStopsApplyEntered: 'Apply puts these stops in your plan.',
+  trayStopApplyEntered: 'Apply puts this stop in your plan.',
+  trayStopsApplyJob: 'Apply puts in your plan your answers about the later job.',
+  trayStopsApplyJobToo: 'It also puts in your answers about the later job.',
+  trayStopsApplySpendingEntered: 'Apply puts in your plan your choice of when Retirement expenses start.',
   trayStopsApplyWithheld: 'Apply waits. This what-if moves the year the first of you stops, and B9 works that year out itself. Put it back to your plan’s year to apply the rest.',
   traySectionIncome: 'Income',
   trayAddIncome: 'A pension or other income',
@@ -11263,9 +11270,10 @@ export const slots = {
   /** Where work stops in what a page draws, on a plan whose spending style puts the answer's date elsewhere
    *  (`TableMeta.enteredStop`): the year and why it is that one, in the place's own frame. */
   enteredStop: (place: EnteredStopPlace, at: StopTimes, stop: EnteredStopWords): string => enteredStopSentence(place, at, stop),
-  /** Where work stops in what a page draws, where they typed it. `run`: a run said by its name, as {@link cashFlowsRunStopsDated}. */
-  typedStop: (place: EnteredStopPlace, at: StopTimes): string => `${ENTERED_STOP_PLACES[place].stops(at)}, as you plan.${thenLastStop(at)}`,
-  typedStopOfRun: (run: string, at: StopTimes): string => `${run}: ${stopsIn(at)}, as you plan.${thenLastStop(at)}`,
+  /** Where work stops in what a page draws, where they typed it. `run`: a run said by its name, as {@link cashFlowsRunStopsDated}. `moved`:
+   *  a what-if's run whose last stop is not the plan's, so the years are said and never called the plan's. */
+  typedStop: (place: EnteredStopPlace, at: StopTimes, moved = false): string => `${ENTERED_STOP_PLACES[place].stops(at)}${moved ? '' : ', as you plan'}.${thenLastStop(at)}`,
+  typedStopOfRun: (run: string, at: StopTimes, moved = false): string => `${run}: ${stopsIn(at)}${moved ? '' : ', as you plan'}.${thenLastStop(at)}`,
   /** The same on Stress Test, its year inside the ring's own caption (`caption`). `whatIf`: the bars test one, and the date B9
    *  did not find is your plan's. `both`: Health Care's two care bars. */
   stressEnteredStop: (caption: string, stop: EnteredStopWords, whatIf = false, both = false): string =>

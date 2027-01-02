@@ -8,9 +8,11 @@
  * builders (`buildControlPreviewParams`, `buildTableBase`), never a second composer (insight 081).
  *
  * The arms:
- *  - stop year: writes NOTHING to the draft. It turns the calendar year into the date search's offset (the year less
+ *  - stop year: writes nothing to the draft itself. It turns the calendar year into the date search's offset (the year less
  *    `startCalendarYear`) and refuses an offset outside the date window, and any stop year on an all-retired household,
- *    before any run (the engine itself accepts the window top plus one, so this is the guard).
+ *    before any run (the engine itself accepts the window top plus one, so this is the guard). Where they entered when each of
+ *    them stops, this lever and the later stop move those stops, written once after every arm (`withStopsMoved`), so the
+ *    bundle's order never matters and Apply saves the years compared.
  *  - spending: adds, replaces or removes a whole line by id (the line in `BudgetLineItem`'s own shape, years counted
  *    from the stop exactly as the plan's lines are, KTD18; a replaced line takes its rate from the live plan line and
  *    is refused when that line's repeat has changed, gap 4's KTD13), then re-reconciles the copy's total ONCE through the plan's
@@ -52,7 +54,8 @@
  *    heavy in stock. Refused by name: a stock the plan no longer holds, one whose cost basis is blank on a brokerage
  *    account, and a fall that leaves a household still working with no savings to test.
  *  - later stop (schema version 24): who works past the first stop, for how long, at which pay and with which cover, or
- *    neither, written on the copy exactly as the Profile card writes it (`laterStop`, or `stopTogether`). It runs only
+ *    neither, written on the copy exactly as the Profile card writes it (`laterStop`, or `stopTogether`; with stops entered,
+ *    neither is the two stops in one year, and the saved answer stays). It runs only
  *    while both people work (`laterStopFor`'s own rule), so a household with one worker is refused by name, never run as
  *    if the lever were absent.
  *  - new income (schema version 24): the lever's whole stream joins the END of the copy's list (the plan's own streams
@@ -95,6 +98,7 @@ import type {
   ConversionLine,
   RothConversionPlan,
   SpendingStyleV15,
+  WhatIfLaterStopV24,
   WhatIfLeverKind,
   WhatIfLeverV6,
   WhatIfStockFall,
@@ -103,7 +107,7 @@ import type {
 import { oneTimeFlagged, oneTimeFlagKind } from '@store/staleness'
 import { isRothLinePlan, isRothStretches, rothStretches, sameRothConversionPlan, type RothConversionStretch } from '@shared/model'
 import { buildControlPreviewParams, isDateRoute, isWorkingOwner, oneTimeYearRange } from './intakeMap'
-import { bothWork, laterStopSaved, withoutLaterStop } from './laterStop'
+import { bothWork, typedStopsFor, withoutLaterStop, withStopsMoved } from './laterStop'
 import { linePlanHasLineYear } from './conversionLines'
 import { changeLoan, loanProblems, type LoanChangeProblem } from './loanSchedule'
 import { singleStockPositions } from './householdMix'
@@ -326,6 +330,8 @@ interface Working {
   /** The calendar year the balances on screen are as of (`applyBundle`'s required clock). */
   readonly balancesYear: number
   stopOffsetYears?: number
+  /** The later-stop lever's choice, for the stops written once after every arm ({@link withStopsMoved}). */
+  laterChoice?: WhatIfLaterStopV24
   /** The copy's lines while line levers apply; `undefined` until the first line lever. */
   lines?: BudgetLineItem[]
   /** Account indices a deposits lever wrote (the fields the ceiling rule then judges). */
@@ -683,13 +689,16 @@ const ARMS: { readonly [K in WhatIfLeverKind]: Arm<K> } = {
   // Schema version 24: the Profile card's own write (`buildLaterStop`), on the copy.
   'later-stop': (w, l) => {
     if (!bothWork(w.draft)) return { kind: 'later-stop-one-works' }
+    w.laterChoice = l.choice
     const rest = withoutLaterStop(w.draft)
     if (l.choice.kind === 'together') {
-      w.draft = { ...rest, stopTogether: true }
+      // With stops entered, the two stops say it, and what is saved about a later job stays, unread: trying stops never loses an answer.
+      if (typedStopsFor(w.plan) === undefined) w.draft = { ...rest, stopTogether: true }
       return null
     }
-    // A what-if kept before the plan answered when Retirement expenses start says nothing of it, so the plan's answer stands.
-    const starts = l.choice.laterStop.spendingStarts ?? laterStopSaved(w.draft)?.spendingStarts
+    // A what-if kept before the plan answered when Retirement expenses start says nothing of it, so the plan's answer stands,
+    // one its stops in a single year leave unread included.
+    const starts = l.choice.laterStop.spendingStarts ?? w.draft.laterStop?.spendingStarts
     w.draft = { ...rest, laterStop: { ...l.choice.laterStop, ...(starts !== undefined ? { spendingStarts: starts } : {}) } }
     return null
   },
@@ -817,6 +826,8 @@ export function applyBundle(
     const refusal = (ARMS[lever.kind] as Arm<WhatIfLeverKind>)(w, lever as never)
     if (refusal !== null) return { ok: false, refusal }
   }
+  // The stops entered, moved once for both stop levers, before the checks below read the finished copy.
+  if (w.stopOffsetYears !== undefined || w.laterChoice !== undefined) w.draft = withStopsMoved(w.draft, w.stopOffsetYears, w.laterChoice)
   if (w.lines !== undefined) {
     if (w.lines.length === 0) return { ok: false, refusal: { kind: 'budget-dropped' } }
     w.draft = withBudgetItems(w.draft, w.lines)

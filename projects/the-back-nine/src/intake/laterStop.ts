@@ -11,7 +11,7 @@
  */
 import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { LATER_STOP_YEARS_MAX } from '@shared/incomeBounds'
-import type { LaterStop, LaterStopV23, PersonInputsV3, WhatIfLeverV6 } from '@shared/model'
+import type { LaterStop, LaterStopV23, PersonInputsV3, WhatIfLaterStopV24, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy } from '@ui/copy'
 import { workingYearStateTaxReading } from './workingYearQuote'
@@ -73,6 +73,32 @@ export function typedStopsFor(d: StopAges): TypedStops | undefined {
   return { firstStop, monthsByPerson, ...(last > firstStop ? { later: { personIndex: working[stops.indexOf(last)] as 0 | 1, years: last - firstStop } } : {}), passed }
 }
 
+/**
+ * The plan with the stops a what-if's two stop levers ask for (T17), for the copy it runs and for Apply alike: the first stop is the
+ * lever's year, else the plan's; who works longer and by how much are the later-stop lever's, else the plan's. Both levers are read
+ * at once, so their order never matters. The plan itself where no stop is entered: such a plan keeps its levers off its people.
+ *
+ * ONLY SOMEONE WHOSE STOP YEAR MOVES IS GIVEN A NEW STOP, said the way they entered it: that year's birthday, or the same month of
+ * that year. The years compared are the ones the plan runs ({@link typedStopsFor}'s, held to its first year), so a stop already
+ * passed stays passed. Written again in the plan's first year, it would hand back months of pay nobody entered.
+ */
+export function withStopsMoved(d: ScenarioDraft, firstStop: number | undefined, later: WhatIfLaterStopV24 | undefined): ScenarioDraft {
+  const typed = typedStopsFor(d)
+  if (typed === undefined) return d
+  const first = firstStop ?? typed.firstStop
+  const last = later === undefined ? typed.later : later.kind === 'together' ? undefined : later.laterStop
+  const stopOf = (i: number, from: number, longer: Pick<LaterStop, 'personIndex' | 'years'> | undefined): number => from + (longer?.personIndex === i ? longer.years : 0)
+  const moved = workingPeople(d).filter((i) => stopOf(i, first, last) !== stopOf(i, typed.firstStop, typed.later))
+  if (moved.length === 0) return d
+  const people = d.people.map((p, i) => {
+    if (!moved.includes(i) || p.plannedStop === undefined) return p
+    const year = d.startCalendarYear + stopOf(i, first, last)
+    // A stop entered as an age has a birth year here, or there would be no stops to move.
+    return { ...p, plannedStop: 'month' in p.plannedStop ? { year, month: p.plannedStop.month } : { age: year - p.birthYear! } }
+  })
+  return { ...d, people: people as unknown as ScenarioDraft['people'] }
+}
+
 /** The ages give one of them a later stop, and nothing saved says which job that is or whether its plan covers them both. Each
  *  default would be the rosy guess, so the plan waits for the answer. */
 export function laterJobMissing(d: StopAges & Pick<ScenarioDraft, 'laterStop'>): boolean {
@@ -131,7 +157,7 @@ export function spendsFromFirstStopUnder(d: StopAges & Pick<ScenarioDraft, 'late
   const lever = levers.find((l) => l.kind === 'later-stop')
   if (lever?.kind !== 'later-stop') return spendsFromFirstStop(d)
   if (lever.choice.kind === 'together' || !bothWork(d)) return false
-  return (lever.choice.laterStop.spendingStarts ?? laterStopSaved(d)?.spendingStarts) === 'first-stop'
+  return (lever.choice.laterStop.spendingStarts ?? d.laterStop?.spendingStarts) === 'first-stop'
 }
 
 /** Years from the first stop to the one a budget's own years count from: 0 where one stop, or spending from the first. For a

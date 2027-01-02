@@ -133,6 +133,7 @@ fix, T15). Counting from January 1 is then $42,500 too gloomy on the draw, and $
   charges 100%, and its presence already means "expenses start at the first stop" in four other files.
   **What the worked months leave is spent, unless the run carries a saved left over** (the review's fix, the careful side). It joins that year's cost
   (`spentWhileWorking`, `src/engine/taxOverlay.ts`), so it never pays for the months after the stop. Unfixed, it read 1 to 4 futures in 100 too high.
+  On the pages it is "Not counted as saved", as in the whole working years before it, never Spending (`78e25b7e6`).
 - **T16. Cover before 65 in the stop year is charged by the month only in the plain case:** everyone living is under 65 all that year, nobody is on
   COBRA or cover of their own, and nobody whose cover sets the date has died by then. U2 scales both price lists to the months left. Any other case
   charges the whole year from January, and so does Medicare.

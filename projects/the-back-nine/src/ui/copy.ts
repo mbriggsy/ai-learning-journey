@@ -8412,7 +8412,7 @@ export const slots = {
    *  names that and nothing the chart draws.
    *
    *  ⚠️ DO NOT "FIX" THIS BY DROPPING THE TODAY TICK. That inverts the contradiction into the
-   *  defect U13/§S0 already fixed — `bandAnnotations.ts:57-62` records it live from the first
+   *  defect U13/§S0 already fixed — `bandAnnotations.ts:58-63` records it live from the first
    *  `?vault=datestale` walk, and the fit gate's `?vault=datearrived` arm (`e2e/vertical-fit.spec.ts` then: "must still
    *  mark WALL-TIME today") forbids a band that loses its wall clock BY NAME. The tick is right; the sentence was wrong. */
   bandAgedPremiseFresh: (buildYear: number): string =>

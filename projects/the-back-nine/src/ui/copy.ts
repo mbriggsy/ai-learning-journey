@@ -4133,6 +4133,8 @@ export const copy = {
   workbenchSourceTaxableNone: 'your brokerage and bank accounts. You entered none. B9 moves money here.',
   // A row's sentences (R13's flags and the plan's two known omissions).
   workbenchRowRanOut: 'In this future, the money ran out this year.',
+  /** After a working year's money not counted as saved, in a year that is split at a stop (`LedgerWorkingYear.spentWhileWorking`). */
+  workbenchRowNotKeptBeforeStop: 'Work stops partway through this year, and B9 doesn’t use that money for the months after.',
   workbenchRowEarlyDraw:
     'This year draws from a pre-tax account at 59 or younger. B9 adds no early-withdrawal penalty, but you could owe one.',
   // The table's three states, and why it is held back.

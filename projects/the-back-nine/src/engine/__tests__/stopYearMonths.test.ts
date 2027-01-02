@@ -12,7 +12,8 @@ import { buildCandidateParams, type DateSearchInput } from '@engine/dateSearch'
 import { earningsTestSchedule, payOverExemptAt } from '@engine/earningsTest'
 import { composeCover, streamsForFuture } from '@engine/healthcareStreams'
 import { acaTableForCoverageYear, applicableContributionFraction, slidingScalePtc, slidingScalePtcByStretch } from '@engine/healthOverlay'
-import { cashTermsForYear, personOffsetsFor, simulate, validateParams } from '@engine/simulate'
+import { ledgerRowCashIn, ledgerRowCashOut } from '@engine/sequencing'
+import { cashTermsForYear, personOffsetsFor, simulate, steadyFuture, validateParams } from '@engine/simulate'
 import type { WorkingYearCashLines } from '@engine/taxOverlay'
 import { partYearsFor } from '@engine/turning65'
 import { workingYearLedger } from '@engine/workingYearLedger'
@@ -295,6 +296,25 @@ describe('what the worked months leave never pays the months after the stop, unl
     expect([worked.pay, worked.ownDeposits, worked.cost, worked.kept].map(cents)).toEqual([2_500_000, 50_000, 3_000_000, 0])
     // Both alive, Alex works all of it: no split, and no year before or after one has any.
     expect([2, 3, 4].map((t) => 'workedMonths' in termsOf(c, [H, H])(t).workingYearCheck!)).toEqual([false, false, false])
+  })
+
+  it('the year’s row shows it as not counted as saved, as the whole working years before it do, and never as spending', () => {
+    const rowsAt = (p: PersonInputs, saved?: number) => {
+      const c = buildCandidateParams(inputFor([p], { stopYearMonthsByPerson: [5], ...(saved !== undefined ? { workingYearLeftOverSavedReal: saved } : {}) }), 3, 1)
+      const o = simulate(c, 7, { namedFuture: steadyFuture(c), ledgerRows: true })
+      if (o.indeterminate || o.infeasible) throw new Error(o.reason)
+      return o.distribution.ledgerRows!.slice(0, 5)
+    }
+    for (const [pay, saved] of [[120_000, undefined], [240_000, undefined], [240_000, 20_000]] as const) {
+      const rows = rowsAt({ ...ALEX, earnedIncomeReal: pay }, saved)
+      expect(rows.map((r) => r.spending), '5/12 of 72,000 and 7/12 of 90,000 in the stop year').toEqual([72_000, 72_000, 72_000, 82_500, 90_000])
+      const y = rows[3]!
+      // 5/12 of the pay, less 10,000 of deposits, 30,000 of cost and the year's two taxes, and less what they say they save.
+      const left = (pay * 5) / 12 - 40_000 - y.workingYear!.payrollTax - y.workingYear!.taxOnOutsideIncome - (saved ?? 0)
+      expect(cents(y.incomeNotKept)).toBe(cents(left))
+      expect(left).toBeGreaterThan(1_000)
+      for (const r of rows) expect(Math.abs(ledgerRowCashIn(r) - ledgerRowCashOut(r)! - r.incomeNotKept), `money in and out, year ${r.t}`).toBeLessThan(2)
+    }
   })
 
   it('what a first stop this year spends does not lower what the years after it can save', () => {

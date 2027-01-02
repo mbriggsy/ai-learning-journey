@@ -1353,7 +1353,8 @@ interface LedgerYearCash {
  * floor pass; on a spending rule's pass, the entered spending plus the dollars the rule moved it by, map gap 9's KTD8);
  * a clamped working year shows what it costs (W) where the household gave it. Income not
  * kept (R13): a retired year's income past its spending, premiums and tax (the row's `incomeLeft`), or a working year's left over past its credit,
- * both on the printed grain where the credit is (insight 146).
+ * both on the printed grain where the credit is (insight 146). In a year split at a stop, what the worked months leave is there too,
+ * as it is in the whole working years before it, never in the spending.
  */
 function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: number): LedgerYearRow {
   // A clamped year spends W_t, plus its loan line where the check charged one (gap 4's U12, KTD8: the row's `spending`
@@ -1365,7 +1366,8 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
   const withCare = workingSpending !== undefined && wy?.careCost !== undefined ? workingSpending + wy.careCost : workingSpending
   // The year's purchases join it the same way.
   const withPurchases = withCare !== undefined && wy?.purchaseCost !== undefined ? withCare + wy.purchaseCost : withCare
-  const spending = cash.clamped ? withPurchases : trackSpend
+  const leftWhileWorking = wy?.spentWhileWorking ?? 0
+  const spending = !cash.clamped ? trackSpend : withPurchases !== undefined && leftWhileWorking > 0 ? withPurchases - leftWhileWorking : withPurchases
   let incomeNotKept: number
   if (!cash.clamped) incomeNotKept = row.incomeLeft === undefined ? Math.max(0, cash.nonPortfolio - trackSpend) : row.incomeLeft - (row.incomeSaved ?? 0)
   else if (row.workingYear === undefined) incomeNotKept = 0
@@ -1375,7 +1377,7 @@ function ledgerYearRow(row: LedgerLoopRow, cash: LedgerYearCash, trackSpend: num
       workingYearBottomLine(Math.max(0, row.workingYear.leftOver)) -
         workingYearBottomLine(row.leftOverCredit) -
         (row.workingYear.paidFromLeftOver === undefined ? 0 : workingYearBottomLine(row.workingYear.paidFromLeftOver)),
-    )
+    ) + leftWhileWorking
   return {
     ...row,
     payByPerson: cash.income.pay,

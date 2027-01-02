@@ -350,6 +350,23 @@ describe('composeYearTable — a flagged year says why (R13)', () => {
     ])
   })
 
+  it('a year split at a stop says why that money pays for none of the months after it', () => {
+    const notesWith = (meta: Partial<TableMeta>, leftOverCredit: number) =>
+      composeYearTable({
+        rows: [distinctRow(0, { incomeNotKept: 2_000, leftOverCredit, workingYear: { ...distinctRow(0).workingYear!, spentWhileWorking: 2_000 } })],
+        meta: { ...META, ...meta },
+        view: 'steady',
+      }).rows[0]!.notes
+    expect(notesWith({ leftOverState: 'spent', leftOverAnswer: 'spent' }, 0)).toEqual([slots.workbenchRowNotKeptNoCredit('2,000'), copy.workbenchRowNotKeptBeforeStop])
+    // Saved: the worked months keep the figure they said, whatever the whole year then leaves to credit.
+    for (const credit of [25_000, 9_000, 0]) {
+      expect(notesWith({ leftOverState: 'saved', leftOverAnswer: 'saved', leftOverSaved: 25_000 }, credit), `${credit} credited`).toEqual([
+        slots.workbenchRowNotKeptAboveCap('2,000'),
+        copy.workbenchRowNotKeptBeforeStop,
+      ])
+    }
+  })
+
   it('a working year’s left over credited nothing says why by the household’s real left-over answer', () => {
     // The U7 review's W3: "your answer doesn't count it as saved" only where the answer says so (spent, not sure);
     // no answer yet, or no first-year left over to ask about, a figure for a working year gone out of date, and a saved

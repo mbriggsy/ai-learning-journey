@@ -2479,6 +2479,8 @@ export interface WorkingYearCashLines {
   readonly ownDeposits: number
   /** W_t, and in a year split at a stop what its worked months leave and spend ({@link spentWhileWorking}). */
   readonly workingYearCost: number
+  /** That part of it by itself, PRESENT only where there is some: the year's row shows it as not counted as saved, never as spending. */
+  readonly spentWhileWorking?: number
   /** Gap 4's U12: the year's loan payments, the terms' own figure; PRESENT exactly when the terms carry one. */
   readonly loanPayments?: number
   /** The year's long-term care cost, the terms' own figure; PRESENT exactly when the terms carry one. */
@@ -2606,6 +2608,7 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
     taxOnOutsideIncomeParts: { federal: federalOnOutside, state: stateOnOutside },
     ownDeposits: terms.ownDeposits,
     workingYearCost,
+    ...(spent > 0 ? { spentWhileWorking: spent } : {}),
     ...(loan !== undefined ? { loanPayments: loan } : {}),
     ...(care !== undefined ? { careCost: care } : {}),
     ...(purchase !== undefined ? { purchaseCost: purchase } : {}),
@@ -4711,6 +4714,7 @@ export function runTaxAwareDecumulation(
             taxOnOutsideIncome: lines.taxOnOutsideIncome,
             ownDeposits: lines.ownDeposits,
             workingYearCost: lines.workingYearCost,
+            ...(lines.spentWhileWorking !== undefined ? { spentWhileWorking: lines.spentWhileWorking } : {}),
             // Gap 4's U12: only in a year the check charged a loan, so a loanless run's row keeps its shape.
             ...(lines.loanPayments !== undefined ? { loanPayments: lines.loanPayments } : {}),
             ...(lines.careCost !== undefined ? { careCost: lines.careCost } : {}),

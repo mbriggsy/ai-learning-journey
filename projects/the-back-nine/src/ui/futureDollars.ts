@@ -124,6 +124,7 @@ const ROW = {
     taxOnOutsideIncome: 'dollars',
     ownDeposits: 'dollars',
     workingYearCost: 'dollars',
+    spentWhileWorking: 'dollars',
     loanPayments: 'dollars',
     careCost: 'dollars',
     purchaseCost: 'dollars',

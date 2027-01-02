@@ -406,6 +406,7 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
   // A retired run-out year says nothing here: its figure may be as paid (`ledgerRowsAsPaid`: after tax and premiums), and
   // its own column carries it.
   if (nonZero(r.incomeNotKept) && !(r.ranOut && r.workingYear === undefined)) {
+    const beforeStop = nonZero(r.workingYear?.spentWhileWorking ?? 0)
     const sayLeftOver = (reason: NoCreditReason): number =>
       notes.push({
         text: ((each ? REASON_EACH_YEAR.get(reason) : undefined) ?? reason)(formatTableDollars(r.incomeNotKept * level)),
@@ -417,9 +418,11 @@ function rowNotes(meta: TableMeta, r: LedgerYearRow, prev: LedgerYearRow | undef
     // Part is credited, so the credit's cap binds (`workingYearCredit`, moneyGrain.ts): the smaller of the figure the
     // household said and the first working year's left over on this path. Both are whole dollars, so a credit equal
     // to the carried figure is that figure binding (a tie names it too: it is what they said).
-    else if (nonZero(r.leftOverCredit)) {
-      sayLeftOver(r.leftOverCredit === meta.leftOverSaved ? slots.workbenchRowNotKeptAboveCap : aboveFirstYear(meta))
+    else if (nonZero(r.leftOverCredit) || (beforeStop && meta.leftOverSaved !== undefined)) {
+      // In a year split at a stop the worked months keep up to the saved figure, whatever the year as a whole then leaves to credit.
+      sayLeftOver(beforeStop || r.leftOverCredit === meta.leftOverSaved ? slots.workbenchRowNotKeptAboveCap : aboveFirstYear(meta))
     } else sayLeftOver(noCreditReason(meta, r))
+    if (beforeStop) say(copy.workbenchRowNotKeptBeforeStop)
   }
   if (r.earlyPretaxDraw) say(copy.workbenchRowEarlyDraw)
   if (r.ranOut) {

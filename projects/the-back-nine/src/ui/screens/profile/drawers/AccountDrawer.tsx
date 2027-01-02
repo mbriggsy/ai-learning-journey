@@ -37,6 +37,7 @@ import { copy, slots } from '../../../copy'
 import { currentEpochDay } from '../../../scenarioFromDraft'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, livingIn, spoken } from '../forOne'
+import { changeNeverHappens } from '../stopWords'
 import { ProfileIcon } from '../profileIcons'
 import { accountCardName, limitLines, rothCatchUpTyped, rothCatchUpWords, treatmentIdOf, type RothStepOne } from '../profileView'
 import {
@@ -639,6 +640,7 @@ export function AccountDrawer({
                   {...(check.fields.steps !== undefined && Object.keys(stepErrors).length === 0 ? { error: check.fields.steps } : {})}
                   limitWords={(row) => stepLimitLine(opened, form.ownerIndex, kind, row)}
                   planYear={opened.startCalendarYear}
+                  neverWords={(year) => changeNeverHappens(spoken(opened), form.ownerIndex, year)}
                 />
               </Fact>
               {someStepLowers(form) ? <p className="text-label text-stone-600">{copy.depositStepSpent}</p> : null}

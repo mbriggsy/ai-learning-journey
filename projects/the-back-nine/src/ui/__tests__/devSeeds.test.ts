@@ -71,6 +71,7 @@ import {
   workingYearLeftOverShownState,
   medicareExtrasDisclosureView,
 } from '@intake/intakeMap'
+import { typedStopsFor } from '@intake/laterStop'
 import { composeMedicareExtrasTypicalNote, showMedicarePricedNote } from '../healthSheetChrome'
 import { simulate, validateParams, ENGINE_MAX_DOLLAR } from '@engine/simulate'
 import { runEngine, engineApi } from '@engine/engineProtocol'
@@ -2508,6 +2509,13 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
   const TODAY = Math.max(currentEpochDay(), FIRST_UNAMBIGUOUS_SAVE_DAY)
   const keys = Object.keys(DEV_SEEDS) as (keyof typeof DEV_SEEDS)[]
 
+  /** 1 where the last one to stop works part of that year (a stop entered past January): it is a working year too. */
+  const lastYearInPart = (d: ScenarioDraft): number => {
+    const typed = typedStopsFor(d)
+    if (typed === undefined) return 0
+    return (typed.later === undefined ? Math.max(...typed.monthsByPerson) : typed.monthsByPerson[typed.later.personIndex]!) > 0 ? 1 : 0
+  }
+
   it('every date seed carries W and no spine seed does — no const literal leaks it into a spread', () => {
     const carrying = keys.filter((k) => DEV_SEEDS[k].workingYearCost !== undefined).sort()
     expect(carrying).toEqual(keys.filter((k) => isDateRoute(DEV_SEEDS[k])).sort())
@@ -2517,7 +2525,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       'datesavedfourbuckets', 'datesavedmoved', 'datesavedrisen', 'datesavedrisenlater', 'datesavedrisenshort', 'datesavedstale', 'datesavedtyped',
       'datesavedtypedcrowned', 'datesavedtypedmoved', 'datesavedtypednearline', 'datesavedtypedpension', 'datesavedtypedsticky', 'dateshort',
       'datesolo',
-      'datesplit', 'datetwostops', 'dip', 'dipkept', 'tablewidest',
+      'datesplit', 'datetwostops', 'dip', 'dipkept', 'stopscouple', 'stopsone', 'tablewidest',
     ])
   })
 
@@ -2600,7 +2608,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       const run = simulate(params, d.seed!, { _workingYearProbe: { checkComposed: (t, _floor, lines) => (byYear[t] = lines) } })
       expect(run.indeterminate === true || run.infeasible === true, `${key}: the run resolves`).toBe(false)
       // The picture ends at the first stop; a run whose smaller job follows it goes on checking its own years.
-      expect(byYear.length, `${key}: the run composed a check in every working year`).toBe(DATE_OFFSET_WINDOW_TOP + (d.laterStop?.years ?? 0))
+      expect(byYear.length, `${key}: the run composed a check in every working year`).toBe(DATE_OFFSET_WINDOW_TOP + (d.laterStop?.years ?? 0) + lastYearInPart(d))
       const l = byYear[0]!
       const y0 = ledger.year0
       expect(Object.is(y0.comingIn.pay.exact, l.pay), `${key}: pay`).toBe(true)
@@ -2616,12 +2624,14 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       expect(Object.is(y0.cash, l.cash), `${key}: the cash`).toBe(true)
       for (const y of ledger.laterYears) expect(Object.is(y.cash, byYear[y.yearsIn]!.cash), `${key}: year ${y.yearsIn}'s cash`).toBe(true)
       const named = new Set(ledger.laterYears.map((y) => y.yearsIn))
-      for (let t = 1; t < DATE_OFFSET_WINDOW_TOP; t++) {
+      // With a stop entered the picture ends before it, so there is no later working year to show.
+      const years = typedStopsFor(d)?.firstStop ?? DATE_OFFSET_WINDOW_TOP
+      for (let t = 1; t < years; t++) {
         if (workingYearBottomLine(byYear[t]!.cash) < 0) expect(named.has(t), `${key}: the run's short year ${t} is named`).toBe(true)
       }
       // The whole-window rebuild's every-year field (KTD1): EVERY year of the window is the run's own, named or not, its
       // print on the one grain — so a year the picture does not list can never be read off the listed year before it.
-      expect(ledger.workingYears.length, `${key}: one entry per working year of the window`).toBe(DATE_OFFSET_WINDOW_TOP)
+      expect(ledger.workingYears.length, `${key}: one entry per working year of the window`).toBe(years)
       ledger.workingYears.forEach((w, t) => {
         expect(w.yearsIn, `${key}: entry ${t} is year ${t}`).toBe(t)
         expect(w.calendarYear, `${key}: entry ${t}'s calendar year`).toBe(y0.calendarYear + t)
@@ -2647,8 +2657,8 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
     // one-time money witness (`dateinherit`, U3), gap 4's working-year loan witness (`dateloan`, U12: its year-0 loan
     // line is in the sum above) and gap 9's still-working rule seeds (`dateguardrails`, U5; `datencguardrails`, U7;
     // `datefloorceiling`, U11's B12) included, and `datesolo` (health cover before 65: Sam's own premium comes from savings, so
-    // the check's lines are `date`'s own).
-    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(37)
+    // the check's lines are `date`'s own). And the two with stops entered (`stopscouple`, `stopsone`).
+    expect(swept, 'the sweep reached every buildable W-carrying seed').toBe(39)
   })
 
   // The whole-window rebuild's every-year field (KTD1) on two witnesses the typed-below line reads. A (`datesavedtyped`):
@@ -2709,7 +2719,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       const credits: number[] = []
       const run = simulate(params, d.seed!, { _workingYearProbe: { creditComposed: (t, c) => (credits[t] = c) } })
       expect(run.indeterminate === true || run.infeasible === true, `${key}: the run resolves`).toBe(false)
-      expect(credits.length, `${key}: a credit composed in every working year`).toBe(DATE_OFFSET_WINDOW_TOP + (d.laterStop?.years ?? 0))
+      expect(credits.length, `${key}: a credit composed in every working year`).toBe(DATE_OFFSET_WINDOW_TOP + (d.laterStop?.years ?? 0) + lastYearInPart(d))
       const y0 = ledger.year0
       const expected = y0.bottomLine >= 1 ? Math.min(y0.cash, y0.bottomLine) : 0
       expect(Object.is(credits[0], expected), `${key}: year 0 credits ${expected}, got ${credits[0]}`).toBe(true)
@@ -2718,7 +2728,7 @@ describe('the pay check’s W on the seeds (U8, U10, U13)', () => {
       swept++
     }
     // `dateloan` (gap 4's U12) among them: its year-0 cash is after the loan line, so the credit never counts the lender's money.
-    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-seven above)').toBe(37)
+    expect(swept, 'the sweep reached every buildable W-carrying seed (the thirty-nine above)').toBe(39)
   })
 
   // Build 2's U9 (KTD14): the three saved witnesses, each minted through the shipped write. Every figure typed by

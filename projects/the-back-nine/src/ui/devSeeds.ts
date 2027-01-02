@@ -2425,6 +2425,25 @@ const dateTwoStopsSeed: PairDraft = {
   laterStop: { personIndex: 0, years: 3, payReal: 15_000, coversBoth: true },
 }
 
+/** The typed stops (`docs/plans/features/typed-stop-ages.md`, U6), two households with made-up people.
+ *  `stopscouple`: `dateborder`'s couple, Alex stopping at 63, in May, five years out, and Sam on a smaller job until a January three
+ *  years later, with Retirement expenses from the first stop. Alex's raise is dated after the stop, so it never happens. */
+const stopsCoupleSeed: PairDraft = {
+  ...stillWorkingBorderline,
+  people: [
+    { ...stillWorkingBorderline.people[0], birthMonth: 5, plannedStop: { age: 63 }, paySteps: [{ fromYear: buildYear + 7, payReal: 110_000 }] },
+    { ...stillWorkingBorderline.people[1], birthMonth: 10, plannedStop: { year: buildYear + 8, month: 1 } },
+  ],
+  laterStop: { personIndex: 1, years: 3, payReal: 20_000, coversBoth: true, spendingStarts: 'first-stop' },
+}
+/** `stopsone`: `dateshort`'s couple, one worker, stopping next July: low odds, where the search alone would show no date. The 401(k)'s
+ *  raise is dated after the stop. */
+const stopsOneSeed: PairDraft = {
+  ...dateShortWitness,
+  people: [{ ...dateShortWitness.people[0]!, plannedStop: { year: buildYear + 1, month: 7 } }, dateShortWitness.people[1]!],
+  enteredAccounts: dateShortWitness.enteredAccounts.map((a) => (a.id === 'acct-0-401k' ? { ...a, depositSteps: [{ fromYear: buildYear + 3, annualContribution: 6_000 }] } : a)),
+}
+
 /** The seed registry — `?seed=<key>` selects one. */
 /** Birth months in: `date`'s couple (June and December) and `health`'s (June and October), figures unchanged. No older seed
  *  holds a month, so each keeps its blank reading. */
@@ -2545,6 +2564,8 @@ return {
   // The separate-stops build's U5: `dip`'s couple, Alex taking a smaller job for three years after the first stop. Measured
   // at the final tier (the build's plan, its second table): the first stop 2029, the last 2032.
   datetwostops: withConfirmedW(dateTwoStopsSeed),
+  stopscouple: withConfirmedW(stopsCoupleSeed),
+  stopsone: withConfirmedW(stopsOneSeed),
   birthmonth: withConfirmedW(birthMonthSeed),
   birthmonthhealth: birthMonthHealthSeed,
   moved65: moved65Seed,

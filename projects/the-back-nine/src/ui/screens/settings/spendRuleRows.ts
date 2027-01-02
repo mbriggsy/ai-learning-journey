@@ -22,6 +22,7 @@ import type { ScenarioDraft } from '@store/memoryModel'
 import { appDefaultEraFor, CURRENT_APP_DEFAULT_VERSION } from '@shared/appDefaults'
 import { budgetGoverns } from '@budget/budgetModel'
 import { isDateRoute } from '@intake/intakeMap'
+import { typedStopsFor } from '@intake/laterStop'
 import { formatMoney, formatPercent, snapPercentToShown } from '@intake/moneyFormat'
 import { oneYearCostsIn } from '@intake/oneYearCosts'
 import { holdFigureAnswered } from '@intake/spendingStyle'
@@ -58,6 +59,8 @@ export function spendRuleRows(
   const oneFigure = !budgetGoverns(d.budget)
   const couple = d.people.length > 1
   const working = isDateRoute(d)
+  // With stops entered the style moves a count, never a date, as for a retired plan.
+  const findsDate = working && typedStopsFor(d) === undefined
   // A plan that counts a long-term care cost: its first-year figures are the steady market's alone (`CARE_FIRST_CHECK`, copy.ts).
   const care = planCountsCare(d.longTermCareByPerson)
   const first = tablePerson(d, 0, 0, 0)
@@ -172,9 +175,9 @@ export function spendRuleRows(
     // plan's own settings; that a future can still run out (the essentials' line ends on it) and what ends its moves (the
     // as-entered run-out year); then the rest.
     lines: [
-      slots.settingsSpendRuleShown(rule, working),
+      slots.settingsSpendRuleShown(rule, findsDate),
       ...lowerZero,
-      slots.settingsSpendRuleNotFree(rule, working),
+      slots.settingsSpendRuleNotFree(rule, findsDate),
       gPlan ? slots.settingsSpendRuleGuardrailsDoes() : copy.settingsSpendRuleFloorCeilingDoes,
       copy.spendStyleSteady,
       ...settingsLines,

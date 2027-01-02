@@ -14,6 +14,7 @@ import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, speaksToOne, spoken } from '../forOne'
+import { changeNeverHappens } from '../stopWords'
 import { ProfileIcon } from '../profileIcons'
 import {
   asksStartAge,
@@ -115,6 +116,7 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
           readOnly={readOnly}
           rowErrors={edit.check.fields.steps !== undefined ? payStepErrors(opened, steps, period) : {}}
           planYear={opened.startCalendarYear}
+          neverWords={(year) => changeNeverHappens(spoken(opened), index, year)}
         />
       </Fact>
       {notes !== null ? <PayStepsNotes notes={notes} whose={whose} /> : null}

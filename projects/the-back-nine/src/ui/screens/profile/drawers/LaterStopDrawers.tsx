@@ -15,7 +15,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, runsOn, speaksToOne, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { firstToStop } from '../profileView'
-import { sameYearNotes, stopWords } from '../stopWords'
+import { lastToStop, sameYearNotes, stopWords } from '../stopWords'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -41,7 +41,7 @@ import {
   type StopWay,
   type StopWays,
 } from './laterStopFields'
-import { MONTH_ITEMS, monthYearWords } from './loanFields'
+import { MONTH_ITEMS } from './loanFields'
 import { PeriodChoice } from './PeriodChoice'
 import { ProfileDrawer } from './ProfileDrawer'
 import { useDrawerEdit, type DrawerEdit } from './useDrawerBuffer'
@@ -114,7 +114,7 @@ export function RetirementAgeDrawer({ model, open, readOnly, leaveAsk, onClose, 
   }
   const only = working.length === 1 ? tablePerson(said, working[0]!, 0, 0) : null
   const later = typed?.later?.personIndex
-  const until = later === undefined || typed === undefined ? '' : monthYearWords(draft.startCalendarYear + typed.firstStop + typed.later!.years, typed.monthsByPerson[later]! + 1)
+  const until = lastToStop(entered)?.until ?? ''
   return (
     <ProfileDrawer
       open={open}

@@ -108,6 +108,19 @@ export function laterStopFor(d: StopAges & Pick<ScenarioDraft, 'laterStop'>): La
   return spendingStarts === 'first-stop' ? { ...run, spendingStarts } : run
 }
 
+/** The first calendar year person `i`'s job pays nothing in, off the stops they entered; undefined with none in, since the run then
+ *  tries many. A change of pay or of a deposit dated in that year or later never happens: the run's own rule (`depositsEnd` and
+ *  `withPayStepsUntil`, `src/engine/dateSearch.ts`). Where a smaller job follows, the one who takes it leaves this one at the first
+ *  stop, with the first stopper's months. */
+export function jobOverFrom(d: StopAges & Pick<ScenarioDraft, 'laterStop'>, i: number): number | undefined {
+  const typed = typedStopsFor(d)
+  if (typed === undefined || !workingPeople(d).includes(i)) return undefined
+  const worksOn = typed.later?.personIndex === i
+  const smaller = worksOn && laterStopFor(d)?.payReal !== undefined
+  const months = typed.monthsByPerson[smaller ? 1 - i : i]!
+  return d.startCalendarYear + typed.firstStop + (worksOn && !smaller ? typed.later!.years : 0) + (months > 0 ? 1 : 0)
+}
+
 /** Whether this plan's Retirement expenses start at the first of two stops (`LaterStop.spendingStarts`): the one read every
  *  sentence about which years they cover takes. */
 export const spendsFromFirstStop = (d: StopAges & Pick<ScenarioDraft, 'laterStop'>): boolean => laterStopFor(d)?.spendingStarts === 'first-stop'

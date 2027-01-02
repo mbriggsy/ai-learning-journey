@@ -505,6 +505,8 @@ export const copy = {
   payStepLabel: 'Yearly pay from then',
   payStepLabelMonth: 'Monthly pay from then',
   payStepAddHelp: 'Add one if this pay goes up or down in a later year.',
+  /** With a stop entered, which ends the pay by itself. */
+  errPayStepAmountTyped: 'Enter the pay from that year, above $0. If work stops then, delete this change. “Retirement age” holds when you stop.',
   errPayStepAmount: 'Enter the pay from that year, above $0. If work stops then, delete this change. B9 works out when you can stop.',
   payStepShortWhy: 'B9 draws that money from your savings.',
   payStepRaiseSpent: 'The extra pay counts as spent, unless it covers a short year. To save it, raise a deposit from the same year.',
@@ -1187,6 +1189,7 @@ export const copy = {
    *  world it draws — that universality IS the council's naming layer.
    *  Deliberately does NOT re-state the date; the x-axis marker already names it, and one fact per
    *  sentence is the copy law on a load-bearing figure. */
+  bandPricesFullBudgetTyped: 'This range uses your full spending, as your odds do.',
   bandPricesFullBudgetNote: 'This range uses your full spending, as your date does.',
   // --- D2c odds-ladder drawer (the date route's secondary "how your odds shift by WHEN you stop").
   //     LADDER-scoped: chart chrome, not a verdict claim, so the universal gates apply (no certainty,
@@ -1202,6 +1205,8 @@ export const copy = {
   // The same mark where they typed when they stop.
   ladderTypedLabel: 'Your stop',
   ladderXAxis: 'Years from now you stop',
+  /** Two stops are entered (the typed ages' T9): unsaid, a later bar reads better than the plan he thinks it shows. */
+  oddsMovesBoth: 'Each bar moves both of your stops by the same number of years.',
   ladderPlanCaveat:
     'These odds use your plan’s withdrawal order and Roth conversions. A change to either can move them.',
   // Hover/scrub readout labels (the on-demand "what's the spread at this year" tooltip). The
@@ -6365,6 +6370,9 @@ export const copy = {
   blueprintAfterHeading: 'After work stops',
   blueprintAfterIntro:
     'These are counted from the year work stops, which is the answer B9 finds. They take calendar years once your answer names that year.',
+  /** With stops entered, until the answer is in. */
+  blueprintAfterTyped: 'These are counted from the year work stops. They take calendar years once your answer is in.',
+  blueprintAfterFirstTyped: 'These are counted from the year the first of you stops working. They take calendar years once your answer is in.',
   // Where Retirement expenses start at the first of two stops, the years count from that stop.
   blueprintAfterFirstHeading: 'After the first of you stops',
   blueprintAfterFirstIntro:
@@ -6923,6 +6931,9 @@ export type RanOutScope = { readonly rule: string } | { readonly tracks: readonl
  *  the style's name and whether anyone works, so where the style was not worked out, or the only date is the essentials',
  *  is said, not computed. The other figures are never called "with spending as entered": on a plan dated only on the
  *  essentials they count the essentials alone. Every one of them is without the rule, which is what the line says. */
+/** The fan's range on a plan with an entered working year: the two figures it uses, and what else uses them (`as`). */
+const workingYearsRange = (figure: string, quote: string, last: boolean, first: boolean, as: string): string =>
+  `This range uses $${figure} for each ${first ? 'year you both work' : 'working year'}, ${last ? 'the last figure you entered' : 'the figure you entered'}. ${afterWorkStops(first)}, it uses your spending of $${quote} a year${as}.`
 const styleShownWords = (rule: string, working: boolean): string =>
   working
     ? `Your answer and the rings use ${rule}, with the date without it beside your date. Any answer or page that doesn’t use ${rule} says so.`
@@ -8297,7 +8308,10 @@ export const slots = {
   /** `rule`: the style the plan holds. Its date may then be measured with the style, so the note never speaks of the date;
    *  {@link fanWithoutStyle}, always before it there, says the style is left out. */
   bandCountsWorkingYearsNote: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null, first = false): string =>
-    `This range uses $${figureFormatted} for each ${first ? 'year you both work' : 'working year'}, ${last ? 'the last figure you entered' : 'the figure you entered'}. ${afterWorkStops(first)}, it uses your spending of $${quoteFormatted} a year${rule === null ? ', as your date does' : ''}.`,
+    workingYearsRange(figureFormatted, quoteFormatted, last, first, rule === null ? ', as your date does' : ''),
+  /** The same at stops they entered, which the odds read and no date does. */
+  bandCountsWorkingYearsTyped: (figureFormatted: string, quoteFormatted: string, last: boolean, rule: string | null = null, first = false): string =>
+    workingYearsRange(figureFormatted, quoteFormatted, last, first, rule === null ? ', as your odds do' : ''),
   /** {@link copy.bandPricesFullBudgetNote} on a plan that holds a spending style, for the same reason. */
   bandPricesFullBudgetWithout: (rule: string): string => `This range uses your full spending, without ${rule}.`,
   /** What opens the note under a working plan's fan where the plan holds a spending style: the fan is the plan as entered, at
@@ -13035,6 +13049,10 @@ export const slots = {
   /** Someone keeps working after the first stop (the separate-stops build's U4). `pay`: a smaller job's, or null for the same. */
   staleLaterStop: (who: string, years: number, pay: string | null): string =>
     `Each stop year here is when the first of you stops working. ${who} works ${years} more ${years === 1 ? 'year' : 'years'} after that, ${pay === null ? 'at the same job' : `for $${pay} a year`}.`,
+  /** The same where the stops are entered: it names the month the last one stops. `spendsFirst`: Retirement expenses start at the
+   *  first stop, as below. */
+  staleLastStop: (who: string, you: boolean, pay: string | null, until: string, spendsFirst: boolean): string =>
+    `Each stop year here is when the first of you stops working. ${who} ${you ? 'work' : 'works'} ${pay === null ? 'at the same job' : `for $${pay} a year`} until ${until}.${spendsFirst ? ' Your Retirement expenses start when the first of you stops. Until the last of you stops, the odds for the essentials alone still count all your Retirement expenses.' : ''}`,
   /** After it, where Retirement expenses start at the first stop: the odds for the essentials alone count all of them until
    *  nobody works, on every page that prints those odds. */
   staleLaterStopSpending: (who: string, years: number, pay: string | null): string =>
@@ -14578,6 +14596,8 @@ export const slots = {
   /** Both stop in one year, over a saved later job: what is saved and not counted. */
   stopsSameYearJob: (possessive: string): string => `You both stop in the same year, so B9 doesn’t count ${possessive} smaller job.`,
   stopsSameYearExpenses: (when: string): string => `Your Retirement expenses start when the last of you stops, in ${when}.`,
+  /** By a change of pay or of a deposit dated after the stop they entered. */
+  changeAfterStop: (possessive: string): string => upperFirst(`${possessive} job ends first, so B9 doesn’t count it`),
   /** Over the questions about the later job, which the two stops ask for. */
   stopsLater: (first: string, firstYou: boolean, later: string, laterYou: boolean, until: string): string =>
     `After ${first} ${firstYou ? 'stop' : 'stops'}, ${later} ${laterYou ? 'work' : 'works'} until ${until}.`,

@@ -3,7 +3,7 @@
  * Pure. Whichever way a stop was entered, the card, the drawer and Goals say what B9 read: the month work stops, the age that
  * month, and the last month of pay.
  */
-import { bothWork, plannedStopYear, typedStopsFor } from '@intake/laterStop'
+import { bothWork, jobOverFrom, plannedStopYear, typedStopsFor } from '@intake/laterStop'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { tablePerson } from '../../workbench/tableRun'
@@ -52,6 +52,21 @@ export function stopWords(d: ScenarioDraft, i: number): StopWords | undefined {
     lastPay,
     ...('age' in stop && p.birthMonth === undefined ? { blankMonth: slots.stopBlankMonth(who.possessive, year) } : {}),
   }
+}
+
+/** The one who works longer, and the month they stop, off the stops entered: "Sam" and "January 2034". Undefined where both stop in
+ *  one year, or no stop is in. */
+export function lastToStop(d: ScenarioDraft): { readonly personIndex: 0 | 1; readonly until: string } | undefined {
+  const typed = typedStopsFor(d)
+  if (typed?.later === undefined) return undefined
+  const { personIndex, years } = typed.later
+  return { personIndex, until: monthYearWords(d.startCalendarYear + typed.firstStop + years, typed.monthsByPerson[personIndex]! + 1) }
+}
+
+/** What stands by a change of pay or of a deposit that the entered stop comes before, or null where it happens. */
+export function changeNeverHappens(d: ScenarioDraft, i: number, fromYear: number | undefined): string | null {
+  const over = jobOverFrom(d, i)
+  return fromYear === undefined || over === undefined || fromYear < over ? null : slots.changeAfterStop(tablePerson(d, i, 0, 0).possessive)
 }
 
 /** Both stop in one year, so what is saved about a later job is not counted: what that leaves out, in words. Empty where nothing

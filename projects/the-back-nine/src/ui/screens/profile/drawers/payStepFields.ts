@@ -6,6 +6,7 @@
  */
 import { contributionLimitsFor } from '@engine/constants/contributions'
 import { rereadIn, shownIn } from '@intake/entryPeriod'
+import { typedStopsFor } from '@intake/laterStop'
 import { carriesWorkingYearCost, oneTimeYearRange, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
 import { laterStopFor } from '@intake/laterStop'
@@ -58,7 +59,7 @@ export function payStepErrors(d: ScenarioDraft, rows: readonly PayStepRow[], per
             ? copy.errDepositStepSameYear
             : undefined
     if (y !== undefined) taken.add(y)
-    const pay = r.payReal === undefined || showsAsZero(shownIn(r.payReal, period)) ? copy.errPayStepAmount : undefined
+    const pay = r.payReal === undefined || showsAsZero(shownIn(r.payReal, period)) ? (typedStopsFor(d) === undefined ? copy.errPayStepAmount : copy.errPayStepAmountTyped) : undefined
     if (year !== undefined || pay !== undefined) out[r.key] = { ...(year !== undefined ? { year } : {}), ...(pay !== undefined ? { pay } : {}) }
   }
   return out

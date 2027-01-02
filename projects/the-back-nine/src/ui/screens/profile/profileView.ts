@@ -21,7 +21,7 @@ import { startedWords } from '@intake/workingCostStarted'
 import { firstYearRepeatNote } from '@intake/budgetForm'
 import { countedBalance, INCOME_TYPES } from '@shared/model'
 import { contributionLimitsFor, type CatchUpAccountKind } from '@engine/constants/contributions'
-import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
+import type { ScenarioDraft } from '@store/memoryModel'
 import { formatMoney } from '@intake/moneyFormat'
 import { accountKindWords, kindLabel } from '@intake/accountKinds'
 import { accountMix, isSingleStock } from '@intake/householdMix'
@@ -43,7 +43,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
-import { anyUnder60, bothWork, laterJobMissing, laterStopFor, laterStopSaved, spendsFromFirstStop, typedStopsFor, workingPeople } from '@intake/laterStop'
+import { anyUnder60, bothWork, laterJobMissing, laterStopFor, laterStopSaved, spendsFromFirstStop, stopAgeMissing, typedStopsFor, workingPeople } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { cardPrices, carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
@@ -78,7 +78,7 @@ import { holdsIra } from './drawers/taxDeductionsFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
-import { sameYearNotes, stopWords } from './stopWords'
+import { changeNeverHappens, sameYearNotes, stopWords } from './stopWords'
 import { loanEndedBefore, loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { heirName, shareWords } from './drawers/heirsFields'
 import { lifeCardNotes } from './drawers/lifeInsuranceFields'
@@ -525,7 +525,9 @@ export interface ChangeRow {
 }
 
 /** A person's changes of pay as rows under today's: "From 2028", "$60,000". */
-export const payChangeRows = (p: PersonDraft | undefined): readonly ChangeRow[] => (p?.paySteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: dollars(s.payReal) }))
+export const payChangeRows = (d: ScenarioDraft, i: number): readonly ChangeRow[] => (d.people[i]?.paySteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: orNever(dollars(s.payReal), changeNeverHappens(d, i, s.fromYear)) }))
+/** A change's figure, and that the run never reaches it where the stop they entered comes first. */
+const orNever = (value: string, never: string | null): string => (never === null ? value : `${value}. ${never}`)
 
 /** `balances`: the year the balances on screen were entered and whether that is now (`balancesYearFor`; absent before any
  *  save: the draft's own reading, `oneTimeSaveYear`), for R15's note on an inheritance or gift's card. */
@@ -543,7 +545,7 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
       kind: copy.profileKindSalary,
       icon: 'salary',
       name: slots.profileSalaryOf(person(d, i).possessive),
-      rows: [{ label: copy.profileRowYearlyPay, value: pay === undefined ? copy.profileNotAnswered : dollars(pay) }, ...payChangeRows(d.people[i])],
+      rows: [{ label: copy.profileRowYearlyPay, value: pay === undefined ? copy.profileNotAnswered : dollars(pay) }, ...payChangeRows(d, i)],
       target: { kind: 'salary', index: i },
     })
   }
@@ -780,8 +782,8 @@ const depositStepValue = (s: DepositStep): string => {
 }
 
 /** One row for each dated deposit change: the Savings card's, and the lines under its Blueprint tile. */
-export const depositChangeRows = (a: EnteredAccount): readonly ChangeRow[] =>
-  (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: depositStepValue(s) }))
+export const depositChangeRows = (d: ScenarioDraft, a: EnteredAccount): readonly ChangeRow[] =>
+  (a.depositSteps ?? []).map((s) => ({ label: slots.profileDepositFrom(s.fromYear), value: orNever(depositStepValue(s), changeNeverHappens(d, a.ownerIndex, s.fromYear)) }))
 
 export function savingsView(typed: ScenarioDraft, readOnly: boolean): CardsPageView {
   const d = spoken(typed)
@@ -794,7 +796,7 @@ export function savingsView(typed: ScenarioDraft, readOnly: boolean): CardsPageV
     const rows: { label: string; value: string }[] = [{ label: copy.accountContributionLabel, value: a.annualContribution === undefined ? copy.profileNone : dollars(a.annualContribution) }]
     if (isEmployerPlanKind(a.kind)) rows.push({ label: copy.accountMatchLabel, value: a.employerMatchAnnual === undefined ? copy.profileNone : dollars(a.employerMatchAnnual) })
     if (a.kind === 'hsa') rows.push({ label: copy.accountHsaEmployerLabel, value: a.hsaEmployerAnnual === undefined ? copy.profileNone : dollars(a.hsaEmployerAnnual) })
-    rows.push(...depositChangeRows(a))
+    rows.push(...depositChangeRows(d, a))
     rows.push({ label: slots.profileRowLimit(contributionLimitsFor(d.startCalendarYear).year), value: limitRowValue(d, a) })
     const note = depositNote(d, a)
     cards.push({
@@ -1214,7 +1216,7 @@ export function goalsView(typed: ScenarioDraft, readOnly: boolean, todayEpochDay
   // same line and opened the birth year). For someone who has stopped, the person drawer holds the work status.
   const later = laterStopFor(d)
   const workRow = (i: 0 | 1): string =>
-    stopWords(d, i)?.work ?? (later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i]!.workStatus === 'working' ? copy.profileFindsDate : workValue(d, i))
+    stopWords(d, i)?.work ?? (stopAgeMissing(d).includes(i) ? copy.profileNotAnswered : later?.personIndex === i ? slots.bpKeepsWorking(later.years, firstToStop(d, i)) : d.people[i]!.workStatus === 'working' ? copy.profileFindsDate : workValue(d, i))
   const cards: CardView[] = living.map((i) => ({
     id: `retirement-${i}`,
     kind: copy.profileKindRetirement,

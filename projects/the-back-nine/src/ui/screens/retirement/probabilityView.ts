@@ -73,7 +73,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
 import { formatPercent } from '@intake/moneyFormat'
-import { laterStopFor, yearsToSpending } from '@intake/laterStop'
+import { bothWork, laterStopFor, yearsToSpending } from '@intake/laterStop'
 import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, purchasesToCome, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
@@ -3480,7 +3480,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // essentials' own date), every bar is the plan without it, as gap 9's U9 left it (R23).
   const odds =
     elevated.kind === 'date' && elevated.view.kind === 'dates'
-      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { kind: planStyle, rule: styleName(planStyle), working: headline.kind === 'working' ? headline : null })
+      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { kind: planStyle, rule: styleName(planStyle), working: headline.kind === 'working' ? headline : null }, bothWork(answer.draft))
       : undefined
   const charts: { id: ProbabilityChart; label: string }[] = [{ id: 'rings', label: copy.probabilityChartRings }]
   if (odds !== undefined) charts.push({ id: 'odds', label: copy.probabilityChartOdds })
@@ -3666,6 +3666,8 @@ export function oddsChartView(
   /** Your plan's style, where it holds one. Where the answer is not read with it (`working` null), each bar is the odds with
    *  spending as entered, without it (gap 9's U9), and the notes and the spoken description say so. */
   style?: OddsStyle,
+  /** Two stops are entered: every other bar is the plan with both of them moved. */
+  movesBoth = false,
 ): OddsChartView {
   const rule = style?.rule
   const working = style?.working ?? null
@@ -3702,6 +3704,7 @@ export function oddsChartView(
   // The edge and dip notes name the plan without the style where its curve stands beside the style's.
   if (hero.kind === 'window-edge-unconfirmed' && heroYear !== null) notes.push(working !== null && rule !== undefined ? slots.styledOddsEdge(rule, heroYear) : slots.dateWindowEdgeNote(heroYear))
   if (hero.kind !== 'at-typed-stop' && hero.nonMonotoneOffsets.length > 0) notes.push(working !== null && rule !== undefined ? slots.styledOddsDip(rule, heroYear) : copy.dateNonMonotoneNote)
+  if (movesBoth && hero.kind === 'at-typed-stop') notes.push(copy.oddsMovesBoth)
   notes.push(copy.ladderPlanCaveat)
   const note = rule === undefined ? null : working !== null ? slots.styledOddsNote(rule, split.kind === 'split') : slots.probabilityRuleOddsNote(rule, split.kind === 'split')
   if (note !== null) notes.push(note)

@@ -28,12 +28,13 @@ import type { AnswerNotes, StandingNoteCause } from '../answerNotes'
 import type { AssumptionLandingSeat } from '../assumptionRegistry'
 import { WORKING_COST_ACT_COPY, copy, slots, type CopyKey } from '../copy'
 import type { NoteParts } from '../noteParts'
-import { anyUnder60, laterStopFor } from '@intake/laterStop'
+import { anyUnder60, laterStopFor, typedStopsFor } from '@intake/laterStop'
 import { overdueMarketplaceYear } from '@intake/marketplaceFigures'
 import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { oldBalancesOf } from '../resultSave'
 import { accountName } from '../screens/investment/investmentView'
+import { lastToStop } from '../screens/profile/stopWords'
 import { showsCashBefore } from '../workbench/cashBefore'
 import { tablePerson } from '../workbench/tableRun'
 
@@ -83,7 +84,8 @@ function agedWords(year: number, plan: ScenarioDraft | undefined, todayEpochDay:
  *  the door to the page that shows it. It leaves with its own commit once the change is old news. */
 export function cashLine(plan: ScenarioDraft): readonly StaleLine[] {
   if (!showsCashBefore(plan)) return []
-  const working = plan.people.some((p) => p.workStatus === 'working')
+  // With stops entered there is no date to move: the odds do, as for a retired plan.
+  const working = plan.people.some((p) => p.workStatus === 'working') && typedStopsFor(plan) === undefined
   return [{ kind: 'cash', text: working ? copy.staleCashDate : copy.staleCashOdds, door: { label: working ? copy.staleCashDoorDate : copy.staleCashDoorOdds } }]
 }
 
@@ -108,7 +110,11 @@ export function composeStaleLines(
   const later = plan === undefined ? undefined : laterStopFor(plan)
   if (plan !== undefined && later !== undefined) {
     const pay = later.payReal === undefined ? null : formatMoney(Math.round(later.payReal))
-    out.push({ kind: 'later-stop', text: (later.spendingStarts === 'first-stop' ? slots.staleLaterStopSpending : slots.staleLaterStop)(tablePerson(plan, later.personIndex, 0, 0).label, later.years, pay) })
+    const who = tablePerson(plan, later.personIndex, 0, 0)
+    const last = lastToStop(plan)
+    // With stops entered it names the later one's month, never a count of years.
+    if (last !== undefined) out.push({ kind: 'later-stop', text: slots.staleLastStop(who.label, who.you, pay, last.until, later.spendingStarts === 'first-stop') })
+    else out.push({ kind: 'later-stop', text: (later.spendingStarts === 'first-stop' ? slots.staleLaterStopSpending : slots.staleLaterStop)(who.label, later.years, pay) })
   }
   if (plan?.retirementAccountsHeld === true && anyUnder60(plan)) out.push({ kind: 'hold', text: copy.staleRetirementHold })
   const overdue = plan === undefined || todayEpochDay === undefined ? null : overdueMarketplaceYear(plan, todayEpochDay)

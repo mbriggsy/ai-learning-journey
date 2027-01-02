@@ -52,7 +52,7 @@ import { lineDisplayName } from '@intake/budgetLines'
 import { loanSchedule } from '@intake/loanSchedule'
 import { purchaseYears } from '@intake/purchases'
 import { purchaseNotCharged, purchaseWords } from './drawers/purchaseFields'
-import { laterStopFor, spendsFromFirstStop, workingPeople } from '@intake/laterStop'
+import { laterStopFor, spendsFromFirstStop, stopAgeMissing, typedStopsFor, workingPeople } from '@intake/laterStop'
 import { stillForTwo } from '@intake/applyForOne'
 import { lateSpouseYear, withLateSpouse } from '@engine/lateSpouse'
 import { personOffsetsFor } from '@engine/simulate'
@@ -510,6 +510,8 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
   for (const i of living) {
     const p = d.people[i]!
     const who = person(d, i)
+    // The stop they entered, or that it is still owed beside the other one's: then B9 finds no date.
+    const entered = stopWords(d, i)?.work ?? (stopAgeMissing(d).includes(i) ? copy.profileNotAnswered : undefined)
     // Each person's stop: a retired person's entered age; a working person's is the answer's date.
     const retirement = goalsLegend('retirement')
     const opens: DrawerTarget = p.workStatus === 'working' ? { kind: 'later-stop' } : { kind: 'person', index: i }
@@ -518,8 +520,8 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
       if (later?.personIndex === i) {
         placed.push(
           stop.kind === 'calendar' && stop.last !== undefined
-            ? { tile: { ...stopBase, value: slots.snapshotRingLastStop(stop.last.who, stop.last.year) }, at: { kind: 'year', year: stop.last.year }, rank: 0 }
-            : { tile: { ...stopBase, value: stopWords(d, i)?.work ?? slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: fromFirst ? later.years : 0 }, rank: 0 },
+            ? { tile: { ...stopBase, value: entered ?? slots.snapshotRingLastStop(stop.last.who, stop.last.year) }, at: { kind: 'year', year: stop.last.year }, rank: 0 }
+            : { tile: { ...stopBase, value: entered ?? slots.bpKeepsWorking(later.years, firstToStop(d, i)) }, at: { kind: 'after', years: fromFirst ? later.years : 0 }, rank: 0 },
         )
       } else if (stop.kind === 'calendar') {
         // Everyone else still working stops in the one year, so the price stands once, on the first of them.
@@ -527,7 +529,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
         placed.push({
           tile: {
             ...stopBase,
-            value: stop.lead ?? stopWords(d, i)?.work ?? copy.profileFindsDate,
+            value: entered ?? stop.lead ?? copy.profileFindsDate,
             ...(stop.edge === true ? { note: slots.dateWindowEdgeNote(stop.year) } : {}),
             ...(stop.price !== undefined && first ? { price: stop.price } : {}),
             crowned: true,
@@ -537,7 +539,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
         })
       } else {
         placed.push({
-          tile: { ...stopBase, value: stop.lead ?? stopWords(d, i)?.work ?? copy.profileFindsDate },
+          tile: { ...stopBase, value: entered ?? stop.lead ?? copy.profileFindsDate },
           // "After" counts from the first year nobody works, which is not this one's stop where the other keeps on; or from
           // this one's, where Retirement expenses start there.
           at: later === undefined || fromFirst ? { kind: 'after', years: 0 } : { kind: 'none' },
@@ -671,7 +673,7 @@ function goalsBody(d: ScenarioDraft, stop: StopAnchor, nowYear: number): { body:
       ? null
       : {
           heading: fromFirst ? copy.blueprintAfterFirstHeading : copy.blueprintAfterHeading,
-          intro: fromFirst ? copy.blueprintAfterFirstIntro : copy.blueprintAfterIntro,
+          intro: typedStopsFor(d) !== undefined ? (fromFirst ? copy.blueprintAfterFirstTyped : copy.blueprintAfterTyped) : fromFirst ? copy.blueprintAfterFirstIntro : copy.blueprintAfterIntro,
           groups: afterYears.map((n) => ({
             key: `after-${n}`,
             label: slots.bpAfterStop(n, fromFirst),
@@ -708,7 +710,7 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   // own note says.
   const withChanges = (c: CardView, changes: readonly ChangeRow[]): CardView =>
     changes.length === 0 ? c : { ...c, note: `${c.note === undefined ? '' : `${c.note} `}${changes.map((r) => slots.bpRowValue(r.label, r.value)).join('. ')}` }
-  const withPayChanges = (c: CardView): CardView => (c.target.kind === 'salary' ? withChanges(c, payChangeRows(d.people[c.target.index])) : c)
+  const withPayChanges = (c: CardView): CardView => (c.target.kind === 'salary' ? withChanges(c, payChangeRows(d, c.target.index)) : c)
   // Where left over income goes, and Tax deductions, are tiles only once answered: they owe nothing, and blank would add a row
   // to every plan.
   const income = incomeView(d, readOnly, balances).cards.map(withPayChanges).flatMap((c) => {
@@ -734,7 +736,7 @@ function iseBody(d: ScenarioDraft, readOnly: boolean, balances: BalancesYear | u
   }
   const savings = savingsView(d, readOnly).cards.map((c) => {
     const account = c.target.kind === 'account' ? d.enteredAccounts[c.target.index] : undefined
-    return account === undefined ? c : withChanges(c, depositChangeRows(account))
+    return account === undefined ? c : withChanges(c, depositChangeRows(d, account))
   })
   const expenses = expensesView(d).cards
   return {

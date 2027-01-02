@@ -458,6 +458,8 @@ describe('exposureForDraft — the working-year tax floor’s reach (ledger v12)
   // risen twin, its two (ae) arms, U11 walk 6's retype (R1), the four-bucket twin (council (6)), and the retype after a
   // move (the walk-6 round review's pair).
   const W_KEYED = [
+    'stopscouple',
+    'stopsone',
     'datetwostops',
     'birthmonth',
     'dateshort',

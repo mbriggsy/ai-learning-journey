@@ -41,9 +41,11 @@ type DatesView = Extract<FuckOffDateView, { kind: 'dates' }>
 
 /** The fan's track note on the date route; null where no band draws. `future`: the fan beside it stands in future dollars, and
  *  the figures here stay as he typed them, so a note that quotes one says so. */
-export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'forOne' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'>, future = false): string | null {
+export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'workingYearFigure' | 'forOne' | 'refiguring' | 'loans' | 'care' | 'purchaseNames' | 'spendsFromFirst' | 'unstyledFan'> & Partial<Pick<DatesView, 'lifestyle'>>, future = false): string | null {
   const band = view.band
   if (band === undefined) return null
+  // At a stop they entered there is no date for the range to match: it matches the odds there.
+  const typed = view.lifestyle?.kind === 'at-typed-stop'
   const styled = view.unstyledFan
   const rule = styled === undefined ? null : styleName(styled.style)
   const t = band.track
@@ -59,9 +61,11 @@ export function bandTrackNote(view: Pick<DatesView, 'band' | 'spendLevels' | 'wo
       t === 'floor'
         ? copy.bandPricesEssentialsNote
         : w !== undefined
-          ? slots.bandCountsWorkingYearsNote(w.figure, w.quote, w.last, rule, view.spendsFromFirst)
+          ? (typed ? slots.bandCountsWorkingYearsTyped : slots.bandCountsWorkingYearsNote)(w.figure, w.quote, w.last, rule, view.spendsFromFirst)
           : rule === null
-            ? copy.bandPricesFullBudgetNote
+            ? typed
+              ? copy.bandPricesFullBudgetTyped
+              : copy.bandPricesFullBudgetNote
             : slots.bandPricesFullBudgetWithout(rule)
   } else {
     const full = formatAbsoluteDollar(s.full)

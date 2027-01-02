@@ -21,6 +21,7 @@ export function DepositStepsFields({
   error,
   limitWords,
   planYear,
+  neverWords,
 }: {
   readonly form: DepositStepForm
   readonly period: SpendEntryPeriod
@@ -35,6 +36,8 @@ export function DepositStepsFields({
   readonly limitWords: (row: DepositStepRow) => string | null
   /** The plan's first year: the dollars every figure here is in. */
   readonly planYear: number
+  /** What stands under a change the stop they entered comes before, or null where it happens. */
+  readonly neverWords: (fromYear: number | undefined) => string | null
 }) {
   const list = useRef<HTMLDivElement>(null)
   const add = useRef<HTMLButtonElement>(null)
@@ -77,6 +80,7 @@ export function DepositStepsFields({
           {rows.map((r, i) => {
             const e = rowErrors[r.key] ?? {}
             const limit = limitWords(r)
+            const never = neverWords(r.fromYear)
             return (
               <fieldset key={r.key} className="flex flex-col gap-2 border-t border-stone-300 pt-4" data-deposit-step="" {...(error !== undefined ? { 'aria-describedby': errorId } : {})}>
                 <legend className="sr-only">{slots.depositStepLegend(i + 1)}</legend>
@@ -107,6 +111,7 @@ export function DepositStepsFields({
                   )}
                 </div>
                 {limit !== null ? <p className="text-label text-stone-600">{limit}</p> : null}
+                {never !== null ? <p className="text-label text-stone-600">{`${never}.`}</p> : null}
                 {readOnly ? null : (
                   <Button
                     type="button"

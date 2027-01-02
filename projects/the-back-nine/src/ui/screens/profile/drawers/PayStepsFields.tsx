@@ -18,6 +18,7 @@ export function PayStepsFields({
   readOnly,
   rowErrors,
   planYear,
+  neverWords,
 }: {
   readonly rows: readonly PayStepRow[]
   readonly period: SpendEntryPeriod
@@ -28,6 +29,8 @@ export function PayStepsFields({
   readonly rowErrors: Readonly<Record<string, PayStepErrors>>
   /** The plan's first year: the dollars every figure here is in. */
   readonly planYear: number
+  /** What stands under a change the stop they entered comes before, or null where it happens. */
+  readonly neverWords: (fromYear: number | undefined) => string | null
 }) {
   const list = useRef<HTMLDivElement>(null)
   const add = useRef<HTMLButtonElement>(null)
@@ -50,6 +53,7 @@ export function PayStepsFields({
         <div ref={list} className="flex flex-col gap-5">
           {rows.map((r, i) => {
             const e = rowErrors[r.key] ?? {}
+            const never = neverWords(r.fromYear)
             return (
               <fieldset key={r.key} className="flex flex-col gap-2 border-t border-stone-300 pt-4" data-pay-step="">
                 <legend className="sr-only">{slots.depositStepLegend(i + 1)}</legend>
@@ -74,6 +78,7 @@ export function PayStepsFields({
                     onCommit={(v) => patch(r.key, { payReal: v === undefined ? undefined : annualOf(v, period) })}
                   />
                 </div>
+                {never !== null ? <p className="text-label text-stone-600">{`${never}.`}</p> : null}
                 {readOnly ? null : (
                   <Button
                     type="button"

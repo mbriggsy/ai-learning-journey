@@ -68,7 +68,7 @@ describe('2026’s households never move', () => {
 
 /** The calendar years a seed holds, by field name. Every other number in it (an age, a balance, a rate) stays put. */
 const YEAR_FIELDS: ReadonlySet<string> = new Set([
-  'startCalendarYear', 'birthYear', 'year', 'balanceYear', 'askedYear', 'ownerBirthYear', 'ownerDeathYear', 'marketplaceQuoteYear', 'calendarYear',
+  'startCalendarYear', 'fromYear', 'birthYear', 'year', 'balanceYear', 'askedYear', 'ownerBirthYear', 'ownerDeathYear', 'marketplaceQuoteYear', 'calendarYear',
 ])
 function movedBy(value: unknown, years: number): unknown {
   if (Array.isArray(value)) return value.map((v) => movedBy(v, years))

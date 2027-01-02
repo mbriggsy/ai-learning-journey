@@ -150,6 +150,10 @@ exports[`2026’s households never move > retiredkept 1`] = `"a9a652528584facb"`
 
 exports[`2026’s households never move > steer 1`] = `"77c56641dabea6aa"`;
 
+exports[`2026’s households never move > stopscouple 1`] = `"b2dc72160027f335"`;
+
+exports[`2026’s households never move > stopsone 1`] = `"db013eac04c9b62d"`;
+
 exports[`2026’s households never move > surplus 1`] = `"be71e673b35034cb"`;
 
 exports[`2026’s households never move > surplustypical 1`] = `"9cd8949303672d8f"`;

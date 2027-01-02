@@ -128,7 +128,8 @@ describe('the rough path sits below the steady one on every seed (KTD3’s premi
           initialPortfolio: base.initialPortfolio,
           annualSpendingReal: rate * base.initialPortfolio,
           stockWeight: base.stockWeight,
-          people: base.people,
+          // A bare run with no working-year cost, so nobody works part of a year in it.
+          people: base.people.map(({ stopYearMonths: _months, ...p }) => p),
           survivorSpendingRatio: base.survivorSpendingRatio,
           drawdownPolicy: 'proportional',
           market: base.market,

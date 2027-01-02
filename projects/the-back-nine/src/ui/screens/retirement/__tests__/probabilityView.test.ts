@@ -31,7 +31,7 @@ import { lintCopy } from '../../../copyGuard'
 import { copy, slots } from '../../../copy'
 import { dateOddsText } from '../../../dateOdds'
 import { DEV_SEEDS } from '../../../devSeeds'
-import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID } from '../../../__tests__/styledAnswers'
+import { atTypedStop, STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING, UNSTYLED, WORKING_SAID } from '../../../__tests__/styledAnswers'
 import { gainsDate, stopYearPrice, stylePriceForm } from '../../../headlineWords'
 import { essentialLinesAtYearZero } from '@intake/budgetForm'
 import { budgetGoverns } from '@budget/budgetModel'
@@ -4436,6 +4436,16 @@ describe('Gap 9’s U9: R23’s lines on Probability', () => {
     const plain = reads(probabilityView(input(snap(DIP, dateAnswer(DIP, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' })), { chart: 'odds' })))
     expect(plain.odds!.notes).not.toContain(NOTE)
     expect(plain.odds!.labels.description).toBe(copy.oddsChartDescription)
+    // The typed ages' T9: with two stops entered, a later bar is the plan with both moved; with one worker there is one to move.
+    const typedNotes = (d: ScenarioDraft) => {
+      const a = atTypedStop(dateAnswer(d, LIFESTYLE, LIFESTYLE, { offsetYears: 5, track: 'lifestyle' }), 4)
+      if (a.kind !== 'date') throw new Error('[test setup]')
+      return reads(probabilityView(input(snap(a.draft, a), { chart: 'odds' }))).odds!.notes
+    }
+    const both = typedNotes(DIP)
+    expect(both[both.indexOf(copy.ladderPlanCaveat) - 1]).toBe('Each bar moves both of your stops by the same number of years.')
+    expect(typedNotes(DEV_SEEDS.date)).not.toContain(copy.oddsMovesBoth)
+    expect(plain.odds!.notes, 'no stop entered').not.toContain(copy.oddsMovesBoth)
     // Neither chart draws the style's curve, so neither has a key line to lift above the plot on the phone.
     expect([v.odds!.key, plain.odds!.key]).toEqual([undefined, undefined])
   })

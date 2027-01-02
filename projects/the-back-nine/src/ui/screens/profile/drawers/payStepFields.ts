@@ -6,10 +6,9 @@
  */
 import { contributionLimitsFor } from '@engine/constants/contributions'
 import { rereadIn, shownIn } from '@intake/entryPeriod'
-import { typedStopsFor } from '@intake/laterStop'
 import { carriesWorkingYearCost, oneTimeYearRange, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { LEFT_OVER_CARRIES } from '@intake/workingYearLeftOverState'
-import { laterStopFor } from '@intake/laterStop'
+import { jobOverFrom, laterStopFor, typedStopsFor } from '@intake/laterStop'
 import { depositCeilingOf, isEmployerPlanKind, showsAsZero } from '@intake/sanity'
 import { stateTaxBelongsInW } from '@intake/workingYearQuote'
 import { depositsInYear, everDeposits } from '@shared/depositSteps'
@@ -120,11 +119,13 @@ export interface PayStepNotes {
   readonly short: ShortYears | null
 }
 
-/** The notes on the plan this Save would write (`after`); null with no change in it. */
+/** The notes on the plan this Save would write (`after`); null with no change in it, or none the run reaches: the stop they entered
+ *  comes first, and each row says so. */
 export function payStepNotes(after: ScenarioDraft, i: 0 | 1): PayStepNotes | null {
   const person = after.people[i]!
   const steps = person.paySteps
-  if (steps === undefined) return null
+  const over = jobOverFrom(after, i)
+  if (steps === undefined || (over !== undefined && steps.every((s) => s.fromYear >= over))) return null
   const moves = steps.map((s) => s.payReal - (payInCalendarYear(person, s.fromYear - 1) ?? s.payReal))
   const falls = moves.some((m) => m < 0)
   const run = runsOn(after)

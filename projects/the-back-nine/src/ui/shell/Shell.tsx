@@ -782,8 +782,8 @@ export default function Shell({
   const anchor = useMemo(() => planClockAnchor(draft.startCalendarYear, wallCalendarYear), [draft.startCalendarYear, wallCalendarYear])
   // The clock the ANSWER's years are worded on (`answerPlanClock`): the answer's own plan, which for the few seconds after
   // a move to a later year is still the old one. `anchor` above words the plan as it stands (Settings, the Profile pages).
-  const { startCalendarYear: answerStart } = answerPlanClock(snapshot, wallCalendarYear)
-  const answerAnchor = useMemo(() => planClockAnchor(answerStart, wallCalendarYear), [answerStart, wallCalendarYear])
+  const { startCalendarYear: answerStart, passedStop } = answerPlanClock(snapshot, wallCalendarYear)
+  const answerAnchor = useMemo(() => ({ ...planClockAnchor(answerStart, wallCalendarYear), ...(passedStop !== undefined ? { passedStop } : {}) }), [answerStart, passedStop, wallCalendarYear])
   // Where a drawer's focus lands on close when its opening control has unmounted: the page's own heading.
   const restoreFallback = useCallback((): HTMLElement | null => headingRef.current, [])
   // THE OUTSIDE DOORS' DRAWER (RC13b; the header): one Profile drawer opened over the page that shows.
@@ -2123,6 +2123,7 @@ export default function Shell({
       without: careRun,
       startCalendarYear: stressAnswer.draft.startCalendarYear,
       planClockYears: answerAnchor.yearsSincePlanBuilt,
+      ...(passedStop !== undefined ? { passedStop } : {}),
       ...(last !== undefined ? { last } : {}),
       noDate: run.kind === 'run' && run.meta.route === 'no-date',
       enteredStop: enteredStopWords(run.kind === 'run' ? run.meta.enteredStop : null),
@@ -2159,6 +2160,7 @@ export default function Shell({
       ...(lastStopper !== undefined ? { last: lastStopper } : {}),
       plan: stressOn === undefined ? planReadingFor(stressAnswer) : unstressedReading(stress.unstressed),
       planClockYears: answerAnchor.yearsSincePlanBuilt,
+      ...(passedStop !== undefined ? { passedStop } : {}),
       offers: stress.offers,
       committed: stress.committed,
       bars: stress.bars,
@@ -2583,6 +2585,7 @@ export default function Shell({
       onOpenSeat={() => openDrawer({ kind: 'working-cost' }, null)}
       {...(!readOnly ? { onReconfirm: openBalances } : {})}
       {...(!readOnly ? { onTryRules: tryCurrentLaw } : {})}
+      {...(!readOnly ? { onOpenStops: () => openDrawer({ kind: 'later-stop' }, null) } : {})}
       onCashBefore={doorTo('asset-allocation').onOpen}
       inPanel={inPanel}
     />

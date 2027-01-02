@@ -4,6 +4,7 @@
  * the draft the way the walk's own step writes it (`questions.tsx`'s income, Social Security and working-income steps)
  * and only the fields the form changed from its seed (`familyFields.ts`'s header).
  */
+import { laterJobNow } from '@intake/laterStop'
 import { personField, type FieldPath } from '@intake/sanity'
 import { writeWorkingYearInvestment } from '@intake/steps'
 import { canonicalIdentityToken, type SpendEntryPeriod } from '@shared/model'
@@ -46,7 +47,8 @@ export const salaryFormFrom = (d: ScenarioDraft, i: 0 | 1): SalaryForm => ({
   steps: payStepRows(d.people[i]!.paySteps),
 })
 
-/** Today's pay and the changes to it: a change alone is saved too, and the last one deleted takes the list with it. */
+/** Today's pay and the changes to it: a change alone is saved too, and the last one deleted takes the list with it. New pay for someone
+ *  already on the smaller job they entered is that job's, the one the run counts. */
 export function buildSalary(d: ScenarioDraft, i: 0 | 1, seed: SalaryForm, form: SalaryForm): Built<SalaryField> {
   const stepsMoved = canonicalIdentityToken(form.steps) !== canonicalIdentityToken(seed.steps)
   if (form.pay === seed.pay && form.period === seed.period && !stepsMoved) return { ok: true, draft: d }
@@ -58,7 +60,9 @@ export function buildSalary(d: ScenarioDraft, i: 0 | 1, seed: SalaryForm, form: 
   const paySteps = payStepsOf(form.steps)
   const people: [PersonDraft, PersonDraft] = [d.people[0], d.people[1]!]
   people[i] = { ...person, earnedIncomeReal: form.pay, ...(paySteps !== undefined ? { paySteps } : {}) }
-  return { ok: true, draft: withShown({ ...d, people }, i, 'payPeriod', form.period, form.pay !== undefined || paySteps !== undefined) }
+  const next = withShown({ ...d, people }, i, 'payPeriod', form.period, form.pay !== undefined || paySteps !== undefined)
+  if (form.pay === seed.pay || form.pay === undefined || form.pay <= 0 || d.laterStop === undefined || laterJobNow(d, i)?.payReal === undefined) return { ok: true, draft: next }
+  return { ok: true, draft: { ...next, laterStop: { ...d.laterStop, payReal: form.pay } } }
 }
 
 // ── Social Security: the statement's MONTHLY figure (stored ×12 as `pia`) and the AGE it starts, stored as typed

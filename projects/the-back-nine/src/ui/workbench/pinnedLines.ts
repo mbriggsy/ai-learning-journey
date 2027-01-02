@@ -9,14 +9,13 @@
  */
 import { composeDateSplit } from '../dateSplit'
 import { dateOddsText } from '../dateOdds'
-import { floorLineText, heroLead } from '../dateHero'
+import { floorLineText, heroLead, passedStopYear } from '../dateHero'
 import { headlineReserve, headlineWords, notesUnderDate, type HeadlineContext, type HeadlineWords } from '../headlineWords'
 import { outcomeWord } from '../outcomeStates'
 import { verdictReadingText } from '../verdictSentence'
-import { planClockAnchor } from '../bandAnnotations'
+import { answerPlanClock } from '../bandAnnotations'
 import { copy, slots } from '../copy'
 import { lastYearTried } from '@engine/dateSearch'
-import { offsetHasPassed } from '@viz/curveMarks'
 import { missingFactsView, type PageWords } from '../missingFactDoors'
 import { blockedLeadFor, missingFactLines } from '@intake/missingFacts'
 import { missingRequiredFacts, type MissingFact } from '@intake/intakeMap'
@@ -84,7 +83,7 @@ export function pinnedLines(snapshot: MemoryModelSnapshot, wallCalendarYear: num
   if (answer.kind === 'pending') return unpriced(copy.workbenchPinnedWorking)
   if (answer.kind === 'date' && answer.outcome.kind === 'dates') {
     const { floor, lifestyle, windowTopYears } = answer.outcome
-    const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
+    const anchor = answerPlanClock(snapshot, wallCalendarYear)
     const split = composeDateSplit(floor, lifestyle)
     const hero = split.kind === 'single' ? split.track : split.lifestyle
     const lead = heroLead(hero, windowTopYears, anchor, snapshot.refiguring)
@@ -134,12 +133,12 @@ export function reserveForms(
   const { answer } = snapshot
   if (answer.kind === 'date' && answer.outcome.kind === 'dates') {
     const top = answer.outcome.windowTopYears
-    const anchor = planClockAnchor(answer.draft.startCalendarYear, wallCalendarYear)
+    const anchor = answerPlanClock(snapshot, wallCalendarYear)
     const ahead = Math.max(1, top - anchor.yearsSincePlanBuilt)
     const topYear = lastYearTried(anchor.startCalendarYear, top)
     const { lifestyle } = answer.outcome
     const typed = lifestyle.kind === 'at-typed-stop' ? lifestyle.atStop.offsetYears : null
-    const passed = typed !== null && offsetHasPassed(typed, anchor.yearsSincePlanBuilt) ? anchor.startCalendarYear + typed : null
+    const passed = typed === null ? null : passedStopYear(typed, anchor)
     const seconds = typed !== null ? [slots.typedEssentials(slots.withOddsAtCeiling()), slots.typedEssentials(slots.withOdds(slots.xOfTen(9)))] : [
       slots.dateFloorNotWithinEither(topYear),
       slots.dateFloorNotWithin(topYear),

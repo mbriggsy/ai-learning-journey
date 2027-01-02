@@ -7,6 +7,7 @@ import { formatMoney } from '@intake/moneyFormat'
 import { stillForTwo } from '@intake/applyForOne'
 import { firstYearRepeatOf } from '@intake/budgetForm'
 import { isDateRoute } from '@intake/intakeMap'
+import { raisedWorkingCost } from '@intake/laterStop'
 import { countedLoss } from '@intake/lossCarryover'
 import { coverKindOf, needsMarketplacePrice } from '@intake/marketplaceFigures'
 import { planForOne } from '@intake/planForOne'
@@ -35,7 +36,7 @@ export function passedNotes(d: ScenarioDraft, card: PassedCard): readonly string
     case 'working':
       // Started and not finished, no run reads it, and what is typed there is the couple's.
       if (startedWorkingCost(d) !== undefined) return [copy.passedStartedForTwo]
-      return plan.workingYearCost?.kind === 'entered' ? [slots.passedSpendingNow(dollars(plan.workingYearCost.amountReal)), copy.passedSaveFigure] : []
+      return plan.workingYearCost?.kind === 'entered' ? [slots.passedSpendingNow(dollars(raisedWorkingCost(plan) ?? plan.workingYearCost.amountReal)), copy.passedSaveFigure] : []
     case 'deductions': {
       // A loss for another year counts for nobody, and the card says so.
       const loss = countedLoss(plan) ?? 0

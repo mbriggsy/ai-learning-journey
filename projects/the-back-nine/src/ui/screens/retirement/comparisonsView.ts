@@ -393,7 +393,7 @@ export function comparisonsView(input: AnalysisInput & { readonly chart: Compari
     const workingNotes =
       firstRetiredT(cmp.meta) > 0
         ? [
-            cmp.meta.lastStop === undefined ? copy.cmpTaxWorkingNote : copy.cmpTaxWorkingNoteLast,
+            cmp.meta.noPayFrom !== undefined ? copy.cmpTaxWorkingNoteNoPay : cmp.meta.lastStop === undefined ? copy.cmpTaxWorkingNote : copy.cmpTaxWorkingNoteLast,
             pointer,
             ...(savingsFig !== '0' && savingsYears.length > 0 ? [slots.cmpTaxOneWorkingSavings(cmp.mid, savingsFig, slots.analysisYears(savingsYears), market)] : []),
           ]

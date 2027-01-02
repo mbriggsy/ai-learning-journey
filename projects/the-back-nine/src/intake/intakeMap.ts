@@ -79,7 +79,7 @@ import { stateDeductionsReach } from '@engine/stateTax'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import type { ExposureRead } from '@store/staleness'
 import { compileBudget, medicalOwed } from '@budget/budgetToSpending'
-import { laterStopFor, stopAgesOwed, typedStopsFor } from './laterStop'
+import { laterStopFor, runAfterFirstStop, stopAgesOwed, typedStopsFor } from './laterStop'
 import { nominalDeflator, ratedLineFactors } from './priceFrame'
 import { loanSchedule } from './loanSchedule'
 import { careHomeParams, careHomeSaleOf, longTermCareParams } from './longTermCare'
@@ -2224,14 +2224,32 @@ export function carriedWorkingYearLeftOver(typed: ScenarioDraft): number | undef
  *  the walk's question, the panel seat, the methodology row (KTD11) and the stale lines (U14) all call
  *  it, so no two of them can decide it differently. The facts: the stored answer, W's staleness
  *  (`isWorkingYearCostStale`, the one stale predicate), and the money picture's PRINTED year-0 bottom
- *  line ({@link workingYearLeftOverLive}). The order lives in the pure leaf, `leftOverShownState`. */
+ *  line ({@link workingYearLeftOverLive}). The order lives in the pure leaf, `leftOverShownState`.
+ *
+ *  A plan whose first stop entered is this year has no picture to draw, so its question is never asked. An answer it already
+ *  holds still stands ({@link leftOverOfWholeYear}): the odds of stopping this year, a what-if at this year and the plan Apply
+ *  saves then count the same money. */
 export function workingYearLeftOverShownState(typed: ScenarioDraft): LeftOverShownState {
   const d = planForOne(typed)
   return leftOverShownState({
     answer: d.workingYearLeftOver,
     wStale: isWorkingYearCostStale(d),
-    liveYear0: workingYearLeftOverLive(d),
+    liveYear0: workingYearLeftOverLive(d) ?? (d.workingYearLeftOver === undefined ? null : leftOverOfWholeYear(d)),
   })
+}
+
+const wholeYearLeftOverMemo = new WeakMap<ScenarioDraft, number | null>()
+
+/** What one whole working year would leave over on a plan whose first stop entered is this year: {@link workingYearLeftOverLive}'s
+ *  figure with the stops a year later. `null` on every other plan, and where that run can't be built. It is only what a stored
+ *  answer is judged on, never shown: the run holds each year's credit to that year's own cash. */
+function leftOverOfWholeYear(d: ScenarioDraft): number | null {
+  const memo = wholeYearLeftOverMemo.get(d)
+  if (memo !== undefined) return memo
+  const ledger = typedStopsFor(d)?.firstStop === 0 ? composeWorkingYearLedger(d, composeWindowTopParams(d, 1)) : 'unknown'
+  const read = ledger === 'unknown' ? null : leftOverCapOf(ledger.year0)
+  wholeYearLeftOverMemo.set(d, read)
+  return read
 }
 
 /** The money picture's printed year-0 bottom line for THIS draft, before that year's purchases (`leftOverCapOf`; signed
@@ -2258,8 +2276,10 @@ export function workingYearLeftOverDepositsLive(typed: ScenarioDraft): number | 
 /** `buildDateInput` without build 2's left-over figure — everything the date input carried before it.
  *  The money picture composes from THIS (the producer never reads the figure; and reading the carriage
  *  from inside the picture would recurse), and so does `workingYearCostForRun`, which reads only W. */
-function buildDateInputBeforeLeftOver(d: ScenarioDraft, priceShift: PriceShift): DateSearchInput | null {
-  if (!isDateRoute(d)) return null
+function buildDateInputBeforeLeftOver(plan: ScenarioDraft, priceShift: PriceShift): DateSearchInput | null {
+  if (!isDateRoute(plan)) return null
+  // Once the first of them has stopped, the one who works on is on the later job they entered: in the run alone, never the saved plan.
+  const d = runAfterFirstStop(plan)
   const params = buildParams(d, priceShift)
   if (params === null) return null
   // C3 → Option B (simplified): Medicare's working-year IRMAA-MAGI = the already-entered salary
@@ -2498,16 +2518,15 @@ export function workingYearLedgerForRun(typed: ScenarioDraft): WorkingYearLedger
   const d = planForOne(typed)
   const memo = workingYearLedgerMemo.get(d)
   if (memo !== undefined) return memo
-  const read = composeWorkingYearLedger(d)
+  const read = composeWorkingYearLedger(d, workingYearWindowTopParams(d))
   workingYearLedgerMemo.set(d, read)
   return read
 }
 
-function composeWorkingYearLedger(d: ScenarioDraft): WorkingYearLedger | 'unknown' {
-  const params = workingYearWindowTopParams(d)
+function composeWorkingYearLedger(d: ScenarioDraft, params: SimulationParams | 'unknown'): WorkingYearLedger | 'unknown' {
   if (params === 'unknown') return 'unknown'
   try {
-    return workingYearLedger({ params, draftEvents: workingYearDraftEvents(d, params.maxHorizonYears) })
+    return workingYearLedger({ params, draftEvents: workingYearDraftEvents(runAfterFirstStop(d), params.maxHorizonYears) })
   } catch {
     return 'unknown'
   }
@@ -2534,11 +2553,12 @@ export function workingYearWindowTopParams(typed: ScenarioDraft): SimulationPara
   return read
 }
 
-function composeWindowTopParams(d: ScenarioDraft): SimulationParams | 'unknown' {
+/** `least`: the earliest first stop to build it at ({@link leftOverOfWholeYear}'s one year); 0, the plan's own. */
+function composeWindowTopParams(d: ScenarioDraft, least = 0): SimulationParams | 'unknown' {
   const input = buildDateInputBeforeLeftOver(d, ownPriceFrame(d))
   if (input === null || input.workingYearCostReal === undefined) return 'unknown'
   // With ages typed the picture ends before the first stop they give: none where that is this year, which holds no whole working year.
-  const last = input.typedFirstStop ?? DATE_OFFSET_WINDOW_TOP
+  const last = Math.max(least, input.typedFirstStop ?? DATE_OFFSET_WINDOW_TOP)
   if (last < 1 || input.params.maxHorizonYears <= last) return 'unknown'
   try {
     return buildCandidateParams(input, last, 1)

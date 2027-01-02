@@ -47,6 +47,7 @@ import { loanSchedule, type LoanMonth } from '@intake/loanSchedule'
 import { comesEveryYear, purchaseCostIn, purchasesInYear } from '@intake/purchases'
 import { formatMoney } from '@intake/moneyFormat'
 import { governedSpendNotes } from '@intake/steps'
+import { runAfterFirstStop } from '@intake/laterStop'
 import { workingYearCostFigure, workingYearCostStaleSentence } from '@intake/workingYearQuote'
 import { owesBalance } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
@@ -155,7 +156,9 @@ export function cashCushionView(d: ScenarioDraft, monthsAsked: number, year: num
   const cashAlone = cash >= 1 ? slots.cushionCashAlone(money(cash), partial) : partial ? copy.cushionNoCashSeen : copy.cushionNoCash
 
   // ── One month of expenses ──
-  const spendingYear = working ? (d.workingYearCost === undefined ? undefined : workingYearCostFigure(d.workingYearCost)) : d.annualSpendingReal
+  // The run's own working-year cost: once the first of them has stopped, it holds Retirement expenses that started then.
+  const costNow = working ? runAfterFirstStop(d).workingYearCost : undefined
+  const spendingYear = working ? (costNow === undefined ? undefined : workingYearCostFigure(costNow)) : d.annualSpendingReal
   if (spendingYear === undefined) {
     return { kind: 'words', words: [slots.cushionNeedsExpenses(expensesName, copy.shellModuleProfile, copy.shellPageExpenses), cashAlone], notes: about }
   }

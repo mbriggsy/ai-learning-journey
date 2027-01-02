@@ -131,12 +131,14 @@ function monthsCharged(people: readonly HealthStreamPerson[], coverEnds: number)
  *
  * `coverEndsAhead`: the last cover at work ends at the start of that sim year (a tested date), not some time in the past. In
  * the past nobody says whose job the cover came from, so COBRA is charged alone in its first year only where everyone
- * stopped in that same year.
+ * stopped in that same year. And where the stop that ended it had already passed (`HealthStreamPerson.coverEndedBefore`), its
+ * first year is never COBRA alone, for anyone it covered: the plan decides, not the person.
  */
 export function composeCover(people: readonly HealthStreamPerson[], cover: readonly PersonCoverInput[], coverEndsAhead: boolean): ComposedCover {
   if (cover.length !== people.length) throw new Error(`[healthcareStreams] ${cover.length} covers for ${people.length} people — never silently re-indexed`)
   const lastCoverEnds = Math.max(...people.map((p) => p.coverOffset))
   const everyoneStopsTogether = people.every((p) => p.coverOffset === lastCoverEnds)
+  const lastCoverEndedBefore = people.some((p) => p.coverOffset === lastCoverEnds && p.coverEndedBefore === true)
   // The latest month of that year any of it still ran.
   const lastCoverMonths = Math.max(0, ...people.map((p) => (p.coverOffset === lastCoverEnds ? (p.coverMonths ?? 0) : 0)))
   const heldAtPremium = lastCoverMonths > 0 && cover.some((c) => c.own !== undefined)
@@ -160,7 +162,7 @@ export function composeCover(people: readonly HealthStreamPerson[], cover: reado
       const partYear = t === turns65 && (c.monthsAt65 ?? 0) > 0
       if (t < from || (t >= turns65 && !partYear)) return
       const marketplace = inYear(c.marketplacePremium, t)
-      const cobra = c.other?.kind === 'cobra' ? cobraInYear(from, t, person.coverEndedBefore !== true && (coverEndsAhead || everyoneStopsTogether), partYear ? c.monthsAt65 : undefined) : null
+      const cobra = c.other?.kind === 'cobra' ? cobraInYear(from, t, !(c.own !== undefined ? person.coverEndedBefore === true : lastCoverEndedBefore) && (coverEndsAhead || everyoneStopsTogether), partYear ? c.monthsAt65 : undefined) : null
       if (c.other !== undefined && (c.other.kind === 'whole' || cobra !== null)) {
         const price = cobra === 'dearer' ? Math.max(c.other.premium[t]!, marketplace) : c.other.premium[t]!
         parts[i]!.other[t] = price

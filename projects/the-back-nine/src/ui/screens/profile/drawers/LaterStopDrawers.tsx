@@ -4,6 +4,7 @@
  * Each opens on what the plan does today. The pure half is `laterStopFields.ts`.
  */
 import { useId, useRef, useState } from 'react'
+import { useGestureHold } from '@intake/gestureHold'
 import { hasOtherCover, KIND_TO_BUCKET } from '@intake/intakeMap'
 import { annualOf, periodWords, rereadOrBlank, shownIn } from '@intake/entryPeriod'
 import { bothWork, firstStopSpendingWords, retirementOpensIn, typedStopsFor, workingPeople } from '@intake/laterStop'
@@ -15,7 +16,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, runsOn, speaksToOne, spoken } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { firstToStop } from '../profileView'
-import { lastToStop, sameYearNotes, stopWords } from '../stopWords'
+import { laterJobNotes, lastToStop, stopWords } from '../stopWords'
 import { saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
 import { Fact } from './Fact'
@@ -115,6 +116,10 @@ export function RetirementAgeDrawer({ model, open, readOnly, leaveAsk, onClose, 
   const only = working.length === 1 ? tablePerson(said, working[0]!, 0, 0) : null
   const later = typed?.later?.personIndex
   const until = lastToStop(entered)?.until ?? ''
+  // A press on the second person's choices commits the first one's box, whose line then lands above those choices: held until the
+  // press has landed, or the choices move from under it and the first press is lost.
+  const lines = useGestureHold(stopsRef, ([0, 1] as const).map((i) => stopWords(entered, i)))
+  const notes = none || later !== undefined ? [] : laterJobNotes(entered)
   return (
     <ProfileDrawer
       open={open}
@@ -140,7 +145,7 @@ export function RetirementAgeDrawer({ model, open, readOnly, leaveAsk, onClose, 
           {working.map((i) => {
             const who = tablePerson(said, i, 0, 0)
             const boxes = form.stops[i]
-            const words = stopWords(entered, i)
+            const words = lines[i]
             return (
               <div key={`${i}-${clears}`} role="group" aria-label={who.label} className="flex flex-col gap-3" data-stop-person={i}>
                 <ChoiceGroup<StopWay> legend={slots.stopWhenLegend(who.mid, who.you)} name={`stop-way-${i}`} items={WAY_ITEMS} value={ways[i]} disabled={readOnly} onValueChange={(to) => switchWay(i, to)} />
@@ -187,7 +192,13 @@ export function RetirementAgeDrawer({ model, open, readOnly, leaveAsk, onClose, 
           </Button>
         )}
       </div>
-      {!two ? null : none ? (
+      {!two || (!none && later === undefined) ? (
+        notes.map((line) => (
+          <p key={line} className="text-body text-stone-900" data-stop-note="">
+            {line}
+          </p>
+        ))
+      ) : none ? (
         <Fact stamp="laterStop">
           <Fact stamp="stopTogether">
             <ChoiceGroup<'nobody' | '0' | '1'>
@@ -202,13 +213,7 @@ export function RetirementAgeDrawer({ model, open, readOnly, leaveAsk, onClose, 
           </Fact>
           {form.who === undefined || form.who === 'nobody' ? null : <LaterJob draft={draft} edit={edit} about={form.who} stopsSayWho={false} readOnly={readOnly} />}
         </Fact>
-      ) : later === undefined ? (
-        sameYearNotes(entered).map((line) => (
-          <p key={line} className="text-body text-stone-900" data-stop-note="">
-            {line}
-          </p>
-        ))
-      ) : (
+      ) : later === undefined ? null : (
         <Fact stamp="laterStop">
           <p className="border-t border-stone-300 pt-6 text-body text-stone-900" data-stop-later="">
             {laterLine(said, later, until)}
@@ -227,7 +232,8 @@ function laterLine(d: ScenarioDraft, later: 0 | 1, until: string): string {
 }
 
 /** What the later job is, for the one who keeps working (`about`). `stopsSayWho`: the two stops say who that is and for how long, so
- *  the years are not asked, and an answer is about that person alone: one saved about the other reads as not answered. */
+ *  the years are not asked, and the job, its pay and its cover are about that person alone: saved about the other, they read as not
+ *  answered. When Retirement expenses start is the household's, so it stays. */
 function LaterJob({ draft, edit, about, stopsSayWho, readOnly }: { readonly draft: ScenarioDraft; readonly edit: DrawerEdit<RetirementAgeForm, RetirementAgeField>; readonly about: 0 | 1; readonly stopsSayWho: boolean; readonly readOnly: boolean }) {
   const payHelpId = useId()
   const { check } = edit

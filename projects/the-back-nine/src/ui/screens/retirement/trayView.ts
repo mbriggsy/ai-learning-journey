@@ -531,7 +531,9 @@ export function trayView(input: TrayInput): TrayView {
     const later = find(pending, 'later-stop')
     // Both stop levers on one copy, so the row names the stops the what-if runs.
     const held = [lever, later].filter((l) => l !== undefined)
-    const copied = held.length === 0 ? null : applyBundle(draft, held, balancesYear)
+    const both = held.length === 0 ? null : applyBundle(draft, held, balancesYear)
+    // A stop year the plan can no longer run (kept before the plan moved past it) is refused; who works longer still shows.
+    const copied = both?.ok === false && later !== undefined ? applyBundle(draft, [later], balancesYear) : both
     const run = copied?.ok === true ? copied.draft : draft
     const entered = typedStopsFor(draft) !== undefined
     // With stops entered, each one's month and age; the years alone where B9 finds them.

@@ -14,7 +14,7 @@ import { ChoiceGroup, DrawerFields, MoneyInput, WholeInput } from '../../../kit'
 import { copy, slots } from '../../../copy'
 import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, speaksToOne, spoken } from '../forOne'
-import { changeNeverHappens } from '../stopWords'
+import { changeNeverHappens, laterJobPayNote } from '../stopWords'
 import { ProfileIcon } from '../profileIcons'
 import {
   asksStartAge,
@@ -57,6 +57,7 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
   const whose = tablePerson(opened, index, 0, 0).possessive
   // The plan this Save would write, where it would: a half-typed change says nothing yet.
   const after = useMemo(() => buildSalary(opened, index, seed, { pay, period, steps }), [opened, index, seed, pay, period, steps])
+  const laterPay = laterJobPayNote(opened, index)
   const notes = useMemo(() => (after.ok && Object.keys(payStepErrors(opened, steps, period)).length === 0 ? payStepNotes(after.draft, index) : null), [after, opened, steps, period, index])
   return (
     <ProfileDrawer
@@ -103,6 +104,7 @@ export function SalaryDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       <p id={helpId} className="text-label text-stone-600">
         {copy.salaryHelp}
       </p>
+      {laterPay !== null ? <p className="text-label text-stone-600">{`${laterPay} ${copy.salaryLaterJobEdit}`}</p> : null}
       {period === 'month' ? <p className="text-label text-stone-600">{copy.accountDepositPaychecks}</p> : null}
       <p className="text-label text-stone-600">{copy.salaryBonusMedicare}</p>
       <p className="text-label text-stone-600" data-profile-stopgap="">

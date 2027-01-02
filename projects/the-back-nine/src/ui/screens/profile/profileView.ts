@@ -43,7 +43,7 @@ import {
   workingYearLeftOverShownState,
   workingYearLedgerForRun,
 } from '@intake/intakeMap'
-import { anyUnder60, bothWork, laterJobMissing, laterStopFor, laterStopSaved, spendsFromFirstStop, stopAgeMissing, typedStopsFor, workingPeople } from '@intake/laterStop'
+import { anyUnder60, bothWork, expensesFromFirstStop, laterJobMissing, laterStopFor, laterStopSaved, stopAgeMissing, typedStopsFor, workingPeople } from '@intake/laterStop'
 import { careHomeSaleOf, careStopsLiving, hasCareCost, planCountsCare } from '@intake/longTermCare'
 import { mixPathPassed } from '@intake/mixPath'
 import { cardPrices, carriedCover, carriedPrices, coverKindOf, coverPriced, marketplaceFigures, otherCoverPrice, overdueMarketplaceYear, type B9Prices } from '@intake/marketplaceFigures'
@@ -78,7 +78,7 @@ import { holdsIra } from './drawers/taxDeductionsFields'
 import type { LoanMonth } from '@intake/loanSchedule'
 import { lossFromAnotherYear } from '@intake/lossCarryover'
 import { countedDeductions, waitsForExpenses } from '@intake/taxDeductions'
-import { changeNeverHappens, sameYearNotes, stopWords } from './stopWords'
+import { changeNeverHappens, laterJobNotes, laterJobPayNote, stopWords } from './stopWords'
 import { loanEndedBefore, loanEndWords, loanOwedNow, loanOwnerWords, monthYearWords, wallMonth } from './drawers/loanFields'
 import { heirName, shareWords } from './drawers/heirsFields'
 import { lifeCardNotes } from './drawers/lifeInsuranceFields'
@@ -540,12 +540,14 @@ export function incomeView(typed: ScenarioDraft, readOnly: boolean, balances?: B
   for (const i of BOTH) {
     if (!working(d, i)) continue
     const pay = d.people[i]!.earnedIncomeReal
+    const laterPay = laterJobPayNote(d, i)
     cards.push({
       id: `salary-${i}`,
       kind: copy.profileKindSalary,
       icon: 'salary',
       name: slots.profileSalaryOf(person(d, i).possessive),
       rows: [{ label: copy.profileRowYearlyPay, value: pay === undefined ? copy.profileNotAnswered : dollars(pay) }, ...payChangeRows(d, i)],
+      ...(laterPay !== null ? { note: laterPay } : {}),
       target: { kind: 'salary', index: i },
     })
   }
@@ -897,7 +899,7 @@ export function expensesView(typed: ScenarioDraft): CardsPageView {
   const repeatNote = governs && d.budget !== undefined ? firstYearRepeatNote(d.budget) : null
   const splitWords = repeatNote === null ? slots.budgetTierSplit : slots.budgetTierSplitFirstYear
   const livingNote = [
-    ...(isDateRoute(d) ? [one ? copy.profileLivingWhenOne : spendsFromFirstStop(d) ? copy.profileLivingWhenFirst : copy.profileLivingWhenWorking] : []),
+    ...(isDateRoute(d) ? [one ? copy.profileLivingWhenOne : expensesFromFirstStop(d) ? copy.profileLivingWhenFirst : copy.profileLivingWhenWorking] : []),
     ...(split !== null && split.essentials + split.extras > 0 ? [splitWords(formatMoney(split.essentials), formatMoney(split.extras))] : []),
     ...(repeatNote !== null ? [repeatNote] : []),
     ...(governs && d.budget !== undefined ? governedSpendNotes(d.budget) : []),
@@ -936,12 +938,12 @@ export function expensesView(typed: ScenarioDraft): CardsPageView {
         // Goals asks where the money left over goes, and says so there: no row here until it has asked (note 33).
         ...(workingYearLeftOverShownState(d) === 'not-asked' ? [] : [{ label: copy.profileRowLeftOver, value: leftOverValue(d) }]),
       ],
-      note: one ? copy.profileWorkingWhenOne : spendsFromFirstStop(d) ? copy.profileWorkingWhenFirst : copy.profileWorkingWhen,
+      note: one ? copy.profileWorkingWhenOne : expensesFromFirstStop(d) ? copy.profileWorkingWhenFirst : copy.profileWorkingWhen,
       target: { kind: 'working-cost' },
     })
   }
   const introOne = isDateRoute(d) ? copy.profileExpensesIntroWorkingOne : copy.profileExpensesIntroOne
-  return { intro: one ? introOne : !isDateRoute(d) ? copy.profileExpensesIntro : spendsFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards: forOneCards(d, cards), add: null, lines: [] }
+  return { intro: one ? introOne : !isDateRoute(d) ? copy.profileExpensesIntro : expensesFromFirstStop(d) ? copy.profileExpensesIntroFirst : copy.profileExpensesIntroWorking, cards: forOneCards(d, cards), add: null, lines: [] }
 }
 
 // ── Goals (RC13b) ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1028,16 +1030,18 @@ function retirementAgeCard(d: ScenarioDraft): CardView {
   if (bothWork(d)) {
     if (who !== undefined) {
       const asked = entered && laterJobMissing(d)
+      // The household's own answer, so it stands while the later job itself waits to be answered for another person.
+      const starts = (asked ? d.laterStop : later)?.spendingStarts
       rows.push(
         { label: copy.laterStopRowWho, value: person(d, who).label },
         ...(entered || later === undefined ? [] : [{ label: copy.laterStopRowYears, value: slots.laterStopYearsValue(later.years) }]),
         { label: copy.profileRowYearlyPay, value: asked || later === undefined ? copy.profileNotAnswered : later.payReal === undefined ? copy.laterStopSamePay : dollars(later.payReal) },
         { label: copy.laterStopRowCovers, value: asked || later === undefined ? copy.profileNotAnswered : later.coversBoth ? copy.profileYes : copy.profileNo },
-        { label: copy.laterStopRowSpend, value: later?.spendingStarts === undefined ? copy.laterStopSpendNotAnswered : later.spendingStarts === 'first-stop' ? copy.laterStopSpendFirst : copy.laterStopSpendSecond },
+        { label: copy.laterStopRowSpend, value: starts === undefined ? copy.laterStopSpendNotAnswered : starts === 'first-stop' ? copy.laterStopSpendFirst : copy.laterStopSpendSecond },
       )
     } else if (!entered) rows.push({ label: copy.laterStopRowWho, value: d.stopTogether === true ? copy.laterStopNobody : copy.laterStopNotAnswered })
   }
-  const notes = [...stops.flatMap((s) => (s?.blankMonth === undefined ? [] : [s.blankMonth])), ...sameYearNotes(d)]
+  const notes = [...stops.flatMap((s) => (s?.blankMonth === undefined ? [] : [s.blankMonth])), ...laterJobNotes(d)]
   return { id: 'later-stop', kind: copy.profileKindSalary, icon: 'salary', name: copy.profileRetirementAgeName, rows, ...(notes.length > 0 ? { note: notes.join(' ') } : {}), target: { kind: 'later-stop' } }
 }
 

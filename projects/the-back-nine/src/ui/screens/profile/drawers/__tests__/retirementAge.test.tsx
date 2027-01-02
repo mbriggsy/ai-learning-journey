@@ -1,18 +1,23 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { LaterStopV23, PlannedStop } from '@shared/model'
+import { savedForOne } from '@intake/applyForOne'
+import { workingYearLedgerForRun } from '@intake/intakeMap'
 import { typedStopsFor } from '@intake/laterStop'
+import { ledgerPicture } from '@intake/workingYearLedgerRows'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../../devSeeds'
 import { copy } from '../../../../copy'
 import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
-import { goalsView, incomeView } from '../../profileView'
-import { sameYearNotes, stopWords } from '../../stopWords'
+import { expensesView, goalsView, incomeView } from '../../profileView'
+import { changeNeverHappens, laterJobNotes, stopWords } from '../../stopWords'
+import { buildSalary, salaryFormFrom } from '../incomeFields'
+import { payStepNotes } from '../payStepFields'
 import { birthYearMoves, personFormFrom } from '../familyFields'
-import { buildRetirementAge, NO_STOP, retirementAgeFormFrom, stopWaysFrom, switchStopWay, type RetirementAgeForm, type StopWays } from '../laterStopFields'
+import { buildRetirementAge, laterAnswers, NO_STOP, retirementAgeFormFrom, stopWaysFrom, switchStopWay, type RetirementAgeForm, type StopWays } from '../laterStopFields'
 
 /** The Retirement age card and its drawer (docs/plans/features/typed-stop-ages.md, U5). */
 afterEach(cleanup)
@@ -53,6 +58,18 @@ describe('what Save writes', () => {
   it('a saved answer about the other one is never read as an answer about this one', () => {
     const d = { ...couple, laterStop: { ...SMALLER, personIndex: 0 as const } }
     expect(save(d, { stops: [age(63), age(63)] })).toEqual({ ok: false, fields: { job: copy.laterStopJobNeeded, covers: copy.laterStopCoversNeeded } })
+  })
+
+  it('when Retirement expenses start is the household’s answer: it stays when the other one becomes the last to stop', () => {
+    // Sam was the last, on a smaller job, with expenses from the first stop. Now Sam stops in 2031 and Alex, at 66, in 2034.
+    const d = { ...couple, laterStop: SMALLER }
+    const stops = [age(66), age(61)] as const
+    expect(save(d, { stops }), 'the job and its cover are still asked').toEqual({ ok: false, fields: { job: copy.laterStopJobNeeded, covers: copy.laterStopCoversNeeded } })
+    const answered = { ...laterAnswers({ ...retirementAgeFormFrom(d), stops }, 0), who: 0, job: 'same', covers: true } as const
+    expect(savedFrom(save(d, { stops, ...answered })).laterStop).toEqual({ personIndex: 0, years: 3, coversBoth: true, spendingStarts: 'first-stop' })
+    // A birth year corrected can swap them too, and then the plan waits: the card still shows that answer.
+    const rows = incomeView(stopsAt({ age: 66 }, { age: 61 }, d), false).cards.find((c) => c.id === 'later-stop')!.rows
+    expect(rows.slice(-3).map((r) => r.value)).toEqual([copy.profileNotAnswered, copy.profileNotAnswered, copy.laterStopSpendFirst])
   })
 
   it('trying ages never loses an answer: one stop year leaves it saved and unread, and clearing them brings it back', () => {
@@ -169,10 +186,74 @@ describe('the words: what B9 read, whichever way it was entered', () => {
   it('both in one year over a saved smaller job and an early start: each is named as not counted', () => {
     const d = stopsAt({ age: 63 }, { year: 2031, month: 12 }, { ...couple, laterStop: SMALLER })
     const lines = ['You both stop in the same year, so B9 doesn’t count Sam’s smaller job.', 'Your Retirement expenses start when the last of you stops, in December 2031.']
-    expect(sameYearNotes(d)).toEqual(lines)
-    expect(sameYearNotes({ ...d, laterStop: SAME_JOB }), 'nothing saved that would have counted').toEqual([])
-    expect(sameYearNotes(stopsAt({ age: 63 }, { age: 63 }, { ...couple, laterStop: SMALLER })), 'two stop years: it counts').toEqual([])
+    expect(laterJobNotes(d)).toEqual(lines)
+    expect(laterJobNotes({ ...d, laterStop: SAME_JOB }), 'nothing saved that would have counted').toEqual([])
+    expect(laterJobNotes(stopsAt({ age: 63 }, { age: 63 }, { ...couple, laterStop: SMALLER })), 'two stop years: it counts').toEqual([])
     expect(incomeView(d, false).cards.find((c) => c.id === 'later-stop')!.note).toBe(lines.join(' '))
+  })
+})
+
+/** Alex stops in December 2026 and Sam in December 2027, on a smaller job after Alex's stop, with Retirement expenses from that stop. */
+const ALEX_STOPPED = stopsAt({ year: 2026, month: 12 }, { year: 2027, month: 12 }, { ...couple, laterStop: { ...SMALLER, years: 1 } })
+
+describe('the first stop has come, and the plan is in the year of the last one', () => {
+  const cards = (d: ScenarioDraft) => incomeView(d, false).cards
+  const note = (d: ScenarioDraft, id: string) => cards(d).find((c) => c.id === id)!.note
+
+  it('two stops entered for different years are never "the same year": it says who has stopped, and which job counts', () => {
+    const lines = ['Alex has stopped, so B9 counts Sam’s smaller job: $20,000 a year, with no deposits.', 'Alex has stopped, so B9 charges at least your Retirement expenses in each working year.']
+    expect(laterJobNotes(ALEX_STOPPED)).toEqual(lines)
+    expect(note(ALEX_STOPPED, 'later-stop')).toBe(lines.join(' '))
+    expect(note(ALEX_STOPPED, 'salary-1')).toBe('Alex has stopped, so B9 counts the smaller job’s $20,000 a year, not this pay.')
+    expect(note(ALEX_STOPPED, 'salary-0')).toBeUndefined()
+    expect(laterJobNotes(stopsAt({ year: 2025, month: 12 }, { year: 2026, month: 12 }, ALEX_STOPPED)), 'both have stopped: no job counts').toEqual([])
+  })
+
+  it('with Alex passed away the one left is told the same, and the year of Alex’s stop is enough', () => {
+    const gone = (d: ScenarioDraft) => ({ ...d, passed: { personIndex: 0, year: 2027, started: false } }) as ScenarioDraft
+    const inTheYear = gone(stopsAt({ year: 2027, month: 6 }, { year: 2030, month: 1 }, { ...couple, laterStop: { ...SMALLER, years: 3, spendingStarts: 'second-stop' } }))
+    for (const d of [gone({ ...ALEX_STOPPED, laterStop: { ...SMALLER, spendingStarts: 'second-stop' } }), inTheYear]) {
+      expect(note(d, 'later-stop')).toBe('The first stop you entered has come, so B9 counts your smaller job: $20,000 a year, with no deposits.')
+    }
+    const ahead = gone(stopsAt({ year: 2028, month: 1 }, { year: 2030, month: 1 }, { ...couple, laterStop: SMALLER }))
+    expect(note(ahead, 'later-stop'), 'Alex’s stop had not come').toBeUndefined()
+  })
+
+  it('the two expense cards keep the answer about when Retirement expenses start', () => {
+    const notes = (d: ScenarioDraft) => expensesView(d).cards.map((c) => c.note ?? '').join(' ')
+    expect(notes(ALEX_STOPPED)).toContain('Until the first of you stops working.')
+    expect(notes(ALEX_STOPPED)).toContain('Once the first of you stops working.')
+    expect(notes({ ...ALEX_STOPPED, laterStop: SAME_JOB })).toContain('Once you’ve both stopped working.')
+  })
+
+  it('with Alex passed away and Retirement expenses started, the card and the money picture name the cost the run charges', () => {
+    // For one: $90,000 × 0.75 = $67,500 of Retirement expenses, against $74,000 × 0.75 = $55,500 for a working year.
+    const seed = DEV_SEEDS.stopscouple
+    const two = withPeople({ plannedStop: { year: seed.startCalendarYear, month: 6 } }, {}, { ...seed, annualSpendingReal: 90_000, workingYearCost: { kind: 'entered', amountReal: 74_000, entryPeriod: 'month', stateTaxReading: 'unpriced' } })
+    const marked = { ...two, passed: { personIndex: 0, year: seed.startCalendarYear, started: false } } as ScenarioDraft
+    const d = savedForOne(marked, marked, 'health')
+    expect(expensesView(d).cards.find((c) => c.id === 'working-cost')!.note).toContain('For one, B9 uses about $67,500 a year.')
+    const ledger = workingYearLedgerForRun(d)
+    if (ledger === 'unknown') throw new Error('expected a picture')
+    const row = ledgerPicture(ledger, d, false).goingOut.rows.find((r) => r.label === copy.workingLedgerCost)!
+    expect([row.value, row.details?.[0]]).toEqual(['−$67,500', 'The first stop you entered has come, so B9 charges at least your Retirement expenses in each working year.'])
+    const last = { ...d, laterStop: { ...d.laterStop!, spendingStarts: 'second-stop' as const } }
+    expect(expensesView(last).cards.find((c) => c.id === 'working-cost')!.note, 'they start at the last stop: the year’s own figure').toContain('For one, B9 uses about $55,500 a year.')
+  })
+
+  it('new pay entered for Sam is the smaller job’s, so the run counts it; a change of that pay never comes', () => {
+    const seed = salaryFormFrom(ALEX_STOPPED, 1)
+    const saved = buildSalary(ALEX_STOPPED, 1, seed, { ...seed, pay: 25_000 })
+    if (!saved.ok) throw new Error('expected a Save')
+    expect([saved.draft.people[1]!.earnedIncomeReal, saved.draft.laterStop?.payReal]).toEqual([25_000, 25_000])
+    expect(note(saved.draft, 'salary-1'), 'one figure now').toBeUndefined()
+    const before = stopsAt({ age: 63 }, { age: 63 }, { ...couple, laterStop: SMALLER })
+    const early = buildSalary(before, 1, salaryFormFrom(before, 1), { ...salaryFormFrom(before, 1), pay: 25_000 })
+    expect(early.ok && early.draft.laterStop, 'the first stop is still ahead: it is the main job’s pay').toEqual(SMALLER)
+    expect(changeNeverHappens(ALEX_STOPPED, 1, 2027)).toBe('Sam’s job ends first, so B9 doesn’t count it')
+    const raise = withPeople({}, { paySteps: [{ fromYear: 2028, payReal: 30_000 }] }, ALEX_STOPPED)
+    expect(payStepNotes(raise, 1), 'nothing more is said of a change that never comes').toBeNull()
+    expect(payStepNotes(withPeople({}, { paySteps: [{ fromYear: 2028, payReal: 30_000 }] }, before), 1)).not.toBeNull()
   })
 })
 
@@ -241,6 +322,29 @@ describe('the drawer', () => {
     d.save()
     expect(d.model.getSnapshot().draft).toEqual({ ...stopsAt({ age: 63 }, { age: 63 }), laterStop: SAME_JOB })
     expect(d.recompute).toHaveBeenCalledTimes(1)
+  })
+
+  it('a press on Sam’s choices lands though it commits Alex’s age: the line under Alex waits for the press', () => {
+    vi.useFakeTimers()
+    try {
+      open(couple)
+      const box = person('Alex').getByRole('textbox', { name: copy.stopBoxAge })
+      const month = person('Sam').getByRole('radio', { name: copy.stopWayMonth })
+      act(() => box.focus())
+      fireEvent.change(box, { target: { value: '63' } })
+      // A mouse press: the blur, and its commit, land before the release.
+      fireEvent.pointerDown(month, { button: 0, isPrimary: true })
+      act(() => box.blur())
+      const line = 'Alex stops in May 2031, at 63. April is the last month of pay.'
+      expect(screen.queryByText(line), 'nothing above Sam’s choices moves under the press').toBeNull()
+      fireEvent.pointerUp(month)
+      fireEvent.click(month)
+      act(() => void vi.runAllTimers())
+      expect(month).toBeChecked()
+      expect(screen.getByText(line)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('one stop of two saves nothing, and entering the other forgives the refusal', () => {

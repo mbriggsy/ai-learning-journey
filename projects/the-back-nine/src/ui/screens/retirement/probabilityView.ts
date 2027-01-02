@@ -73,7 +73,7 @@ import { floorCeilingAtDefaults, guardrailsAtDefaults } from '@intake/spendingRu
 import { oneTimeSaveYear } from '../../resultSave'
 import { budgetGoverns, isRampedBudget, isSurvivorSticky } from '@budget/budgetModel'
 import { formatPercent } from '@intake/moneyFormat'
-import { bothWork, laterStopFor, yearsToSpending } from '@intake/laterStop'
+import { bothWork, yearsToSpending } from '@intake/laterStop'
 import { budgetLineEndsAlone, firstYearEndingOf, firstYearRepeatOf, purchasesToCome, type BudgetLineEnd } from '@intake/budgetForm'
 import { lineDisplayName } from '@intake/budgetLines'
 import { loansBesideSpending } from '@intake/loanSchedule'
@@ -84,6 +84,7 @@ import { niceLattice, type DollarLattice } from '@viz/bandData'
 import { ODDS_GUTTER_PLAIN, type OddsColumn, type OddsGutter, type OddsSeries } from '@viz/charts/oddsByStopYearOptions'
 import type { AnswerNotes } from '../../answerNotes'
 import { selectElevatedAnswer } from '../../answerView'
+import type { BandPlanClockAnchor } from '../../bandAnnotations'
 import { copy, slots, type PriceBase, type RuleAnyCut, type RuleLimitFigures, type RulePinnedForm, type RuleYearsShare, type SpendTrack, type StyledRival, type StyledRivalPlan, type StyledStopApart, type VerdictRules } from '../../copy'
 import { missingFactsView, type MissingFactsView } from '../../missingFactDoors'
 import { dateOddsText } from '../../dateOdds'
@@ -108,7 +109,7 @@ import { spendingBasisLine, stepDownLine } from '../../survivorLines'
 import { floorRelief } from '../../twoTier'
 import { composeVerdictReading, reserveClauseFor, spendClauseFor, verdictReadingText } from '../../verdictSentence'
 import { floorUnread, recommendationBundle, refusalWords } from '../../workbench/railChrome'
-import type { TableRun } from '../../workbench/tableRun'
+import { draftRetiredFrom, stopPassedOf, type TableRun } from '../../workbench/tableRun'
 import { headlineExtras, hostReadingFor, planReadingFor, styledHalfOf, triesSubsidyRules, type HeadlineExtras, type HeadlineReading, type PartView, type RuledOffset, type RuledPair, type RuleYield, type TypedStopState, type WhatIfReading, type WhatIfSlotView, type WorkingHeadlineState } from '../../workbench/whatIfRun'
 import type { StopYearBasis } from '@intake/stopYears'
 import { yearOf } from './analysisRuns'
@@ -1654,9 +1655,10 @@ interface FactsExtra {
    *  changed in the Retirement expenses drawer, U10's second read, C-W5). */
   readonly stops: { readonly cutBeforeAge: number; readonly raiseBeforeAge: number; readonly skip: boolean; readonly door: boolean } | undefined
   /** Fact 3's lost and saved counts (the second sitting, wf_bb695dec-cde): `date`, the date route's pairing year (the
-   *  stop year the page's answer gives), null on the retired route; `steady`, the side's caption leads with a run-out count
+   *  stop year the page's answer gives), null on the retired route; `passed`, that stop was in a year before the plan's first, so
+   *  no sentence names the year; `steady`, the side's caption leads with a run-out count
    *  and leaves the steady half out, so fact 3 closes on it (the ran-out caption council's clause). */
-  readonly pairing: { readonly date: number | null; readonly steady: boolean }
+  readonly pairing: { readonly date: number | null; readonly steady: boolean; readonly passed?: boolean }
   readonly namesMedical: boolean
   /** Floor and Ceiling's lower share from the side's own copy (`undefined` for another rule or no copy): fact 2 says a
    *  year cut by less than its limit is not counted only where the rule can cut at all (a share above 0). */
@@ -1692,7 +1694,7 @@ function factsExtraOf(
   // that first one where Retirement expenses start there.
   const budgetFrom = (first: number): number => first + (d === null ? 0 : yearsToSpending(d))
   // The style's first year, when nobody works: a line that ended before it is no step in what the style reads.
-  const styleFrom = pairing.date !== null && pairing.date !== undefined && d !== null ? pairing.date + (laterStopFor(d)?.years ?? 0) : null
+  const styleFrom = pairing.date !== null && pairing.date !== undefined && d !== null ? draftRetiredFrom(d, pairing.date - d.startCalendarYear) : null
   const endsInStyle = (ends: readonly BudgetLineEnd[] | null): readonly BudgetLineEnd[] | null => {
     const kept = ends === null || styleFrom === null ? ends : ends.filter((e) => e.lastYear >= styleFrom)
     return kept !== null && kept.length === 0 ? null : kept
@@ -1709,6 +1711,9 @@ function factsExtraOf(
     headingCount,
   }
 }
+
+/** The pairing's year as fact 3's two tables name it. */
+const namedYear = ({ pairing }: FactsExtra): number | null => (pairing.passed === true ? null : pairing.date)
 
 /** Fact 3's split's tie to the heading (U10's walk, C-W10 fork b): the share of futures that last, the run-outs' complement
  *  in its own share words (so the two always add to 100: "about 14" beside "about 86"), and the heading's count. Said only
@@ -1770,7 +1775,7 @@ function changesTableOf(facts: SpendingRuleFacts, rule: string, self: string, ex
   const gate = (count: number, field: number): boolean => count === 0 || field === count
   const causes = gate(facts.lostFutures, facts.lostFuturesAbovePlan) && gate(facts.savedFutures, facts.savedBelowPlan)
   const verb: 'cut' | 'cut-or-skip' = facts.style === 'floor-and-ceiling' || extra.stops?.skip === false ? 'cut' : 'cut-or-skip'
-  return changesTable(rule, extra.pairing.date, {
+  return changesTable(rule, namedYear(extra), {
     lost: futuresCell(facts.lostFutures, n),
     lostCause: causes && facts.lostFutures > 0 ? slots.probabilityRuleLostCause(self) : undefined,
     saved: futuresCell(facts.savedFutures, n),
@@ -1900,7 +1905,7 @@ function factsOf(facts: SpendingRuleFacts, ctx: RuleWordsContext, self: string, 
     factOf(
       copy.probabilityRuleFactRunOutsLabel,
       [count, afterRunOutWords(after, ctx)],
-      [...(after.length > 0 ? [afterRunOutTable(after, ctx, self, name, extra.pairing.date)] : []), changesTableOf(facts, name, self, extra)],
+      [...(after.length > 0 ? [afterRunOutTable(after, ctx, self, name, namedYear(extra))] : []), changesTableOf(facts, name, self, extra)],
       steady,
     ),
   )
@@ -2207,11 +2212,13 @@ function runOutsPart(facts: SpendingRuleFacts): string {
 
 /** The calendar year the answer read with the style stops work in. */
 const stopYearIn = (r: Extract<HeadlineReading, { kind: 'working' }>): number => r.draft.startCalendarYear + r.stop.offsetYears
+/** …and whether the stop they entered was in a year before the plan's first: nobody stops in the year above, so no line names it. */
+const stopPassedIn = (r: Extract<HeadlineReading, { kind: 'working' }>): boolean => r.stop.offsetYears === 0 && stopPassedOf(r.draft) !== undefined
 
 function ruleDateBlock(r: StyledDateHeadline, ctx: RuleWordsContext, chart: ProbabilityChart): Pick<RuleDateView, 'line' | 'caption'> {
   const name = styleName(r.style)
   if (r.kind === 'working') {
-    const words = [slots.probabilityRuleDateRunOuts(stopYearIn(r), name, runOutsPart(r.facts)), copy.probabilityRuleRunOutClause, slots.probabilityRuleReactsShort(name), ruleDatePointer(ctx, chart)]
+    const words = [slots.probabilityRuleDateRunOuts(stopPassedIn(r) ? null : stopYearIn(r), name, runOutsPart(r.facts)), copy.probabilityRuleRunOutClause, slots.probabilityRuleReactsShort(name), ruleDatePointer(ctx, chart)]
     return { line: null, caption: words.join(' ') }
   }
   if (r.why === 'essentials') return { line: null, caption: slots.probabilityRuleReacts(name) }
@@ -2239,16 +2246,17 @@ function ruleDateFactsGroup(r: StyledDateHeadline, ctx: RuleWordsContext): RuleF
       : { ...base, heading: slots.probabilityRuleDateFactsHeadingNone(name, lastYearTried(r.draft.startCalendarYear, r.windowYears)), facts: [], words: slots.probabilityRuleDateNoFacts(name) }
   }
   const year = stopYearIn(r)
+  const passed = stopPassedIn(r)
   const odds = readingText(r.ruled)
   // Still working every reading is a stop year's, which always gives a count.
   if (odds === null) throw new Error('probabilityView: a stop year with no odds')
   return {
     ...base,
-    heading: FACTS_HEADING[r.stop.basis](name, year, odds),
+    heading: passed ? slots.probabilityRuleDateFactsHeadingPassed(name, odds) : FACTS_HEADING[r.stop.basis](name, year, odds),
     ...ownSettingsOf(r.style, r.draft),
     intro: neverAsksOf(r.style, r.draft, ctx, r.facts, self),
     // The pairing is at that stop year, so each lost and saved sentence opens with it.
-    facts: factsOf(r.facts, ctx, self, factsExtraOf(r.draft, r.facts, self, true, headingCountOf(odds, readingCount(r.ruled)?.n), { date: year, steady: true })),
+    facts: factsOf(r.facts, ctx, self, factsExtraOf(r.draft, r.facts, self, true, headingCountOf(odds, readingCount(r.ruled)?.n), { date: year, steady: true, ...(passed ? { passed } : {}) })),
   }
 }
 
@@ -2357,9 +2365,9 @@ function dateRows(ring: WhatIfReading | null, survivor: DateSurvivor | undefined
 
 /** The ring for a half's reading ({@link halfReading}), on its route (the caption names the pass it reads and a stop year the
  *  plan has passed). */
-function ringOf({ reading, readWith }: ReturnType<typeof halfReading>, startCalendarYear: number, planClockYears: number, last: LastStopper | undefined): RingSlot {
+function ringOf({ reading, readWith }: ReturnType<typeof halfReading>, startCalendarYear: number, { yearsSincePlanBuilt, passedStop }: BandPlanClockAnchor, last: LastStopper | undefined): RingSlot {
   if (reading === null) return { kind: 'empty', caption: copy.snapshotRingNoReading }
-  return { kind: 'face', face: ringFace(reading, readWith, startCalendarYear, planClockYears, last) }
+  return { kind: 'face', face: ringFace(reading, readWith, startCalendarYear, yearsSincePlanBuilt, last, passedStop) }
 }
 
 type AltState =
@@ -2729,7 +2737,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const planHalf: HalfView = {
     side: 'compared',
     title: copy.probabilityPlanTitle,
-    ring: ringOf(halfReading(plan, planRule), startCalendarYear, planClockYears, last),
+    ring: ringOf(halfReading(plan, planRule), startCalendarYear, notes.planClock, last),
     loading: false,
     rows: planRowsFor('compared'),
     ...(planExtras?.terminalMedianReal !== undefined ? { barMedian: planExtras.terminalMedianReal } : {}),
@@ -2765,7 +2773,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
           const rows = landed.pair.whatIf.kind === 'headline' && extras !== undefined ? headlineRows(landed.pair.whatIf.headline, extras, notes.planClock, leadRows, survivorLineOf(landed.bundle)) : seatRows(landed.pair.whatIf, landed.pair.survivor, landed.bundle)
           return {
             ...base,
-            ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, planClockYears, lastOfBundle(landed.bundle)),
+            ring: ringOf(halfReading(landed.pair.whatIf, rule), startCalendarYear, notes.planClock, lastOfBundle(landed.bundle)),
             loading: true,
             rows,
             ...(extras?.terminalMedianReal !== undefined ? { barMedian: extras.terminalMedianReal } : {}),
@@ -2782,7 +2790,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
         const rows = state.reading.kind === 'headline' && state.extras !== undefined ? headlineRows(state.reading.headline, state.extras, notes.planClock, leadRows, survivorLineOf(bundleOf(side))) : seatRows(state.reading, state.survivor, bundleOf(side))
         return {
           ...base,
-          ring: ringOf(halfReading(state.reading, rule), startCalendarYear, planClockYears, lastOfBundle(bundleOf(side))),
+          ring: ringOf(halfReading(state.reading, rule), startCalendarYear, notes.planClock, lastOfBundle(bundleOf(side))),
           loading: state.updating,
           rows,
           ...(state.updating ? { status: copy.workbenchRailUpdating } : {}),
@@ -3042,7 +3050,9 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   const opened = (line: string): string => (styleOnly ? `${copy.probabilityStyleOnlyOpens} ${line}` : line)
   // Still working, your plan's reason stands with its date, in this column, never under its ring.
   const planUnread = (s: CellSide): boolean => s.isPlan && !retired
-  const unreadSaid = (s: CellSide, style: SpendingStyleKind): string => (planUnread(s) ? slots.styledDateUnread(styleName(style)) : slots.probabilityRuleUnreadUnder(styleName(style), s.place))
+  // At a stop they entered there is no date to work out: the odds there are what is missing.
+  const planUnreadSaid = heroTrack?.kind === 'at-typed-stop' ? slots.probabilityRuleOddsUnread : slots.styledDateUnread
+  const unreadSaid = (s: CellSide, style: SpendingStyleKind): string => (planUnread(s) ? planUnreadSaid(styleName(style)) : slots.probabilityRuleUnreadUnder(styleName(style), s.place))
   const unreadUnder = (s: CellSide): string | null => {
     if (s.style === undefined || ruleRead(s.rule) || (s.rule === null && !planUnread(s))) return null
     return unreadSaid(s, s.rule === null ? s.style : styleOfSource(s.rule.src))
@@ -3480,7 +3490,7 @@ export function probabilityView(input: ProbabilityInput): ProbabilityView {
   // essentials' own date), every bar is the plan without it, as gap 9's U9 left it (R23).
   const odds =
     elevated.kind === 'date' && elevated.view.kind === 'dates'
-      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { kind: planStyle, rule: styleName(planStyle), working: headline.kind === 'working' ? headline : null }, bothWork(answer.draft))
+      ? oddsChartView(elevated.view, startCalendarYear, planClockYears, notes.agedBalancesYear, planStyle === undefined ? undefined : { kind: planStyle, rule: styleName(planStyle), working: headline.kind === 'working' ? headline : null }, bothWork(answer.draft), notes.planClock.passedStop !== undefined)
       : undefined
   const charts: { id: ProbabilityChart; label: string }[] = [{ id: 'rings', label: copy.probabilityChartRings }]
   if (odds !== undefined) charts.push({ id: 'odds', label: copy.probabilityChartOdds })
@@ -3630,9 +3640,9 @@ type OddsStyle = { readonly kind: SpendingStyleKind; readonly rule: string; read
  * against the next bar's is read on one measure. A year that clears and then doesn't hold carries S8's line (the earlier
  * years that clear and the ones that miss, none of them passed), never the as-entered dip's "health costs before Medicare".
  */
-function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startCalendarYear: number, planClockYears: number): OddsColumn[] {
+function styleColumns(w: NonNullable<OddsStyle['working']>, rule: string, startCalendarYear: number, planClockYears: number, stopPassed: boolean): OddsColumn[] {
   const marked = markedOffset(w.track)
-  const crown = marked !== null && offsetHasPassed(marked, planClockYears) ? null : answerCrown(w.track)
+  const crown = stopPassed || (marked !== null && offsetHasPassed(marked, planClockYears)) ? null : answerCrown(w.track)
   const at = new Map(w.curve.map((y) => [y.offsetYears, y]))
   const years = earlierStopYears(w, planClockYears)
   const dipLine = years === null ? null : earlierLine(w.draft, years, rule)
@@ -3668,6 +3678,9 @@ export function oddsChartView(
   style?: OddsStyle,
   /** Two stops are entered: every other bar is the plan with both of them moved. */
   movesBoth = false,
+  /** The first stop they entered was in a year before the plan's first. The plan runs as stopped on that first January 1, a stop
+   *  nobody entered, so no bar is marked as theirs and no line says the bars move it. */
+  stopPassed = false,
 ): OddsChartView {
   const rule = style?.rule
   const working = style?.working ?? null
@@ -3681,7 +3694,7 @@ export function oddsChartView(
   if (working !== null && rule !== undefined) {
     // A typed stop is one year with the style and without, and the style's bars carry its mark.
     const without: OddsCrown<'crown-without'> | null = crownPassed || hero.kind === 'at-typed-stop' ? null : { lines: slots.ladderCrownWithout(rule), state: 'crown-without' }
-    series.push({ id: 'style', name: slots.oddsSeriesWith(rule), pattern: 'solid', columns: styleColumns(working, rule, startCalendarYear, planClockYears) })
+    series.push({ id: 'style', name: slots.oddsSeriesWith(rule), pattern: 'solid', columns: styleColumns(working, rule, startCalendarYear, planClockYears, stopPassed) })
     series.push({
       id: 'hero',
       name: slots.oddsSeriesWithout(rule),
@@ -3690,7 +3703,7 @@ export function oddsChartView(
     })
     if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloorAlone, pattern: 'dots', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, plainPoint('floor')) })
   } else {
-    const crown = crownPassed ? null : answerCrown(hero)
+    const crown = crownPassed || stopPassed ? null : answerCrown(hero)
     const heroName = split.kind === 'split' ? copy.oddsSeriesHero : copy.oddsSeriesSingle
     series.push({ id: 'hero', name: heroName, pattern: 'solid', columns: oddsColumns(hero, startCalendarYear, planClockYears, crown, plainPoint(split.kind === 'split' ? 'full' : null)) })
     if (split.kind === 'split') series.push({ id: 'floor', name: copy.oddsSeriesFloor, pattern: 'hatch', columns: oddsColumns<'crown'>(v.floor, startCalendarYear, planClockYears, null, plainPoint('floor')) })
@@ -3704,7 +3717,7 @@ export function oddsChartView(
   // The edge and dip notes name the plan without the style where its curve stands beside the style's.
   if (hero.kind === 'window-edge-unconfirmed' && heroYear !== null) notes.push(working !== null && rule !== undefined ? slots.styledOddsEdge(rule, heroYear) : slots.dateWindowEdgeNote(heroYear))
   if (hero.kind !== 'at-typed-stop' && hero.nonMonotoneOffsets.length > 0) notes.push(working !== null && rule !== undefined ? slots.styledOddsDip(rule, heroYear) : copy.dateNonMonotoneNote)
-  if (movesBoth && hero.kind === 'at-typed-stop') notes.push(copy.oddsMovesBoth)
+  if (movesBoth && !stopPassed && hero.kind === 'at-typed-stop') notes.push(copy.oddsMovesBoth)
   notes.push(copy.ladderPlanCaveat)
   const note = rule === undefined ? null : working !== null ? slots.styledOddsNote(rule, split.kind === 'split') : slots.probabilityRuleOddsNote(rule, split.kind === 'split')
   if (note !== null) notes.push(note)

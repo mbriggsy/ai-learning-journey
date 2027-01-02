@@ -14,11 +14,12 @@ import { delayedRetirementCredit, fraMonthsForBirthYear } from '@engine/constant
 import { budgetlessSurvivorSpending, workingYearCostForYear } from '@engine/simulate'
 import { compileBudget, budgetDraftPatch } from '@budget/budgetToSpending'
 import { isSurvivorSticky } from '@budget/budgetModel'
-import type { EnteredAccount, IncomeStream, KeptWhatIfV6, LateSpouseParams, LongTermCareEntryV25, OneTimeInflow, PassedRecordV49, SetWithdrawal, WorkingYearCostV3 } from '@shared/model'
+import type { IncomeStream, KeptWhatIfV6, LateSpouseParams, LongTermCareEntryV25, OneTimeInflow, PassedRecordV49, SetWithdrawal, WorkingYearCostV3 } from '@shared/model'
 import { undoPassed, type ForOne } from '@shared/passed'
 import type { PairDraft, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { coverKindOf, needsMarketplacePrice, onAskedQuote } from './marketplaceFigures'
 import { careHomeSaleOf, inCareHome } from './longTermCare'
+import { laterJobNow, withoutDeposits } from './laterStop'
 import { workingYearCostStaleness } from './workingYearQuote'
 
 /** Social Security's first age for a benefit of one's own. */
@@ -81,12 +82,6 @@ function recordOf(late: PersonDraft, left: PersonDraft, passed: PassedRecordV49)
     ...(start !== undefined ? { survivorStartAge: Math.max(start, FIRST_SURVIVOR_AGE, left.birthYear === undefined ? 0 : passed.year - left.birthYear - 1) } : {}),
   }
   return { owed, record }
-}
-
-/** An account of the late one's, now the one left's: nothing goes in any more. */
-function withoutDeposits(a: EnteredAccount): EnteredAccount {
-  const { annualContribution: _own, employerMatchAnnual: _match, hsaEmployerAnnual: _hsa, depositPeriod: _shown, depositSteps: _later, depositDeducted: _deducted, ...rest } = a
-  return rest
 }
 
 /** A figure for two as one person's share of it, on B9's own rule: medical whole, the rest at the share. */
@@ -220,7 +215,7 @@ function compose(d: PairDraft, passed: PassedRecordV49): ScenarioDraft {
 
   const accounts = kept(d.enteredAccounts, (a) => {
     if (a.ownerIndex !== late) return { ...a, ownerIndex: 0 }
-    // An inherited IRA he said goes to someone else has gone to them.
+    // An inherited IRA he said goes to someone else has gone to them; into the late one's others nothing goes any more.
     return a.inherited?.leftTo === 'someone-else' ? null : { ...withoutDeposits(a), ownerIndex: 0 }
   })
   const incomes = kept(d.incomeStreams, (s) => incomeForOne(s, late, gap))
@@ -232,6 +227,8 @@ function compose(d: PairDraft, passed: PassedRecordV49): ScenarioDraft {
   const works = leftOne.workStatus !== 'retired'
   // A figure that no longer matches B9's own carries no left over on the couple's plan, and carries none here.
   // Until its own card is saved for one, it is held against the couple's other figures, not against ones since saved for one.
+  // Where the first stop they entered had come, the one left is on the later job: the run reads it off this (`runAfterFirstStop`).
+  const job = laterJobNow(d, left)
   const staleCost = works && d.workingYearCost !== undefined && workingYearCostStaleness(since.working === undefined ? undoPassed(d) : d) !== null
 
   const {
@@ -258,6 +255,7 @@ function compose(d: PairDraft, passed: PassedRecordV49): ScenarioDraft {
   return {
     ...rest,
     people: [leftOne],
+    ...(job !== undefined ? { laterStop: { ...job, personIndex: 0 as const } } : {}),
     filing: 'single' as const,
     enteredAccounts: accounts.items,
     incomeStreams: incomes.items,

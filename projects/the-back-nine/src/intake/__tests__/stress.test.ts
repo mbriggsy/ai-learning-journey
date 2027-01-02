@@ -4,11 +4,11 @@ import { productionMarket } from '@engine/reference/methodology'
 import { medicareCostTrend } from '@engine/constants'
 import { ENGINE_MAX_TAX_RATE_FACTOR, validateParams } from '@engine/simulate'
 import { householdBenefits, survivorBenefitAnnual } from '@engine/socialSecurityBenefit'
-import { DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
+import { buildCandidateParams, DATE_OFFSET_WINDOW_TOP } from '@engine/dateSearch'
 import { canonicalIdentityToken, type DateSearchOutcome } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
-import { buildSpineParams, buildTableBase, cobraIsOver } from '../intakeMap'
+import { buildDateInput, buildSpineParams, buildTableBase, cobraIsOver } from '../intakeMap'
 import { applyStress, applyStresses, planFacts, stressBases, stressOffer, STRESS_COMPOSITION_ORDER, STRESS_IDS, STRESS_RANGES, type StressChoice, type StressPlanFacts } from '../stress'
 import { acaApplicablePercentage } from '@engine/constants'
 import { slidingScalePtc } from '@engine/healthOverlay'
@@ -232,6 +232,13 @@ describe('the health premiums stress: every premium the run charges, and nothing
   it('a working cost held as one total does not move', () => {
     expect(datesplit.workingYearCost?.kind, '[test setup]').toBe('confirmed')
     expect(diffPaths(datesplit, copyOf(datesplit, { id: 'health-premiums', size: 50 }, workingFacts(5)))).toEqual([])
+  })
+
+  it('a first year worked until July charges a working year’s cost, and one that stops on January 1 charges none', () => {
+    const d = DEV_SEEDS.stopsone
+    const stopsIn = (month: number): ScenarioDraft => ({ ...d, people: [{ ...d.people[0]!, plannedStop: { year: d.startCalendarYear, month } }, d.people[1]!] })
+    const raises = (plan: ScenarioDraft) => stressBases(plan, buildCandidateParams(buildDateInput(plan)!, 0, 1)).raisesWorkingYear
+    expect([stopsIn(7), stopsIn(1)].map(raises)).toEqual([true, false])
   })
 
   it('a price no year charges is never said to rise: COBRA that is over, or cover the run leaves out', () => {

@@ -2433,11 +2433,31 @@ export interface WorkingYearCheckTerms {
    *  included, a health premium taken through the plan at work left out: 61 Pa. Code §101.6(c)(6)) AND the year's cost does not hold that tax: a year between two stops that charges retirement spending in
    *  place of W. ABSENT in every other year, whose W holds it. */
   readonly stateTaxedPay?: number
+  /** The part of a year split at a stop ({@link WorkedMonths}). PRESENT only in such a year, so every other year's terms keep
+   *  their shape. */
+  readonly workedMonths?: WorkedMonths
   /** Everyone in the household is alive this year — `cashTermsForYear`'s own local, the same boolean W_t reads
    *  (build 2's KTD5). The left-over credit runs only in such a year, so a survivor year credits 0 by the test
    *  that prices it. REQUIRED, and the backstop refuses anything but a boolean: an omitted field would read as
    *  falsy and silently drop every credit (gloomy), and a truthy stand-in would credit a survivor year (rosy). */
   readonly allAlive: boolean
+}
+
+/** The months of a split year that are charged at the working year's cost (`docs/plans/features/typed-stop-ages.md`, T15). What they
+ *  leave is spent, as a whole working year's is, unless the household said it is saved: it never pays the months after the stop
+ *  ({@link spentWhileWorking}). */
+export interface WorkedMonths {
+  /** Their share of the year: months ÷ 12. */
+  readonly share: number
+  /** The living workers' gross pay in them. */
+  readonly pay: number
+  /** The household's own deposits in them. */
+  readonly ownDeposits: number
+  /** Their part of W_t. */
+  readonly cost: number
+  /** The most of what they leave that is kept: the run's saved left over, and 0 where it carries none or someone has died (no
+   *  such year is credited one). */
+  readonly kept: number
 }
 
 /** One clamped year's composed check — every R5 line, the bottom line and the shortfall (real $). */
@@ -2457,7 +2477,7 @@ export interface WorkingYearCashLines {
   /** `taxOnOutsideIncome` by government — the money picture reads which side a law step can move (A7). */
   readonly taxOnOutsideIncomeParts: { readonly federal: number; readonly state: number }
   readonly ownDeposits: number
-  /** W_t. */
+  /** W_t, and in a year split at a stop what its worked months leave and spend ({@link spentWhileWorking}). */
   readonly workingYearCost: number
   /** Gap 4's U12: the year's loan payments, the terms' own figure; PRESENT exactly when the terms carry one. */
   readonly loanPayments?: number
@@ -2465,8 +2485,9 @@ export interface WorkingYearCashLines {
   readonly careCost?: number
   /** The year's purchases, the terms' own figure; PRESENT exactly when the terms carry one. */
   readonly purchaseCost?: number
-  /** {@link cash} with the year's one-off purchases left in; PRESENT exactly when the terms carry one. Year 0's is what a saved left
-   *  over is held to (`leftOverCapOf` is the picture's twin): a car that year says nothing about the years after it. */
+  /** {@link cash} with what this one year alone takes left in: its one-off purchases, and what the worked months of a split year
+   *  spend. PRESENT exactly where there is either. Year 0's is what a saved left over is held to (`leftOverCapOf` is the picture's
+   *  twin): a car that year says nothing about the years after it. */
   readonly cashBeforeOneOffs?: number
   /** Money in less money out — negative when the year runs short. */
   readonly cash: number
@@ -2523,6 +2544,19 @@ function stateTaxOnOutsideIncome(
 }
 
 /**
+ * What the worked months of a split year leave, and the household spends: their pay, less the payroll tax, the income tax and the
+ * deposits, less their part of the year's costs, plus their part of its Social Security and other income. What the run keeps of it
+ * comes off. So it never pays for the months after the stop, which only their own income and savings do. The taxes go by the
+ * pay: all of them where nobody is paid after the split. A class-based state's tax on pay is already in the cost here, and
+ * `stateTaxedPay` is the pay after the split, so none of that one is charged.
+ */
+function spentWhileWorking(terms: WorkingYearCheckTerms, w: WorkedMonths, pay: number, socialSecurity: number, payrollTax: number, tax: { readonly federal: number; readonly state: number }): number {
+  const taxes = (payrollTax + tax.federal + (terms.stateTaxedPay === undefined ? tax.state : 0)) * (pay > 0 ? w.pay / pay : 1)
+  const everyMonth = socialSecurity + terms.ongoingGross - (terms.loanPayments ?? 0) - (terms.careCost ?? 0)
+  return Math.max(0, w.pay - taxes - w.ownDeposits - w.cost + w.share * everyMonth - w.kept)
+}
+
+/**
  * Compose one clamped year's check (R5–R8, KTD6–KTD8) from its terms and the floor the year loop
  * prepared ONCE for it — the same object the gross-up's charge reads, so the take-home and the charge can
  * never disagree on the tax. The payroll tax rides the floor's own filing status and calendar year; the
@@ -2547,8 +2581,11 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
   }
   const taxOnOutsideIncome = federalOnOutside + stateOnOutside
   const socialSecurity = floor.ssBenefit
+  const spent = terms.workedMonths === undefined ? 0 : spentWhileWorking(terms, terms.workedMonths, pay, socialSecurity, payroll.total, { federal: federalOnOutside, state: stateOnOutside })
+  // One line with the year's own cost, so the cash, the draw and every row that reads them add up. Nothing spent: W_t itself.
+  const workingYearCost = spent > 0 ? terms.workingYearCost + spent : terms.workingYearCost
   const cashBeforeLoans =
-    pay + socialSecurity + terms.ongoingGross - payroll.total - taxOnOutsideIncome - terms.ownDeposits - terms.workingYearCost
+    pay + socialSecurity + terms.ongoingGross - payroll.total - taxOnOutsideIncome - terms.ownDeposits - workingYearCost
   // Gap 4's U12 (KTD8): the loan is money out after W, its own line, so the shortfall, the left over and the credit
   // capped on it all see it. Absent, the cash is the expression above itself (no `− 0`).
   const loan = terms.loanPayments
@@ -2568,11 +2605,15 @@ export function workingYearCashLines(terms: WorkingYearCheckTerms, floor: Prepar
     taxOnOutsideIncome,
     taxOnOutsideIncomeParts: { federal: federalOnOutside, state: stateOnOutside },
     ownDeposits: terms.ownDeposits,
-    workingYearCost: terms.workingYearCost,
+    workingYearCost,
     ...(loan !== undefined ? { loanPayments: loan } : {}),
     ...(care !== undefined ? { careCost: care } : {}),
     ...(purchase !== undefined ? { purchaseCost: purchase } : {}),
-    ...(purchase !== undefined && oneOffs !== undefined ? { cashBeforeOneOffs: cashBeforePurchases - (purchase - oneOffs) } : {}),
+    ...(purchase !== undefined && oneOffs !== undefined
+      ? { cashBeforeOneOffs: cashBeforePurchases - (purchase - oneOffs) + spent }
+      : spent > 0
+        ? { cashBeforeOneOffs: cash + spent }
+        : {}),
     cash,
     shortfall: cash < 0 ? -cash : 0,
   }
@@ -3751,6 +3792,7 @@ export function runTaxAwareDecumulation(
         (e.wagesByPerson.every((w) => Number.isFinite(w) && w >= 0) &&
           [e.ongoingGross, e.ownDeposits, e.workingYearCost, e.ongoingTaxable, e.investmentIncome].every((x) => Number.isFinite(x) && x >= 0) &&
           (e.stateTaxedPay === undefined || (Number.isFinite(e.stateTaxedPay) && e.stateTaxedPay >= 0)) &&
+          (e.workedMonths === undefined || Object.values(e.workedMonths).every((x) => Number.isFinite(x) && x >= 0)) &&
           (e.loanPayments === undefined || (Number.isFinite(e.loanPayments) && e.loanPayments > 0)) &&
           (e.careCost === undefined || (Number.isFinite(e.careCost) && e.careCost > 0)) &&
           (e.purchaseCost === undefined || (Number.isFinite(e.purchaseCost) && e.purchaseCost > 0)) &&
@@ -4686,8 +4728,8 @@ export function runTaxAwareDecumulation(
         // folded at year end; nothing in the year's tax, draw or MAGI reads it.
         if (savedLeftOver !== undefined) {
           const printed = workingYearBottomLine(lines.cash)
-          // Before that year's one-off purchases: a car in year 0 says nothing about what the years after it leave. Year 0's own
-          // credit is still held to its real cash.
+          // Before that year's one-off purchases, and before what a stop that year leaves and spends: neither says anything about
+          // what the years after it leave. Year 0's own credit is still held to its real cash.
           if (t === 0) leftOverYear0 = lines.cashBeforeOneOffs === undefined ? printed : workingYearBottomLine(lines.cashBeforeOneOffs)
           const credit = leftOverYear0 !== undefined ? workingYearCredit(lines.cash, leftOverYear0, savedLeftOver, checkTerms.allAlive) : 0
           if (credit > 0) creditThisYear = credit

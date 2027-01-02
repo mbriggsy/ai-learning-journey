@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { LaterStop } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../../../devSeeds'
@@ -10,7 +11,7 @@ import { profileStore } from '../../__tests__/profileStore'
 import { DrawerFor } from '../../drawerHost'
 import { firstStopSpendingWords, laterPremiumsMissing } from '@intake/laterStop'
 import { expensesView, goalsView, incomeView } from '../../profileView'
-import { buildPerson, personFormFrom } from '../familyFields'
+import { buildPerson, jobMoves, personFormFrom } from '../familyFields'
 import { buildHold, buildLaterStop, buildRetiredIncome, holdFormFrom, laterStopFormFrom, type LaterStopForm } from '../laterStopFields'
 
 /** The drawers of the separate-stops build's U4 and of income a retired year does not spend: what each saves, what it refuses, and when its card shows. */
@@ -113,6 +114,62 @@ describe('the later stop', () => {
     expect(together.ok && 'stopTogether' in together.draft).toBe(false)
     const renamed = buildPerson(saved, i, seed, { ...seed, name: 'Lee' })
     expect(renamed.ok && renamed.draft.laterStop, 'another edit keeps it').toEqual(SMALLER)
+  })
+
+  describe('Alex moved to retired, with Sam’s smaller job saved', () => {
+    const retire = (d: ScenarioDraft, i: 0 | 1) => {
+      const seed = personFormFrom(d, i)
+      const form = { ...seed, workStatus: 'retired' as const, retirementAge: 60 }
+      const built = buildPerson(d, i, seed, form)
+      if (!built.ok) throw new Error('expected a Save')
+      return { draft: built.draft, said: jobMoves(d, i, seed, form) }
+    }
+    // Sam's 401(k) takes deposits, a match and a change of both, and $2,000 of the premiums comes from Sam's pay before tax.
+    const account = { id: 'sam-401k', ownerIndex: 1, kind: '401k', valueToday: 50_000 } as const
+    const full: ScenarioDraft = {
+      ...saved,
+      people: [saved.people[0], { ...saved.people[1]!, payPeriod: 'month', paySteps: [{ fromYear: saved.startCalendarYear + 2, payReal: 99_000 }] }],
+      enteredAccounts: [{ ...account, annualContribution: 9_000, employerMatchAnnual: 3_000, depositPeriod: 'month', depositSteps: [{ fromYear: saved.startCalendarYear + 1, annualContribution: 12_000 }] }],
+      workingYearCost: { kind: 'entered', amountReal: 60_000, entryPeriod: 'year', stateTaxReading: 'unpriced', premiumsReal: 6_000, pretaxPremiumsByPerson: [1_000, 2_000] },
+    }
+
+    it('Sam is on that job from now on: its pay, and nothing that came with the main one', () => {
+      const { draft, said } = retire(full, 0)
+      const { paySteps: _steps, payPeriod: _month, ...sam } = full.people[1]!
+      expect(draft.people[1]).toEqual({ ...sam, earnedIncomeReal: 20_000 })
+      expect(draft.enteredAccounts).toEqual([account])
+      expect(draft.workingYearCost, 'kept: Retirement expenses start at the last stop').toEqual({ ...full.workingYearCost, pretaxPremiumsByPerson: undefined })
+      expect(said).toEqual(['If you save this, B9 counts Sam’s smaller job: $20,000 a year.', 'B9 then deletes Sam’s main pay and the deposits from it.'])
+    })
+
+    it('with Retirement expenses from the first stop the plan asks the working year’s cost again, on the same job too', () => {
+      const first = { ...full, laterStop: { ...SMALLER, spendingStarts: 'first-stop' as const } }
+      const smaller = retire(first, 0)
+      expect('workingYearCost' in smaller.draft).toBe(false)
+      const asks = 'Your Retirement expenses will have started, so B9 asks again what a year costs while Sam works.'
+      expect(smaller.said.at(-1)).toBe(asks)
+      const { payReal: _pay, ...sameJob } = first.laterStop
+      const same = retire({ ...first, laterStop: sameJob }, 0)
+      expect([same.draft.people[1], same.draft.enteredAccounts]).toEqual([full.people[1], full.enteredAccounts])
+      expect('workingYearCost' in same.draft).toBe(false)
+      expect(same.said).toEqual([asks])
+    })
+
+    it('Sam moved to retired instead takes the job away, and Alex’s pay stays: nothing is said', () => {
+      const { draft, said } = retire(full, 1)
+      expect([draft.people[0], said]).toEqual([full.people[0], []])
+      expect(retire(dip, 0), 'no later job saved').toMatchObject({ draft: { enteredAccounts: dip.enteredAccounts }, said: [] })
+    })
+
+    it('the Family drawer says it before Save', async () => {
+      render(<DrawerFor target={{ kind: 'person', index: 0 }} model={profileStore(full).model} open readOnly={false} onClose={() => {}} onClosed={() => {}} finalFocus={() => null} />)
+      const dialog = screen.getByRole('dialog')
+      expect(dialog).not.toHaveTextContent('smaller job')
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('combobox', { name: copy.workStatusLegend }))
+      await user.click(await screen.findByRole('option', { name: copy.workStatusRetired }))
+      for (const line of ['If you save this, B9 counts Sam’s smaller job: $20,000 a year.', 'B9 then deletes Sam’s main pay and the deposits from it.']) expect(dialog).toHaveTextContent(line)
+    })
   })
 
   it('its card shows while both work, and says each answer', () => {

@@ -402,12 +402,12 @@ const RULES: readonly SanityRule[] = [
   },
   {
     // A planned stop in a year before the plan's first, typed either way: a move to a new year brings it, and the plan then runs as
-    // stopped on that January 1, with no pay (the typed ages' T7).
+    // stopped on that January 1, with no pay (the typed ages' T7). Someone who has passed away plans nothing.
     id: 'planned-stop-passed',
     target: (d) => d.people.map((_, i) => personField(i, 'plannedStop')),
     check: (d) =>
       perPerson(d, (p, i) =>
-        p.workStatus === 'working' && (plannedStopYear(p) ?? Infinity) < d.startCalendarYear
+        p.workStatus === 'working' && d.passed?.personIndex !== i && (plannedStopYear(p) ?? Infinity) < d.startCalendarYear
           ? { rule: 'planned-stop-passed', field: personField(i, 'plannedStop'), messageKey: 'errPlannedStopPassed' }
           : null,
       ),

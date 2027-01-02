@@ -243,6 +243,13 @@ describe('the doors: each editable row opens its one home', () => {
     expect(row(waiting!, 'working-year-left-over').door).toMatchObject({ label: copy.settingsWorkingCostDoor })
   })
 
+  it('a first stop entered for this year keeps the saved answer on its row, with no door to a question the drawer can’t ask', () => {
+    const d: ScenarioDraft = { ...DEV_SEEDS.stopscouple, workingYearLeftOver: { kind: 'saved', quotedReal: 12_000 } }
+    const thisYear = { ...d, people: [{ ...d.people[0], plannedStop: { year: d.startCalendarYear, month: 7 } }, d.people[1]] } as ScenarioDraft
+    expect(row(d, 'working-year-left-over').door).toBeDefined()
+    expect(row(thisYear, 'working-year-left-over').door).toBeUndefined()
+  })
+
   // Build 2's whole-file review, round 2: "waiting on W" is decided before the stored answer (R3's order), so these three
   // reads told a "Spent" or "Not sure" household "Until you update your figure…, no money left over is added": a wait an
   // update never ends, with the answer it gave hidden. The sentences are typed by hand.

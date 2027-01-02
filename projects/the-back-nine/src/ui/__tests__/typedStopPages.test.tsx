@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { buildCandidateParams } from '@engine/dateSearch'
@@ -17,6 +17,7 @@ import { goalsView, incomeView, savingsView } from '../screens/profile/profileVi
 import { profileStore } from '../screens/profile/__tests__/profileStore'
 import { spendRuleRows } from '../screens/settings/spendRuleRows'
 import { cashLine, composeStaleLines } from '../shell/staleLines'
+import { StaleBannerStack } from '../shell/StaleBannerStack'
 
 /** The pages on a plan whose stops are entered (docs/plans/features/typed-stop-ages.md, U6): what each says about the stop, and
  *  that none speaks of a date B9 would find. The lead, the rings and the odds chart are `styledStopPages.test.ts`'s and
@@ -92,6 +93,31 @@ describe('the lines above the page', () => {
     expect(strip(COUPLE)).toEqual([`${first} Your Retirement expenses start when the first of you stops. Until the last of you stops, the odds for the essentials alone still count all your Retirement expenses.`])
     expect(strip(withLater(COUPLE, SAME_JOB))).toEqual([`Each stop year here is when the first of you stops working. Sam works at the same job until January ${Y + 8}.`])
     expect(strip(stopAt(withLater(COUPLE, SAME_JOB), 1, { year: Y + 5, month: 12 })), 'one stop year: nobody works longer').toEqual([])
+  })
+
+  it('a stop from before the plan’s first year: whose it is, what to do, and the door to the card; only for someone who still works', () => {
+    const RULE = 'This plan starts after the month they planned to stop working. If they have stopped, change Work status. If not, enter a later stop.'
+    const lines = (d: ScenarioDraft, writes = true) => composeStaleLines(none, writes, undefined, d)
+    const passed = stopAt(COUPLE, 0, { year: Y - 2, month: 5 })
+    const line = { kind: 'stop-passed', text: `Alex: ${RULE}`, door: { label: 'Open “Retirement age”' } }
+    expect(lines(stopAt(ONE, 0, { year: Y - 1, month: 7 }))).toEqual([line])
+    expect(lines(passed)[0]).toEqual(line)
+    expect(lines(passed, false)[0], 'a tab that can’t save').toEqual({ kind: 'stop-passed', text: `Alex: ${RULE}` })
+    expect(lines(passed)[1]!.kind === 'later-stop' && lines(passed)[1]).toMatchObject({ text: `The first of you has already stopped working. Sam works for $20,000 a year until January ${Y + 8}. Your Retirement expenses have started. Until the last of you stops, the odds for the essentials alone still count all your Retirement expenses.` })
+    expect(lines(stopAt(passed, 1, { year: Y - 1, month: 7 })).map((l) => (l.kind === 'stop-passed' ? l.text : l.kind))).toEqual([`Alex and Sam: ${RULE}`])
+    const gone = (d: ScenarioDraft) => lines(d).filter((l) => l.kind === 'stop-passed')
+    expect(gone(ONE), 'still to come').toEqual([])
+    expect(gone(stopAt(ONE, 0, { year: Y, month: 1 })), 'this January').toEqual([])
+    const retired = { ...ONE, people: [{ ...stopAt(ONE, 0, { year: Y - 1, month: 7 }).people[0], workStatus: 'retired', retirementAge: 63 }, ONE.people[1]!] } as unknown as ScenarioDraft
+    expect(gone(retired), 'marked retired').toEqual([])
+    expect(gone({ ...passed, passed: { personIndex: 0, year: Y } } as unknown as ScenarioDraft), 'the one who passed away').toEqual([])
+  })
+
+  it('that line’s door opens the Retirement age card', () => {
+    const onOpenStops = vi.fn()
+    render(<StaleBannerStack lines={composeStaleLines(none, true, undefined, stopAt(ONE, 0, { year: Y - 1, month: 7 }))} onOpenSeat={() => {}} onOpenStops={onOpenStops} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open “Retirement age”' }))
+    expect(onOpenStops).toHaveBeenCalledOnce()
   })
 
   it('the cash line speaks of odds, since there is no date to move', () => {

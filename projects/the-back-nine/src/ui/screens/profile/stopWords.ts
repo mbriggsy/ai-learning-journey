@@ -3,7 +3,8 @@
  * Pure. Whichever way a stop was entered, the card, the drawer and Goals say what B9 read: the month work stops, the age that
  * month, and the last month of pay.
  */
-import { bothWork, jobOverFrom, plannedStopYear, typedStopsFor } from '@intake/laterStop'
+import { bothWork, firstMonthOff, jobOverFrom, laterJobNow, plannedStopYear, typedStopsFor, worksPastFirstStop } from '@intake/laterStop'
+import { formatMoney } from '@intake/moneyFormat'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../copy'
 import { tablePerson } from '../../workbench/tableRun'
@@ -36,7 +37,7 @@ export function stopWords(d: ScenarioDraft, i: number): StopWords | undefined {
   }
   // An age with no birth year to count from: the plan waits for the birth year, and there is no month to name.
   if (year === undefined) return said(slots.stopAtAge('age' in stop ? stop.age : 0))
-  const month = 'month' in stop ? stop.month : (p.birthMonth ?? 1)
+  const month = firstMonthOff(p)
   const when = monthYearWords(year, month)
   const at =
     p.birthYear === undefined
@@ -70,12 +71,36 @@ export function changeNeverHappens(d: ScenarioDraft, i: number, fromYear: number
   return fromYear === undefined || over === undefined || fromYear < over ? null : slots.changeAfterStop(tablePerson(d, i, 0, 0).possessive)
 }
 
-/** Both stop in one year, so what is saved about a later job is not counted: what that leaves out, in words. Empty where nothing
- *  is saved that would have counted. */
-export function sameYearNotes(d: ScenarioDraft): readonly string[] {
+/** "Alex has stopped", beside what B9 counts for person `on`, who works on; with Alex gone from the plan, the stop alone. */
+function whyOnLaterJob(d: ScenarioDraft, on: 0 | 1): string {
+  const first = tablePerson(d, 1 - on, 0, 0)
+  return d.passed === undefined ? slots.hasStopped(first.label, first.you) : copy.firstStopCame
+}
+
+/** Beside the pay of someone already on the smaller job they entered: the pay B9 counts in place of it. Null where the two are one
+ *  figure, and for everyone else. */
+export function laterJobPayNote(d: ScenarioDraft, i: 0 | 1): string | null {
+  const pay = laterJobNow(d, i)?.payReal
+  return pay === undefined || pay === d.people[i]!.earnedIncomeReal ? null : slots.salaryLaterJob(whyOnLaterJob(d, i), formatMoney(Math.round(pay)))
+}
+
+/** What B9 does with the saved answer about a later job where the run has no later stop to read: the first stop has come, so that job
+ *  is the one it counts; or both stop in one year, so it counts none of it. Empty where nothing is saved that would change a figure.
+ *  One stop passed beside one in the plan's first year is never "the same year": the two were entered in different ones. */
+export function laterJobNotes(d: ScenarioDraft): readonly string[] {
   const saved = d.laterStop
   const typed = typedStopsFor(d)
-  if (saved === undefined || typed === undefined || typed.later !== undefined || !bothWork(d)) return []
+  if (saved === undefined || typed === undefined) return []
+  const on = worksPastFirstStop(d)
+  const job = on === undefined ? undefined : laterJobNow(d, on)
+  if (on !== undefined && job !== undefined) {
+    const why = whyOnLaterJob(d, on)
+    return [
+      ...(job.payReal !== undefined ? [slots.laterJobCounted(why, tablePerson(d, on, 0, 0).possessive, formatMoney(Math.round(job.payReal)))] : []),
+      ...(job.spendingStarts === 'first-stop' ? [slots.laterJobCosts(why)] : []),
+    ]
+  }
+  if (typed.later !== undefined || typed.passed.length > 0 || !bothWork(d)) return []
   return [
     ...(saved.payReal !== undefined ? [slots.stopsSameYearJob(tablePerson(d, saved.personIndex, 0, 0).possessive)] : []),
     ...(saved.spendingStarts === 'first-stop' ? [slots.stopsSameYearExpenses(monthYearWords(d.startCalendarYear + typed.firstStop, Math.max(...typed.monthsByPerson) + 1))] : []),

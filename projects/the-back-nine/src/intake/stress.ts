@@ -121,7 +121,7 @@
 import { budgetGoverns } from '@budget/budgetModel'
 import { budgetYearZeroFullTotal } from '@budget/budgetToSpending'
 import type { ScenarioDraft } from '@store/memoryModel'
-import { firstYearWithNoPay } from '@engine/benefitYear'
+import { firstYearWithNoPay, stopYearOf } from '@engine/benefitYear'
 import { isPricedState, type PricedState } from '@engine/constants/stateTax'
 import type { LedgerYearRow, SimulationParams, StockShock, WorkingYearCostV3 } from '@shared/model'
 import { countedPia, cutBenefit } from './benefitCut'
@@ -160,6 +160,8 @@ export interface StressPlanFacts {
   /** Present only where Retirement expenses start at the first of two stops: from then on the run prices Pennsylvania's tax on
    *  pay itself. */
   readonly spendsFromFirst?: true
+  /** Present only where someone stops partway through the plan's first year: that year is then a working one, in part. */
+  readonly worksPartOfFirstYear?: true
   readonly pricedState: PricedState | undefined
   /** Present only where the run counts a long-term care cost for anyone. */
   readonly careCost?: true
@@ -183,17 +185,18 @@ export const planFacts = (params: SimulationParams, stopOffsetYears: number | un
   const state = params.overlay?.retirementState
   const last = Math.max(...params.people.map((p) => p.retirementAge - p.currentAge))
   const stocksLater = !(params.stockWeight > 0) && holdsStocksEver(params)
-  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendsFromFirst: true as const } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}), ...(params.overlay?.healthcareEnabled !== true ? { noHealthPremiums: true as const } : {}) }
+  return { stockWeight: params.stockWeight, ...stockWeightAtStop(params, stopOffsetYears), ...(stocksLater ? { stocksLater: true as const } : {}), stopOffsetYears, ...(stopOffsetYears !== undefined && last > stopOffsetYears ? { lastStopOffsetYears: last } : {}), ...(params.overlay?.accumulation?.retirementSpending !== undefined ? { spendsFromFirst: true as const } : {}), ...(params.people.some((p) => stopYearOf(p) === 0 && p.stopYearMonths !== undefined) ? { worksPartOfFirstYear: true as const } : {}), pricedState: state !== undefined && isPricedState(state) ? state : undefined, ...(params.longTermCare !== undefined ? { careCost: true as const } : {}), ...(params.overlay?.healthcareEnabled !== true ? { noHealthPremiums: true as const } : {}) }
 }
 
 /** Which part of a state's income tax higher taxes can't raise on this plan, or null where it raises all of it: a state the
- *  run prices none of, or Pennsylvania's tax on pay in the working years (a working plan with a stop year after its first,
+ *  run prices none of, or Pennsylvania's tax on pay in the working years (a working plan with a stop after its first January 1,
  *  whose working years leave that tax to the household's own figure: up to the first stop alone, where Retirement expenses
  *  start there). North Carolina, Florida and a retired Pennsylvania
  *  plan are raised whole. */
 export function taxStressUnreached(facts: StressPlanFacts): 'state-unpriced' | 'pennsylvania-pay' | null {
   if (facts.pricedState === undefined) return 'state-unpriced'
-  if (facts.pricedState === 'PA' && facts.stopOffsetYears !== undefined && (facts.spendsFromFirst === true ? facts.stopOffsetYears : (facts.lastStopOffsetYears ?? facts.stopOffsetYears)) > 0) return 'pennsylvania-pay'
+  const until = facts.spendsFromFirst === true ? facts.stopOffsetYears : (facts.lastStopOffsetYears ?? facts.stopOffsetYears)
+  if (facts.pricedState === 'PA' && until !== undefined && (until > 0 || facts.worksPartOfFirstYear === true)) return 'pennsylvania-pay'
   return null
 }
 

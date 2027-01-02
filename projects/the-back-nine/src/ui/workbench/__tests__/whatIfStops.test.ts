@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildDateInput, buildTableBase, carriedWorkingYearLeftOver, missingRequiredFacts } from '@intake/intakeMap'
+import { buildCandidateParams, DATE_SEARCH_PATHS } from '@engine/dateSearch'
+import { buildDateInput, buildTableBase, carriedWorkingYearLeftOver, missingRequiredFacts, workingYearLeftOverLive, workingYearLeftOverShownState } from '@intake/intakeMap'
 import { typedStopsFor } from '@intake/laterStop'
 import { applyBundle } from '@intake/whatIf'
 import type { PlannedStop, WhatIfLeverV6 } from '@shared/model'
 import type { ModelAnswer, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../devSeeds'
 import { atTypedStop, UNSTYLED } from '../../__tests__/styledAnswers'
+import { leftOverNoteFor } from '../railChrome'
 import { copyBasesFor, whatIfBundleKey } from '../whatIfRun'
 
 /** A what-if on a plan whose stops are entered (docs/plans/features/typed-stop-ages.md, T17): the two stop levers move the stops
@@ -78,7 +80,10 @@ describe('the stops a what-if moves', () => {
 describe('after Apply, the plan runs what the what-if ran', () => {
   const PASSED = stopAt(COUPLE, 0, { year: Y - 1, month: 12 })
   /** What a working year leaves over is saved, so the run counts it: $12,000 a year. */
-  const SAVES: ScenarioDraft = { ...COUPLE, workingYearLeftOver: { kind: 'saved', quotedReal: 12_000 } }
+  const saves = (quotedReal: number): ScenarioDraft => ({ ...COUPLE, workingYearLeftOver: { kind: 'saved', quotedReal } })
+  const SAVES = saves(12_000)
+  /** The same plan once its first stop is this year. */
+  const thisYear = (d: ScenarioDraft): ScenarioDraft => applied(d, [stopYear(Y)]).draft
   it.each<[string, ScenarioDraft, readonly WhatIfLeverV6[]]>([
     ['the first stop later', COUPLE, [stopYear(Y + 7)]],
     ['the first stop this year', COUPLE, [stopYear(Y)]],
@@ -88,8 +93,8 @@ describe('after Apply, the plan runs what the what-if ran', () => {
     ['one worker', ONE, [stopYear(Y + 4)]],
     ['one already passed', PASSED, [longer(1, 6)]],
     ['money left over saved each working year', SAVES, [stopYear(Y + 2)]],
-    // No whole working year is left to read it off, so the plan counts none: kept on the copy, 1.5 futures in 100 rosy.
     ['money left over saved, and a stop this year', SAVES, [stopYear(Y)]],
+    ['a stop this year, and someone longer', thisYear(SAVES), [longer(0, 2)]],
   ])('%s', (_what, d, bundle) => {
     const out = applied(d, bundle)
     const bases = copyBasesFor(answerOf(d), out, true)
@@ -99,8 +104,42 @@ describe('after Apply, the plan runs what the what-if ran', () => {
     expect(bases.ring.stopOffsetYears).toBe(after.stopOffsetYears)
   })
 
-  it('the saved left over is counted in those plans, so the two rows above are not empty', () => {
-    expect(carriedWorkingYearLeftOver(SAVES)).toBe(12_000)
-    expect(copyBasesFor(answerOf(SAVES), applied(SAVES, [stopYear(Y + 2)]), true)).toMatchObject({ ring: { params: { overlay: { accumulation: { workingYearLeftOverSavedReal: 12_000 } } } } })
+  it.each([12_000, 50_000])('%i a year saved: the odds bar, the what-if and the plan after Apply are one run, to this year and from it', (quotedReal) => {
+    const moves: readonly (readonly [ScenarioDraft, readonly WhatIfLeverV6[], number?])[] = [
+      [saves(quotedReal), [stopYear(Y)], 0],
+      [saves(quotedReal), [stopYear(Y + 2)], 2],
+      [thisYear(saves(quotedReal)), [stopYear(Y + 4)], 4],
+      // Who works longer is no bar of the chart's: the one who does already, then the other one.
+      [thisYear(saves(quotedReal)), [longer(1, 5)]],
+      [thisYear(saves(quotedReal)), [longer(0, 2)]],
+      [thisYear(saves(quotedReal)), [stopYear(Y + 4), longer(0, 2)]],
+    ]
+    for (const [d, bundle, bar] of moves) {
+      const out = applied(d, bundle)
+      const bases = copyBasesFor(answerOf(d), out, true)
+      const after = buildTableBase(out.draft, answerOf(out.draft).outcome, 'headline')
+      if (bases.kind !== 'bases' || after.kind !== 'run') throw new Error('both run')
+      expect(after.params.overlay!.accumulation!.workingYearLeftOverSavedReal).toBe(quotedReal)
+      expect(bases.ring.params).toEqual(after.params)
+      if (bar !== undefined) expect(buildCandidateParams(buildDateInput(d)!, bar, DATE_SEARCH_PATHS.final)).toEqual(after.params)
+      expect(leftOverNoteFor(d, bundle, NOW), 'Apply changes nothing of it, so it says nothing').toBeNull()
+    }
+  })
+
+  it('a what-if on spending still says Apply stops counting it, with the first stop this year too', () => {
+    const more: WhatIfLeverV6 = { kind: 'spending', op: 'total', annualSpendingReal: 90_000 }
+    for (const [d, bundle] of [[SAVES, [stopYear(Y), more]], [thisYear(SAVES), [more]]] as const) {
+      expect(leftOverNoteFor(d, bundle, NOW)).toBe('stops')
+      expect(carriedWorkingYearLeftOver(applied(d, bundle).draft)).toBeUndefined()
+    }
+  })
+
+  it('a stop this year draws no picture and asks no question, and an answer given before still stands', () => {
+    const { workingYearLeftOver: _none, ...unanswered } = thisYear(SAVES)
+    expect(workingYearLeftOverLive(thisYear(SAVES))).toBeNull()
+    expect(workingYearLeftOverShownState(unanswered)).toBe('not-asked')
+    expect(workingYearLeftOverShownState({ ...unanswered, workingYearLeftOver: { kind: 'spent' } })).toBe('spent')
+    // A whole working year leaves $70,290 today, so the $12,000 reads as moved there, as it does with a stop years out.
+    expect([thisYear(SAVES), SAVES, thisYear(saves(70_290))].map(workingYearLeftOverShownState)).toEqual(['saved-moved', 'saved-moved', 'saved'])
   })
 })

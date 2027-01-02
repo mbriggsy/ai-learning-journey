@@ -96,7 +96,7 @@ describe('ringReading: the ring card over the elevated answer', () => {
 
   it('no date in the window: the no-date words above the ring, and the ring names the last year B9 tries', () => {
     const elevated = { kind: 'date', view: { kind: 'dates', floor: noDate, lifestyle: noDate, windowTopYears: 10 } } as unknown as ElevatedAnswer
-    const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026 } } } as never
+    const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026, people: [] } } } as never
     const view = ringReading(elevated, offset(10, 0.6), 'as-entered', snapshot, anchor)
     expect(view.kind).toBe('reading')
     if (view.kind !== 'reading') return
@@ -107,7 +107,7 @@ describe('ringReading: the ring card over the elevated answer', () => {
 
   it('a provisional date answer wears the provisional tag; a re-figuring one the re-figuring line instead (one slot)', () => {
     const base = { kind: 'dates', floor: noDate, lifestyle: noDate, windowTopYears: 10 }
-    const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026 } } } as never
+    const snapshot = { answer: { kind: 'date', draft: { startCalendarYear: 2026, people: [] } } } as never
     const provisional = ringReading({ kind: 'date', view: { ...base, provisional: true } } as unknown as ElevatedAnswer, offset(10, 0.6), 'as-entered', snapshot, anchor)
     expect(provisional.kind === 'reading' && provisional.eyebrow).toBe(copy.answerProvisionalTag)
     const refig = ringReading({ kind: 'date', view: { ...base, provisional: true, refiguring: true } } as unknown as ElevatedAnswer, offset(10, 0.6), 'as-entered', snapshot, anchor)

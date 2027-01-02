@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { simulate } from '@engine/simulate'
-import type { LedgerYearRow, WhatIfLeverV6 } from '@shared/model'
-import type { ModelAnswer } from '@store/memoryModel'
+import { typedStopsFor } from '@intake/laterStop'
+import type { LedgerYearRow, PlannedStop, WhatIfLeverV6 } from '@shared/model'
+import type { ModelAnswer, PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { START_SETTINGS } from '../workbench/useStress'
 import { planRuleName } from '../spendingStyleName'
 import { cashFlowsView, type CashFlowsInput, type RunRows } from '../screens/retirement/cashFlowsView'
@@ -16,8 +17,10 @@ import { stressView, type StressPageView } from '../screens/retirement/stressVie
 import { headlineSideFor, styleLaneFor, tableRunFor, type RuleLane, type TableMeta, type ViewRequest } from '../workbench/tableRun'
 import { enteredWhyOf, hostReadingFor, planReadingFor, ringsReadStyles, ruleYieldOf, whatIfRunFor, type PartView, type RuleYield } from '../workbench/whatIfRun'
 import { workingPrice } from '../headlineWords'
-import { planClockAnchor } from '../bandAnnotations'
+import { answerPlanClock, planClockAnchor } from '../bandAnnotations'
 import { slots } from '../copy'
+import { DEV_SEEDS } from '../devSeeds'
+import { formatDeltaDollar } from '../money'
 import { railOffers } from '../workbench/railChrome'
 import { trayView } from '../screens/retirement/trayView'
 import { blueprintView } from '../screens/profile/blueprintView'
@@ -126,11 +129,13 @@ const comparisons = (input: AnalysisInput, chart: ComparisonsChart) => compariso
 
 function stress(answer: ModelAnswer, meta: TableMeta): Extract<StressPageView, { kind: 'bars' }> {
   const reading = hostReadingFor(answer)
+  const { passedStop } = answerPlanClock({ answer, draft: draftOf(answer) }, 2026)
   const v = stressView({
     ...(reading.kind === 'working' ? { styled: reading } : {}),
     startCalendarYear: 2026,
     plan: planReadingFor(answer),
     planClockYears: 0,
+    ...(passedStop !== undefined ? { passedStop } : {}),
     offers: { 'drop-now': null, 'drop-at-retirement': null, 'higher-taxes': null, 'social-security': null, 'longer-life': null, 'higher-inflation': null, 'out-of-pocket': null, 'subsidy-rules': null, 'health-premiums': null, 'lower-returns': null },
     committed: START_SETTINGS,
     bars: new Map(),
@@ -457,6 +462,29 @@ describe('the style’s own chart (Retirement Details), whose lead says where it
     for (const { answer } of [STYLED_WORKING.sooner, STYLED_WORKING.onlyWith, STYLED_WORKING.onlyWithEssentials]) expect(chartOf(answer)).not.toMatch(/In th(is|ese) charts?, you stop working|the date without your Guardrails|has you stopping work in/)
   })
 
+  it('a stop they entered partway through its year: the chart starts the year after, and the lead says which year is which', () => {
+    const chart = (d: ScenarioDraft, future: 'steady' | 'rough' = 'steady') => {
+      const answer = typedOn(d, STYLED_WORKING.sooner.answer)
+      const run = tableRunFor(answer)
+      const v = viewOf(answer, run.kind === 'run' ? run.rule : undefined, future)
+      return { words: JSON.stringify(v), first: Number(/"year":(\d{4})/.exec(JSON.stringify(v))![1]) }
+    }
+    const ONE_STYLED = withStyle(DEV_SEEDS.stopsone)
+    const july = chart(ONE_STYLED)
+    expect([july.first, july.words.includes('Both charts start in 2028, the year after you stop working. The dashed line is your plan without Guardrails from that same year.')]).toEqual([2028, true])
+    // History by the chart's own first year: 1966 is 2026's, so 2028's is 1968.
+    const rough = chart(ONE_STYLED, 'rough').words
+    expect(rough).toContain('In this rough market, these charts start by replaying 1968.')
+    expect(rough).toMatch(/Your first year with no one working is 2028\. Your savings are then about \$/)
+    const january = chart(withStyle(stopAt(DEV_SEEDS.stopsone, 0, { year: 2027, month: 1 })), 'rough')
+    expect([january.first, january.words.includes('Both charts start in 2027, the year you plan to stop.'), january.words.includes('In 2027, when you stop working, your savings are about $')]).toEqual([2027, true, true])
+    const couple = chart(withStyle(stopAt(DEV_SEEDS.stopscouple, 1, { year: 2034, month: 12 })))
+    expect([couple.first, couple.words.includes('Both charts start in 2035, the year after the last of you stops working. The first of you stops in 2031, as you plan. The dashed line is your plan without Guardrails from 2035 too.')]).toEqual([2035, true])
+    // A stop from before the plan's first year is nobody's plan any more.
+    const passed = chart(withStyle(stopAt(DEV_SEEDS.stopsone, 0, { year: 2025, month: 7 })))
+    expect([passed.first, passed.words.includes('Both charts start in 2026, your plan’s first year. You have already stopped working.')]).toEqual([2026, true])
+  })
+
   it('off the lane at the headline year, its window, its market’s years and its line’s last year are that year’s, never those of the rows beside it', () => {
     const walked = STYLED_WORKING.sooner.answer
     expect(planOf(walked).meta.stopYear, '[test setup] the rows beside it').toBe(2035)
@@ -627,6 +655,12 @@ describe('the pages that follow the date (U9): the style’s own year where the 
   })
 })
 
+const stopAt = (d: ScenarioDraft, i: number, plannedStop: PlannedStop): ScenarioDraft => ({ ...d, people: d.people.map((p: PersonDraft, j) => (j === i ? { ...p, plannedStop } : p)) as unknown as ScenarioDraft['people'] })
+/** A household that entered its stops, under a recorded answer's odds: the words and the rows are its own. */
+const typedOn = (d: ScenarioDraft, recorded: ModelAnswer = UNSTYLED.working): ModelAnswer => ({ ...atTypedStop(recorded, typedStopsFor(d)!.firstStop), draft: d }) as ModelAnswer
+/** …holding Guardrails, with the figure a plan with no lines needs for it. */
+const withStyle = (d: ScenarioDraft): ScenarioDraft => ({ ...d, spendingStyle: DEV_SEEDS.dateguardrails.spendingStyle, ...(d.budget === undefined ? { holdFigureReal: 40_000 } : {}) }) as ScenarioDraft
+
 /** Every string a view holds, with where it stands. A plan whose stops are typed names no date anywhere. */
 const datesIn = (view: unknown, where = ''): string[] =>
   typeof view === 'string'
@@ -658,5 +692,101 @@ describe('stops they typed: every page names that year as the one they plan, and
     if (answer.kind !== 'date') throw new Error('[test setup] a still-working answer')
     expect(styleLaneFor(answer, 'headline')!.meta).toMatchObject({ stopYear: 2029, route: 'typed', yearFromStyle: false })
     expect(planOf(answer).meta.enteredStop).toBeUndefined()
+  })
+})
+
+describe('a year worked in part is no year with no one working', () => {
+  /** What the run itself charges in income tax from `from` through `through`, the tax on pay with it. */
+  const taxed = ({ rows, meta }: Drawn, from: number, through: number): number =>
+    rows.filter((r) => !r.ranOut && meta.startCalendarYear + r.t >= from && meta.startCalendarYear + r.t <= through).reduce((s, r) => s + r.taxPaid + (r.workingYear?.taxOnOutsideIncome ?? 0), 0)
+
+  it.each([[7, 'July'], [12, 'December']])('month %i: two stops a year apart, and the income tax says what the two runs’ own rows say', (month) => {
+    const both = [0, 1].reduce<ScenarioDraft>((d, i) => stopAt(d, i, { year: 2031, month }), DEV_SEEDS.dateborder)
+    const answer = typedOn(both)
+    const [plan, whatIf] = [planOf(answer), whatIfOf(answer, [{ kind: 'stop-year', calendarYear: 2032 }])]
+    expect(whatIf.rows[6]!.workingYear?.taxOnOutsideIncome, '[test setup] 2032 has pay, and tax on it').toBeGreaterThan(5_000)
+    const v = comparisons(tabs(answer, plan, whatIf), 'tax')
+    if (v.kind !== 'pair') throw new Error(`[test setup] ${v.kind}`)
+    const [, from, through] = /^From (\d{4}) through (\d{4}), /.exec(v.metric)!.map(Number)
+    const more = taxed(whatIf, from!, through!) - taxed(plan, from!, through!)
+    const said = formatDeltaDollar(Math.abs(more)) === '0' ? 'pay about the same income tax' : `pays about $${formatDeltaDollar(Math.abs(more))} ${more > 0 ? 'more' : 'less'} income tax`
+    expect(v.metric).toContain(said)
+    // Both work in 2031, and in 2032 one does: that year alone is left out, and said.
+    expect(from).toBe(2033)
+    expect(v.notes).toContain('The total starts after 2032, when you still work in new what-if but not in your plan.')
+  })
+
+  it('a December stop: every total, rate and share starts the year after it, and the pages still name the year work stops', () => {
+    const december = stopAt(DEV_SEEDS.stopsone, 0, { year: 2027, month: 12 })
+    const answer = typedOn(december)
+    const plan = planOf(answer)
+    const details = retirementDetailsView({ ...tabs(answer, plan), chart: 'rate:compared' })
+    if (details.kind !== 'years') throw new Error(`[test setup] ${details.kind}`)
+    expect(details.sources[0]!.points[0]!.year).toBe(2028)
+    expect(notesOf(comparisons(tabs(answer, plan), 'tax'))).toContain('The chart starts in your first year with no one working.')
+    const p = pages(answer)
+    expect(p.cashFlows).toContain('In this table, you stop working in 2027, as you plan.')
+    expect(p.health).toContain('On this page, you stop working in 2027, as you plan.')
+  })
+
+  it('a stop partway through the plan’s first year: that year has pay, so Savings shows it and the note about pay stays', () => {
+    const answer = typedOn(stopAt(DEV_SEEDS.stopsone, 0, { year: 2026, month: 7 }))
+    const v = savingsView({ ...tabs(answer, planOf(answer)), chart: 'left-over:compared', working: true })
+    if (!('sources' in v)) throw new Error(`[test setup] ${v.kind}`)
+    expect(v.sources.flatMap((s) => s.points).every((point) => point.year === 2026)).toBe(true)
+    const HELD = 'Before full retirement age, Social Security can hold back some or all of your benefit while you work.'
+    expect(pages(answer).claims.some((l) => l.startsWith(HELD))).toBe(true)
+    expect(pages(typedOn(stopAt(DEV_SEEDS.stopsone, 0, { year: 2026, month: 1 }))).claims.some((l) => l.startsWith(HELD)), 'nobody works in it').toBe(false)
+  })
+})
+
+describe('a stop from before the plan’s first year: no page says work stops in that first year, or that it is as planned', () => {
+  const ONE = stopAt(DEV_SEEDS.stopsone, 0, { year: 2025, month: 7 })
+  const COUPLE = stopAt(DEV_SEEDS.stopscouple, 0, { year: 2024, month: 5 })
+  const THIS_YEAR = stopAt(COUPLE, 1, { year: 2026, month: 7 })
+  it.each<[string, ScenarioDraft, string, string, string]>([
+    ['one worker', ONE, 'you have already stopped working.', 'if you’d stopped in 2025', ''],
+    ['a couple, the other still to stop', COUPLE, 'the first of you has already stopped working. Sam will stop in 2034.', 'if you’d stopped in 2024', ', with Sam stopping in 2034'],
+    ['a couple, the other partway through the first year', THIS_YEAR, 'the first of you has already stopped working. Sam will stop in 2026.', 'if you’d stopped in 2024', ', with Sam stopping in 2026'],
+  ])('%s', (_what, d, said, caption, dial) => {
+    for (const styled of [false, true]) {
+      const draft = styled ? withStyle(d) : d
+      const answer = typedOn(draft, styled ? STYLED_WORKING.sooner.answer : UNSTYLED.working)
+      const p = pages(answer)
+      expect(p.cashFlows).toContain(`In this table, ${said}`)
+      expect(p.file).toContain(said)
+      expect(p.maps).toContain(`In these figures, ${said}`)
+      expect(p.claims).toContain(`In all these figures, ${said}`)
+      expect(p.health).toContain(`On this page, ${said}`)
+      expect(p.stress).toEqual([`Every bar shows your odds ${caption}.`])
+      expect(JSON.stringify(p)).not.toMatch(/as you plan|stops? working in 2026/)
+      if (!styled) continue
+      const lane = tableRunFor(answer)
+      if (lane.kind !== 'run' || lane.rule === undefined) throw new Error('[test setup] no lane')
+      const { rule } = lane
+      const rows = rowsOf(rule.views.steady)
+      const stats = snapshotView({
+        snapshot: { draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false },
+        wallCalendarYear: 2026,
+        readOnly: false,
+        onRetry: () => {},
+        steady: { kind: 'lane', rows, meta: rule.meta },
+        recommendation: { solve: { kind: 'idle' }, save: { kind: 'none' }, todayEpochDay: 20_454 },
+        timeAxis: 'ages',
+      }).stats
+      if (stats.kind !== 'figures') throw new Error('[test setup] no figures')
+      expect(stats.rate.label).toBe(`Withdrawal rate in your first year with no one working${dial}${dial === '' ? ', with' : ' and'} your Guardrails, in the steady market`)
+    }
+  })
+
+  it('beside a what-if that moves only the other one’s stop, and one that moves the passed stop', () => {
+    const answer = typedOn(COUPLE)
+    const paired = (bundle: readonly WhatIfLeverV6[]) => cashFlows(planOf(answer), { pick: 'paired', other: ready(whatIfOf(answer, bundle)), otherName: 'New what-if' }).lines.filter((l) => /^(Your plan|New what-if): /.test(l))
+    const longer: WhatIfLeverV6 = { kind: 'later-stop', choice: { kind: 'later', laterStop: { personIndex: 1, years: 10, coversBoth: true } } }
+    expect(paired([longer])).toEqual(['Your plan: the first of you has already stopped working. Sam will stop in 2034.', 'New what-if: the first of you has already stopped working. Sam will stop in 2036.'])
+    const alone = typedOn(ONE)
+    const rough = cashFlows(planOf(alone), { pick: 'paired', other: ready(whatIfOf(alone, [{ kind: 'stop-year', calendarYear: 2029 }])), otherName: 'New what-if', future: 'rough' }).lines.join(' ')
+    expect(rough).toContain('Your plan: you have already stopped working. New what-if: you stop working in 2029 (history’s 1969), and the drop comes after that.')
+    expect(paired([{ kind: 'stop-year', calendarYear: 2028 }])).toEqual(['Your plan: the first of you has already stopped working. Sam will stop in 2034.', 'New what-if: the first of you stops working in 2028, the year this what-if sets. Sam will stop in 2036.'])
   })
 })

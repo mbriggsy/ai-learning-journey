@@ -27,6 +27,7 @@ import {
   lastYearTried,
   offsetReading,
   runDateSearch,
+  typedTrack,
   workingYearTaxReach,
   workingYearTaxReachOfRun,
   type DateSearchInput,
@@ -671,6 +672,10 @@ describe('runDateSearch — the D2 crowned band fan', () => {
       expect(low.band!.outcomeState).toBe(outcomeStateAt(low.lifestyle.atStop.quantizedLowerBound, low.atDate!.depletionYears))
       expect(low.lifestyle.outcomeState).toBe(low.band!.outcomeState)
       expect(['borderline', 'off-track']).toContain(low.band!.outcomeState)
+    })
+
+    it('the word is the bound’s, not the count’s: 85 in 100 of 2,000 futures could be 84, so it is borderline', () => {
+      expect(typedTrack([{ offsetYears: 0, survivalFraction: 0.85 }], 2_000, 0, [-1])).toMatchObject({ outcomeState: 'borderline', atStop: { survivalFraction: 0.85 } })
     })
 
     it('a stop outside the years the search tries is refused', async () => {

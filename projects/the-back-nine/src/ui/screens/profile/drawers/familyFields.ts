@@ -8,10 +8,11 @@
  * box rounds for display is never written back over the exact one), so a Save with nothing changed moves nothing.
  */
 import { personField, type FieldPath } from '@intake/sanity'
-import { plannedStopYear, withoutLaterStop } from '@intake/laterStop'
-import { pretaxPart } from '@intake/workingYearQuote'
+import { onLaterJob, plannedStopYear, withoutLaterStop, withoutPretaxPremiums, workingPeople } from '@intake/laterStop'
+import { formatMoney } from '@intake/moneyFormat'
 import { writeOwnCoverFacts } from '@intake/steps'
 import type { IncomeStream, RetirementState, Sex, WorkStatus } from '@shared/model'
+import { everDeposits } from '@shared/depositSteps'
 import type { PersonDraft, ScenarioDraft } from '@store/memoryModel'
 import { copy, slots } from '../../../copy'
 import { movedToYear } from '../../../planMove'
@@ -101,8 +102,9 @@ export function buildPerson(
   }
   // Premiums taken from this person's pay are asked again with the pay.
   if (changed(form, seed, 'workStatus')) next = withoutPretaxPremiums(next, i)
-  // The separate-stops build's U4: with one of them retired there is no first stop to work past.
-  if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(next)
+  // The separate-stops build's U4: with one of them retired there is no first stop to work past. What was saved about the other one's
+  // later job has begun, so it is written on the plan first ({@link jobMoves} says so before Save).
+  if (changed(form, seed, 'workStatus') && form.workStatus === 'retired') next = withoutLaterStop(afterStopOf(next, i))
   // An age they reach after the plan's first year, by the calendar's own year: the plan has to move before it can hold it. A plan
   // never saved has no drawer that takes the same balances again, so this Save moves it, as its pick-up would, and then makes the edit: a
   // line counted from the stop must move by the plan as it stood. A SAVED plan never moves here, its balances being last year's.
@@ -117,17 +119,31 @@ export function buildPerson(
   return buildPassed(next, i, seed.passed, form.passed, thisYear)
 }
 
-/** The plan with no premium taken from person `i`'s pay before tax, on a finished working-year cost or a started one. */
-function withoutPretaxPremiums(d: ScenarioDraft, i: 0 | 1): ScenarioDraft {
-  const drop = <T extends { readonly pretaxPremiumsByPerson?: readonly number[] }>(w: T): T => {
-    const { pretaxPremiumsByPerson: parts, ...rest } = w
-    return parts === undefined ? w : ({ ...rest, ...pretaxPart(parts.map((x, j) => (j === i ? 0 : x))) } as T)
-  }
-  return {
-    ...d,
-    ...(d.workingYearCost?.kind === 'entered' ? { workingYearCost: drop(d.workingYearCost) } : {}),
-    ...(d.workingYearCostStarted !== undefined ? { workingYearCostStarted: drop(d.workingYearCostStarted) } : {}),
-  }
+/** The saved answer about the other one's later job, where person `i` is the first to stop: what `i` stopping brings about. */
+const laterJobBeside = (d: ScenarioDraft, i: 0 | 1): ScenarioDraft['laterStop'] => (d.laterStop?.personIndex === 1 - i && workingPeople(d).includes(1 - i) ? d.laterStop : undefined)
+
+/** The plan once person `i` has stopped and the other one works on: that one on the smaller job they entered, never back on the main
+ *  job's pay. Where Retirement expenses start at the first stop, the working year's cost goes too, so the plan asks for it again:
+ *  kept, it would charge what a year cost before they started. */
+function afterStopOf(d: ScenarioDraft, i: 0 | 1): ScenarioDraft {
+  const job = laterJobBeside(d, i)
+  if (job === undefined) return d
+  const next = onLaterJob(d, 1 - i, job)
+  if (job.spendingStarts !== 'first-stop' || next.workingYearCost === undefined) return next
+  const { workingYearCost: _asked, ...rest } = next
+  return rest
+}
+
+/** What a move to retired does to the other one's job and to the working year's cost, before Save ({@link afterStopOf}). */
+export function jobMoves(d: ScenarioDraft, i: 0 | 1, seed: PersonForm, form: PersonForm): readonly string[] {
+  const job = form.workStatus === 'retired' && changed(form, seed, 'workStatus') ? laterJobBeside(d, i) : undefined
+  if (job === undefined) return []
+  const other = tablePerson(d, 1 - i, 0, 0)
+  const deposits = d.enteredAccounts.some((a) => a.ownerIndex === 1 - i && everDeposits(a))
+  return [
+    ...(job.payReal !== undefined ? [slots.saveCountsLaterJob(other.possessive, formatMoney(Math.round(job.payReal))), slots.saveDropsMainPay(other.possessive, deposits)] : []),
+    ...(job.spendingStarts === 'first-stop' && d.workingYearCost !== undefined ? [slots.saveAsksWorkingCost(other.mid, other.you)] : []),
+  ]
 }
 
 /** Is a stream paying at the owner's `age`: started, and not past its last paying age (`endAge`). */

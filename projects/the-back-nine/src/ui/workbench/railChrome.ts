@@ -72,7 +72,7 @@ import { WHAT_IF_LEVER_KINDS, WHAT_IF_STOCK_FALLS, isRothLinePlan, isRothStretch
 import { copy, slots, type CopyKey, type LeftOverWaitingWords } from '../copy'
 import type { BandPlanClockAnchor } from '../bandAnnotations'
 import { conversionLineName, lineYears, type CommittedPlanRows } from '../rothLinePlan'
-import { capFirst, coverBeforeMedicareName, enteredAccountName, oneTimeWords, tablePerson, type TableMeta } from './tableRun'
+import { capFirst, coverBeforeMedicareName, enteredAccountName, oneTimeWords, tablePerson, type TableMeta, spendingAsEntered } from './tableRun'
 import type { WhatIfRunRefusal } from './whatIfRun'
 import { tableDollars } from './yearTableChrome'
 
@@ -821,7 +821,7 @@ const COLUMN_READS: Readonly<Record<HouseholdPairedColumnId, ColumnRead>> = {
     read: (r) => r.spending,
     // The year table's own rule: year 0's spending is the household's figure on the full pass, and in a working year.
     // Never the year the money runs out: its row can hold what was paid (`ledgerRowsAsPaid`).
-    enteredInYear0: (r, m) => !r.ranOut && (m.track === 'full' || r.workingYear !== undefined),
+    enteredInYear0: (r, m) => !r.ranOut && spendingAsEntered(m, r),
     zeroWhenRanOut: true,
   },
   marketplace: { header: coverBeforeMedicareName, read: (r) => r.premiums.acaNet },

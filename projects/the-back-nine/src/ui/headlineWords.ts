@@ -22,7 +22,7 @@ import type { SpendingRuleFacts, SpendingStyleKind } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { offsetHasPassed } from '@viz/curveMarks'
 import { copy, slots, type PriceBase, type PriceSeat, type StyledAgainst, type StyledDateClaim, type StyledDateWithout, type StyledLimit, type StyledPriceForm, type StyledShare } from './copy'
-import { datePhrase, floorLineText } from './dateHero'
+import { datePhrase, floorLineText, passedStopYear } from './dateHero'
 import { dateOddsText } from './dateOdds'
 import { earlierStopYears, type EarlierStopYears } from './earlierStopYears'
 import { outcomeWord } from './outcomeStates'
@@ -31,6 +31,7 @@ import { driftBelowPlan, driftNamesOf, driftWhen, futuresOf, lowerShareOf, lowYe
 import type { RunOutShare } from './runOutShare'
 import { styleName } from './spendingStyleName'
 import { verdictReadingText } from './verdictSentence'
+import { stopPassedOf } from './workbench/tableRun'
 import type { HeadlineReading, RetiredHeadlineState, RuledPair, TypedStopState, WhatIfReading, WorkingHeadlineState } from './workbench/whatIfRun'
 
 // ── The hosts ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -386,8 +387,9 @@ function typedWords(r: Typed, { host, planClockYears }: HeadlineContext, figures
   const word = outcomeWord(r.outcomeState, 'style')
   // The engine never hands a typed track with no reading: every state it can carry has its word.
   if (word === null) throw new Error('headlineWords: a typed stop with no outcome word')
-  const { offsetYears } = r.stop
-  const lead = slots.typedStyledLead(word, rule, countText(r.ruled), offsetHasPassed(offsetYears, planClockYears) ? r.draft.startCalendarYear + offsetYears : null, againstOf(r.against, r, figures))
+  const passedStop = stopPassedOf(r.draft)?.year
+  const passed = passedStopYear(r.stop.offsetYears, { ...clockOf(r.draft, planClockYears), ...(passedStop !== undefined ? { passedStop } : {}) })
+  const lead = slots.typedStyledLead(word, rule, countText(r.ruled), passed, againstOf(r.against, r, figures))
   const priceAt = (seat: PriceSeat): string | null => priceText({ ...r, dateGained: false }, r.draft, seat, figures)
   return {
     kind: 'ruled',

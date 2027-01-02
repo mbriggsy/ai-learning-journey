@@ -2014,6 +2014,8 @@ describe('a stop year for each of two people who both work (schema version 24)',
     expect(row.control).toMatchObject({ kind: 'stops', value: { years: [Y + 6, Y + 9], job: 'same', covers: true } })
     expect(row.notes[0]).toBe(slots.workbenchRailStopFirst(Y + 6))
     expect(withoutHidden(pending, new Set(['stop-year']))).toEqual([])
+    // Kept in a year the plan has since moved past: refused, and the later stop still held still shows.
+    expect(stopRow(draft, [{ kind: 'stop-year', calendarYear: Y - 1 }, later]).control).toMatchObject({ value: { job: 'same', covers: true } })
   })
 
   describe('where the stops are entered (the typed ages’ T17)', () => {

@@ -16,7 +16,7 @@ import { tablePerson } from '../../../workbench/tableRun'
 import { lateIn, runsOn, speaksToOne } from '../forOne'
 import { ProfileIcon } from '../profileIcons'
 import { stateLabel } from '../profileView'
-import { birthYearMoves, buildPerson, buildState, ownNothing, ownPersonField, personFormFrom, stateFormFrom, type PersonField, type PersonForm, type StateForm } from './familyFields'
+import { birthYearMoves, buildPerson, buildState, jobMoves, ownNothing, ownPersonField, personFormFrom, stateFormFrom, type PersonField, type PersonForm, type StateForm } from './familyFields'
 import { MONTH_ITEMS } from './loanFields'
 import { openCheck, saveEdit } from './drawerSave'
 import type { DrawerBodyProps } from './drawerProps'
@@ -75,7 +75,7 @@ export function PersonDrawer({ index, model, open, readOnly, leaveAsk, onClose, 
       finalFocus={finalFocus}
       {...(leaveAsk !== undefined ? { leaveAsk } : {})}
       errors={check.elsewhere}
-      note={readOnly ? [] : birthYearMoves(model.getSnapshot().draft, index, seed, noticeForm)}
+      note={readOnly ? [] : [...birthYearMoves(model.getSnapshot().draft, index, seed, noticeForm), ...jobMoves(model.getSnapshot().draft, index, seed, form)]}
     >
       <DrawerFields>
         {/* The name takes the row, so the birth year and month sit side by side. */}

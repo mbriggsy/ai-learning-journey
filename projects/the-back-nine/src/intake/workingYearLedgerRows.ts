@@ -23,6 +23,8 @@ import { formatMoney } from './moneyFormat'
 import { loanSchedule } from './loanSchedule'
 import { purchasesInYear } from './purchases'
 import { missingFactLines } from './missingFacts'
+import { raisedWorkingCost, typedStopsFor } from './laterStop'
+import { planForOne } from './planForOne'
 import { laterLines, type LaterLine } from './workingYearLines'
 import { buildDateInput, discountWhileWorking, missingRequiredFacts, ownCoverPerson, workingYearCostFigure } from './intakeMap'
 import { workingYearQuote, workingYearStateTaxReading } from './workingYearQuote'
@@ -254,8 +256,10 @@ const STATE_TAX_IN_W: Readonly<
  *  figure they typed.
  *  A CONFIRMED quote has no stored unit (the spend period can be relabelled after it), so it echoes only
  *  while the quote itself reads monthly, and never claims "as you gave it" (the b9-3 review: a relabel
- *  made that sentence false). `null` for a yearly answer. */
+ *  made that sentence false). `null` for a yearly answer. Where the run charges more than the answer, the line says why instead:
+ *  an echo of the answer would stand under a figure it doesn't come to. */
 function monthlyEcho(d: ScenarioDraft): string | null {
+  if (raisedWorkingCost(planForOne(d)) !== undefined) return slots.laterJobCosts(copy.firstStopCame)
   const w = d.workingYearCost
   if (w === undefined) return null
   const monthly = formatMoney(workingYearCostFigure(w) / 12)
@@ -429,6 +433,8 @@ export function ledgerPicture(ledger: WorkingYearLedger, draft: ScenarioDraft, a
  *  pointed at its answer strip instead; both left with Act 6 · RC14, and every host now echoes the facts.) */
 export function ledgerUnknownLines(draft: ScenarioDraft): readonly string[] {
   const missing = missingRequiredFacts(draft)
+  // A first stop this year, or already passed, leaves no whole working year before it: nothing is wrong with what they entered.
+  if (missing.length === 0 && typedStopsFor(draft)?.firstStop === 0) return [copy.workingLedgerNoFullYear]
   const { stillNeeded, cannotPrice } = missingFactLines(missing)
   const answerable = stillNeeded !== null && cannotPrice === null
   return [

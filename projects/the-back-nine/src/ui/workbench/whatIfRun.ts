@@ -60,7 +60,7 @@
  * bundle fix both.
  */
 import { withoutUnread } from '@intake/heirs'
-import { laterStopFor, typedStopsFor } from '@intake/laterStop'
+import { laterStopFor } from '@intake/laterStop'
 import type { DateSurvivor } from '@shared/model'
 import { applyBundle, type WhatIfRefusal } from '@intake/whatIf'
 import { buildTableBase, carriedWorkingYearLeftOver, type TableBase } from '@intake/intakeMap'
@@ -776,9 +776,7 @@ export function copyBasesFor(answer: CopiedAnswer, applied: Extract<DraftCopy<ne
   const { editParams, inflationShift, stopOffsetYears: lever } = applied
   const whatIf = {
     ...(lever !== undefined ? { offsetYears: lever } : {}),
-    // Stops entered with the first this year leave no whole working year to read the left over off, so the plan they make carries
-    // none: a copy that kept your plan's would read better than your plan does after Apply.
-    leftOver: { fromPlan: typedStopsFor(applied.draft)?.firstStop === 0 ? undefined : carriedWorkingYearLeftOver(answer.draft) },
+    leftOver: { fromPlan: carriedWorkingYearLeftOver(answer.draft) },
     ...(inflationShift !== undefined ? { inflationShift } : {}),
   }
   const compiled = (which: StopYearWhich): TableBase => {

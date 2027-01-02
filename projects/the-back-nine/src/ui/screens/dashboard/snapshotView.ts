@@ -260,14 +260,14 @@ const REFUSAL_WORDS = {
 /** The rows after work stops, on the run's own grain: no pay-check lines, and at or past the run's stop offset (a
  *  working year the household priced no pay check for carries no `workingYear`, so the offset is the bound that holds
  *  on every run). On the spine every row is a retired row. */
-export function retiredRows(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop' | 'startCalendarYear'>): readonly LedgerYearRow[] {
+export function retiredRows(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop' | 'noPayFrom' | 'startCalendarYear'>): readonly LedgerYearRow[] {
   const from = firstRetiredYear(meta)
   const stopOffset = from === undefined ? undefined : from - meta.startCalendarYear
   return rows.filter((r) => r.workingYear === undefined && (stopOffset === undefined || r.t >= stopOffset))
 }
 
 /** The two steady-future figures, each on the population its label names. */
-export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop' | 'startCalendarYear'>): {
+export function steadyStats(rows: readonly LedgerYearRow[], meta: Pick<TableMeta, 'route' | 'stopYear' | 'lastStop' | 'noPayFrom' | 'startCalendarYear'>): {
   readonly taxPaid: number
   /** How many of the years it counts were paid (0: the money ran out first, so the dial prints no figure). */
   readonly taxPaidYears: number

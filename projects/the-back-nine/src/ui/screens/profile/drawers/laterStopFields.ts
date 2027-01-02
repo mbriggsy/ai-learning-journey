@@ -120,8 +120,9 @@ export const noStops = (d: ScenarioDraft, form: RetirementAgeForm): boolean => w
 
 const questionsOf = ({ stops: _stops, kept: _kept, ...questions }: RetirementAgeForm): LaterStopForm => questions
 const NO_ANSWERS: LaterStopForm = { who: undefined, years: undefined, job: undefined, pay: undefined, payPeriod: 'year', covers: undefined, spending: undefined }
-/** The answers about the later job, while stops are in: only where they are about the one those stops say works longer. */
-export const laterAnswers = (form: RetirementAgeForm, person: 0 | 1): LaterStopForm => (form.who === person ? questionsOf(form) : NO_ANSWERS)
+/** The answers about the later job, while stops are in: that job, its pay and its cover only where they are about the one those stops
+ *  say works longer. When Retirement expenses start is the household's answer, so it stands whoever that is. */
+export const laterAnswers = (form: RetirementAgeForm, person: 0 | 1): LaterStopForm => (form.who === person ? questionsOf(form) : { ...NO_ANSWERS, spending: form.spending })
 
 /** What a blank pair of boxes still keeps, in words: "age 63", "January 2030", or the one box they filled. */
 const keptWords = (b: StopBoxes): string =>

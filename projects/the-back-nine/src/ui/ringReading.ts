@@ -28,7 +28,7 @@ import { floorLineText, heroLead } from './dateHero'
 import { composeDateSplit } from './dateSplit'
 import { outcomeWord, type ReadWith } from './outcomeStates'
 import { verdictReadingText } from './verdictSentence'
-import { tablePerson } from './workbench/tableRun'
+import { stopPassedOf, tablePerson } from './workbench/tableRun'
 import type { WhatIfReading } from './workbench/whatIfRun'
 
 /** The highest count the X-of-10 frame prints as a count; a reading at or past 10 is the ceiling. */
@@ -57,16 +57,19 @@ export interface LastStopper {
 }
 export function lastStopperOf(draft: ScenarioDraft): LastStopper | undefined {
   const later = laterStopFor(draft)
-  return later === undefined ? undefined : { who: tablePerson(draft, later.personIndex, 0, 0).label, years: later.years }
+  // Where the first stop has passed, the other one can be still to stop in the plan's first year.
+  const person = later?.personIndex ?? stopPassedOf(draft)?.left
+  return person === undefined ? undefined : { who: tablePerson(draft, person, 0, 0).label, years: later?.years ?? 0 }
 }
 
 /**
  * The face for one many-futures reading. `readWith`: was it taken with a spending style, which decides its top word
  * (`outcomeWord`). `startCalendarYear` names the stop year on the date route (the plan's build
  * year; an offset is years from it); without it the caption falls back to the no-reading words, never a guessed year.
- * `planClockYears` is the plan's age in years (`yearsSincePlanBuilt`): a stop year it has passed reads in the past.
+ * `planClockYears` is the plan's age in years (`yearsSincePlanBuilt`): a stop year it has passed reads in the past, and so does
+ * `passedStop`, the year they entered for a first stop before the plan's first (`BandPlanClockAnchor.passedStop`).
  */
-export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalendarYear?: number, planClockYears = 0, last?: LastStopper): RingFace {
+export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalendarYear?: number, planClockYears = 0, last?: LastStopper, passedStop?: number): RingFace {
   if (reading.kind === 'headline') {
     const { outcomeState, xOfTen } = reading.headline
     const word = outcomeWord(outcomeState, readWith)
@@ -94,9 +97,11 @@ export function ringFace(reading: WhatIfReading, readWith: ReadWith, startCalend
     caption:
       startCalendarYear === undefined
         ? copy.snapshotRingNoReading
-        : offsetHasPassed(offsetYears, planClockYears)
-          ? slots.snapshotRingStoppedIn(startCalendarYear + offsetYears, last !== undefined)
-          : slots.snapshotRingStopIn(startCalendarYear + offsetYears, last !== undefined),
+        : passedStop !== undefined && offsetYears === 0
+          ? slots.snapshotRingStoppedIn(passedStop, last !== undefined)
+          : offsetHasPassed(offsetYears, planClockYears)
+            ? slots.snapshotRingStoppedIn(startCalendarYear + offsetYears, last !== undefined)
+            : slots.snapshotRingStopIn(startCalendarYear + offsetYears, last !== undefined),
     ...(note !== '' ? { note } : {}),
   }
 }
@@ -163,7 +168,7 @@ export function ringReading(
     if (plan === null || plan.kind !== 'offset') return { kind: 'no-reading', ...extra }
     const lines = plan.track === 'floor' && split.kind === 'split' ? [floorLineText(split, view.windowTopYears, anchor, refiguring)] : []
     const last = snapshot.answer.kind === 'date' ? lastStopperOf(snapshot.answer.draft) : undefined
-    return { kind: 'reading', face: ringFace(plan, readWith, start, anchor.yearsSincePlanBuilt, last), ...extra, ...(lines.length > 0 ? { lines } : {}) }
+    return { kind: 'reading', face: ringFace(plan, readWith, start, anchor.yearsSincePlanBuilt, last, anchor.passedStop), ...extra, ...(lines.length > 0 ? { lines } : {}) }
   }
   return { kind: 'fallback' }
 }

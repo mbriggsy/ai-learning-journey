@@ -22,6 +22,7 @@
  */
 import type { MemoryModelSnapshot } from '@store/memoryModel'
 import { copy, slots } from './copy'
+import { stopPassedOf } from './workbench/tableRun'
 import { elapsedYearsWithin, type XAnnotation } from '@viz/bandData'
 import { offsetHasPassed } from '@viz/curveMarks'
 
@@ -81,6 +82,9 @@ export interface BandPlanClockAnchor {
   /** Calendar years since the plan was BUILT (wall year − `startCalendarYear`), clamped at 0
    *  by {@link planClockAnchor}. 0 on every fresh session — the byte-identity. */
   readonly yearsSincePlanBuilt: number
+  /** The year they entered for a first stop that passed before the plan's first year (`stopPassedOf`). This clock counts from
+   *  that first year, so it can't see it. PRESENT only then. */
+  readonly passedStop?: number
 }
 
 /**
@@ -117,8 +121,11 @@ export const answerBeforeMove = ({ answer, draft }: AnswerAndDraft): boolean =>
 /** THE CLOCK AN ANSWER'S YEARS ARE COUNTED ON: the first year of the plan it was worked out for, never the draft's. The
  *  two differ for the few seconds after the plan moves to a later year, and counted from the draft's the old answer read
  *  a year late ("around 2037" over a ring that said 2036). With no answer yet, the plan's own. */
-export const answerPlanClock = ({ answer, draft }: AnswerAndDraft, wallCalendarYear: number): BandPlanClockAnchor =>
-  planClockAnchor((answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : draft).startCalendarYear, wallCalendarYear)
+export function answerPlanClock({ answer, draft }: AnswerAndDraft, wallCalendarYear: number): BandPlanClockAnchor {
+  const answered = answer.kind === 'headline' || answer.kind === 'date' ? answer.draft : draft
+  const passed = stopPassedOf(answered)
+  return { ...planClockAnchor(answered.startCalendarYear, wallCalendarYear), ...(passed !== undefined ? { passedStop: passed.year } : {}) }
+}
 
 /**
  * The Roth plan's start, in CALENDAR terms — the ONE derivation both echo render sites consume

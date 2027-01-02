@@ -11,6 +11,8 @@
  *   discount is the cautious case, insight 172). Its door is Settings' (the tray at the subsidy row), named for current
  *   law, where the tab can write. The caller reads the COMMITTED answer's draft, never the one being edited (insight
  *   088), and only where the rules can touch the plan (`marketplaceDiscountApplies`, the tray row's own gate);
+ * - the passed-stop line (the typed ages' T7): a stop they entered was in a year before the plan's first, so the run has that person
+ *   stopped on its first January 1, with no pay. Its door is the Retirement age drawer's, where the tab can write;
  * - the later-stop line (the separate-stops build's U4): someone keeps working after the first stop, so every stop year on
  *   the pages is the first stop and reads better alone than the plan is. It names no year, so it holds beside any run;
  * - the 59½ line: the plan leaves retirement accounts alone before then, so a future can run out with money still held;
@@ -51,6 +53,7 @@ export const STANDING_DOOR_COPY: Readonly<Record<StandingNoteCause, { readonly l
 export type StaleLine =
   | { readonly kind: 'staleness'; readonly text: string }
   | { readonly kind: 'rules'; readonly text: string; readonly door?: { readonly label: string } }
+  | { readonly kind: 'stop-passed'; readonly text: string; readonly door?: { readonly label: string } }
   | { readonly kind: 'later-stop'; readonly text: string }
   | { readonly kind: 'hold'; readonly text: string }
   | { readonly kind: 'prices'; readonly text: string }
@@ -107,13 +110,18 @@ export function composeStaleLines(
   if (rules !== undefined) {
     out.push({ kind: 'rules', text: copy.staleRulesWhatIf, ...(rules.door ? { door: { label: copy.staleRulesWhatIfDoor } } : {}) })
   }
+  const passed = plan === undefined ? [] : (typedStopsFor(plan)?.passed ?? [])
+  if (plan !== undefined && passed.length > 0) {
+    const who = passed.map((i) => tablePerson(plan, i, 0, 0).label)
+    out.push({ kind: 'stop-passed', text: slots.staleStopPassed(who), ...(canReconfirm ? { door: { label: copy.staleStopPassedDoor } } : {}) })
+  }
   const later = plan === undefined ? undefined : laterStopFor(plan)
   if (plan !== undefined && later !== undefined) {
     const pay = later.payReal === undefined ? null : formatMoney(Math.round(later.payReal))
     const who = tablePerson(plan, later.personIndex, 0, 0)
     const last = lastToStop(plan)
     // With stops entered it names the later one's month, never a count of years.
-    if (last !== undefined) out.push({ kind: 'later-stop', text: slots.staleLastStop(who.label, who.you, pay, last.until, later.spendingStarts === 'first-stop') })
+    if (last !== undefined) out.push({ kind: 'later-stop', text: slots.staleLastStop(who.label, who.you, pay, last.until, later.spendingStarts === 'first-stop', passed.length > 0) })
     else out.push({ kind: 'later-stop', text: (later.spendingStarts === 'first-stop' ? slots.staleLaterStopSpending : slots.staleLaterStop)(who.label, later.years, pay) })
   }
   if (plan?.retirementAccountsHeld === true && anyUnder60(plan)) out.push({ kind: 'hold', text: copy.staleRetirementHold })

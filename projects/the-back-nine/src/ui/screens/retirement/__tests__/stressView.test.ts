@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
+import { buildCandidateParams, DATE_SEARCH_PATHS, offsetReading } from '@engine/dateSearch'
 import { careCostForYear } from '@engine/longTermCare'
 import { simulate } from '@engine/simulate'
 import type { DateSearchOutcome, Headline, LedgerYearRow } from '@shared/model'
 import { copy, slots } from '../../../copy'
 import { DEV_SEEDS } from '../../../devSeeds'
 import { ringFace } from '../../../ringReading'
-import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId } from '@intake/stress'
+import { applyStress, FIRST_YEAR_TAX_FLOOR, firstYearTaxOf, isSizedStress, planFacts, raisedTax, SIZED_STRESS_IDS, stressBases, STRESS_IDS, STRESS_RANGES, type StressBases, type StressId, type StressPlanFacts } from '@intake/stress'
 import { STYLED_ENTERED, STYLED_RETIRED, STYLED_WORKING } from '../../../__tests__/styledAnswers'
 import { hostReadingFor } from '../../../workbench/whatIfRun'
 import { barRun, heldCombinedFits, heldFor, slotOnAnswer, START_SETTINGS, stressOffers as offersOn, type StressBarId, type StressBarRun, type StressOffers } from '../../../workbench/useStress'
-import { buildSpineParams, buildTableBase } from '@intake/intakeMap'
+import { buildDateInput, buildSpineParams, buildTableBase } from '@intake/intakeMap'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { tableRequestsOn } from '../../../workbench/tableRun'
 import type { WhatIfReading } from '../../../workbench/whatIfRun'
@@ -489,7 +489,7 @@ describe('stressView — the bars', () => {
     const v = barsOf(view(headline(9), [['higher-taxes', ready(headline(8))]], offers))
     expect(v.bars.find((b) => b.id === 'higher-taxes')).toMatchObject({ name: 'Higher taxes', detail: '20% higher', count: '8 of 10', colorIndex: STRESS_COLOR['higher-taxes'] })
     const facts = (pricedState: 'NC' | 'PA' | 'FL' | undefined, stopOffsetYears?: number) => ({ stockWeight: 0.6, stopOffsetYears, pricedState })
-    const tray = (f?: ReturnType<typeof facts>, pending = START_SETTINGS) => stressTrayView(pending, START_SETTINGS, offers, f)
+    const tray = (f?: StressPlanFacts, pending = START_SETTINGS) => stressTrayView(pending, START_SETTINGS, offers, f)
     const limits = (t: ReturnType<typeof tray>) => t.rows.flatMap((r) => (r.id === 'higher-taxes' && 'limits' in r ? (r.limits ?? []) : []))
     expect(tray().rows.find((r) => r.id === 'higher-taxes')).toMatchObject({
       // RightCapital's example in dollars rides the line under the sentence, at the slider's size (`sizeBase`).
@@ -510,6 +510,15 @@ describe('stressView — the bars', () => {
     expect(limits(tray(fromFirst(0))), 'no year they both work').toEqual([INSIDE])
     // Raised whole: North Carolina, Florida, a retired Pennsylvania plan, one stopping in its first year.
     for (const f of [facts('NC'), facts('FL'), facts('PA'), facts('PA', 0), facts('NC', 5)]) expect(limits(tray(f))).toEqual([INSIDE])
+    // A stop partway through that first year leaves pay in it; a January one leaves none.
+    const stopsIn = (month: number) => {
+      const d = DEV_SEEDS.stopsone
+      const plan = { ...d, retirementState: 'PA', people: [{ ...d.people[0]!, plannedStop: { year: d.startCalendarYear, month } }, d.people[1]!] } as ScenarioDraft
+      return planFacts(buildCandidateParams(buildDateInput(plan)!, 0, 1), 0)
+    }
+    expect(limits(tray(stopsIn(7)))).toEqual(['This stress doesn’t raise Pennsylvania’s tax on your pay in your working years.', INSIDE])
+    expect(limits(tray(stopsIn(1)))).toEqual([INSIDE])
+    expect('worksPartOfFirstYear' in stopsIn(1)).toBe(false)
     // The lines ride the row: off in the tray, none; no facts, the spending line alone.
     expect(limits(tray(facts(undefined), { ...START_SETTINGS, on: { ...START_SETTINGS.on, 'higher-taxes': false } }))).toEqual([])
     expect(limits(tray())).toEqual([INSIDE])

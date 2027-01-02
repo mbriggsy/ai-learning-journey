@@ -33,6 +33,7 @@ import {
   type Household,
   type HouseholdYear,
   type OverlayPerson,
+  type WorkedMonths,
   type WorkingYearCheckTerms,
   type WorkingYearOutsideIncome,
   type WorkingYearProbe,
@@ -47,7 +48,7 @@ import { inheritedLastYear, inheritedRows, inheritedSchedule, type InheritedAcco
 import { householdBenefits } from '@engine/socialSecurityBenefit'
 import { claimStart, firstFullYear, laterStart } from '@engine/birthMonth'
 import { partYearsFor, type PartYear } from '@engine/turning65'
-import { benefitPersonOf, bothAliveYearBenefit, firstYearWithNoPay, monthsWorkedIn, payByYearOf, payInYear, stopYearOf, stopYearOfOffsets, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
+import { benefitPersonOf, bothAliveYearBenefit, firstYearWithNoPay, monthsWorkedIn, payByYearOf, payInYear, payShareBefore, stopYearOf, stopYearOfOffsets, survivorYearBenefit, type PersonOffsets } from '@engine/benefitYear'
 import { ENGINE_MAX_DOLLAR, ENGINE_MAX_HORIZON_YEARS, ENGINE_MAX_INFLATION_RATE, ENGINE_MAX_INFLATION_SHIFT, ENGINE_MAX_MOMENT, ENGINE_MAX_TAX_RATE_FACTOR, ENGINE_MIN_INFLATION_RATE } from '@engine/engineDomain'
 import { toCents, workingYearBottomLine } from '@engine/moneyGrain'
 import { framePriceStep, priceShiftFor, type PriceShift } from '@engine/priceIndex'
@@ -780,6 +781,22 @@ const monthsSomeoneWorks = (t: number, offsets: readonly PersonOffsets[], deathO
   return months
 }
 
+/** The months of a split year charged at the working year's cost, for the pay check ({@link WorkedMonths}): `months` of them, with
+ *  `cost` the year's whole W_t and `wages` its pay. Pay that is even over the year goes by the month, and its deposits with it.
+ *  Where a main job ends by then, its pay comes first and all of that person's deposits are in. */
+function workedMonthsIn(t: number, months: number, cost: number, wages: readonly number[], params: SimulationParams, accumulation: AccumulationParams, offsets: readonly PersonOffsets[], deathOffsets: readonly number[], allAlive: boolean): WorkedMonths {
+  const share = months / MONTHS_A_YEAR
+  const paidBefore = params.people.map((p) => payShareBefore(p, t, months))
+  const ownDeposits = ownDepositsForYear(t, accumulation, offsets, deathOffsets, params.people, params.overlay?.medicareOnsetSimYear, paidBefore.map((x) => (x === undefined ? share : 1)))
+  return {
+    share,
+    pay: wages.reduce((sum, pay, i) => sum + pay * (paidBefore[i] ?? share), 0),
+    ownDeposits,
+    cost: cost * share,
+    kept: allAlive ? (accumulation.workingYearLeftOverSavedReal ?? 0) : 0,
+  }
+}
+
 /** What a budget charges whole in the year a stop splits: its lines that end or repeat. Their years count from the stop ("for 10
  *  years", "every 8 years"), so a first one by the month would lose part of it for good: rosy. What every year charges goes by
  *  the month. Read off the profiles: what year 0 holds above the lowest year. */
@@ -1247,6 +1264,10 @@ export function cashTermsForYear(
         // A year between charges the full retirement spending on both tracks, as every working year charges its whole cost
         // (R10): the essentials-only date reads late, the careful side. The premiums are held whole after a death.
         workingYearCost: yearCost(),
+        // What the months charged at that cost leave is spent, never carried past the stop.
+        ...(monthsAtCost > 0 && monthsAtCost < MONTHS_A_YEAR
+          ? { workedMonths: workedMonthsIn(t, monthsAtCost, workingYearCostForYear(params, workingYearCost, allAlive), wagesByPerson, params, accumulation, offsets, deathOffsets, allAlive) }
+          : {}),
         // The state tax on pay earned in the months the working year's cost, which holds it, does not charge.
         ...(between && taxesPayByClass(params.overlay?.retirementState)
           ? { stateTaxedPay: payrollWages.reduce((sum, pay, i) => sum + (monthsAtCost === 0 || pay === 0 ? pay : (pay * Math.max(0, monthsWorkedIn(offsets[i]!, t) - monthsAtCost)) / monthsWorkedIn(offsets[i]!, t)), 0) }
@@ -1591,6 +1612,7 @@ function typedStickyAtYearZero(budget: CompiledBudget): number {
  *    low: a short year's draw reads small, the rosy direction, and a saved left over's credit reads
  *    large by up to the same dollars).
  * Floored at 0 per person. Whole-dollar streams compose exactly. PURE, draw-free (CRN-safe).
+ * `shareOf`, by person: the part of each one's year asked for. Absent: all of it.
  */
 export function ownDepositsForYear(
   t: number,
@@ -1599,6 +1621,7 @@ export function ownDepositsForYear(
   deathOffsets: readonly number[],
   people: readonly PersonInputs[],
   medicareOnsetSimYear?: readonly number[],
+  shareOf?: readonly number[],
 ): number {
   const year = contributionsForYear(t, accumulation, offsets, deathOffsets, people, medicareOnsetSimYear)
   const employerHsa = accumulation.employerHsaByPerson
@@ -1609,10 +1632,11 @@ export function ownDepositsForYear(
     const match = accumulation.contributionsByPerson[i]?.employerMatch?.[t] ?? 0
     const hsa = year.hsaByPerson[i] ?? 0
     const employerHsaShare = hsa > 0 ? (employerHsa?.[i]?.[t] ?? 0) : 0
-    own += Math.max(
+    const dollars = Math.max(
       0,
       (year.taxableByPerson[i] ?? 0) + ((year.pretaxByPerson[i] ?? 0) - match) + (year.rothByPerson[i] ?? 0) + (hsa - employerHsaShare),
     )
+    own += shareOf === undefined ? dollars : dollars * shareOf[i]!
   }
   return own
 }

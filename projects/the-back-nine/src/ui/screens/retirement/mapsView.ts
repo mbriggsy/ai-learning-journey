@@ -55,7 +55,7 @@ import { stillHeld } from './analysisRuns'
 import type { LedgerYearRow } from '@shared/model'
 import { ROUGH_WINDOW_YEARS } from '@engine/reference/roughSequence'
 import { copy, slots } from '../../copy'
-import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeWords, runOneTimeMixOf, type TableMeta } from '../../workbench/tableRun'
+import { coverBeforeMedicareName, ONE_TIME_WORDS, oneTimeItemName, oneTimeWords, runOneTimeMixOf, spendingAsEntered, type TableMeta } from '../../workbench/tableRun'
 import { formatTableDollars, inheritedYearNotes, movedBySet, payCheckNotes, rowNotesAt, tableFigure, type TableFigure } from '../../workbench/yearTableChrome'
 import { levelAt } from '../../futureDollars'
 import { futureLines } from '../../futureDollarsWords'
@@ -230,9 +230,7 @@ function pastLossesOffGains(r: LedgerYearRow, meta: Pick<TableMeta, 'pastLossesL
 /** The money out, in the Summary's order: Expenses, the taxes, Planned saving, then income not kept. */
 function outSpecs(meta: TableMeta): LeafSpec[] {
   return [
-    // Year 0's spending is the household's own figure on the full pass, and in a working year on either pass (the
-    // Summary's rule, `cashFlowsView.ts`).
-    { id: 'spending', name: copy.workbenchColSpending, group: 'expenses', read: (r) => r.spending, entered: (r) => meta.track === 'full' || r.workingYear !== undefined },
+    { id: 'spending', name: copy.workbenchColSpending, group: 'expenses', read: (r) => r.spending, entered: (r) => spendingAsEntered(meta, r) },
     { id: 'aca-net', name: coverBeforeMedicareName(meta), group: 'expenses', read: (r) => r.premiums.acaNet },
     // Medicare's figure holds its income surcharge (`premiums.medicare`'s docblock): the surcharge is said in words, never
     // a second node (it would count twice).

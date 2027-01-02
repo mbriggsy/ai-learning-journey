@@ -915,21 +915,22 @@ function roughLeadOf(input: RuleChartInput): RuleRoughLead | null {
   if (input.future !== 'rough') return null
   const p = roughPlacement(input.rows.meta, input.roughYears)
   if (p.k === 0) return null
-  switch (p.stopVsDrop) {
+  // The chart's own first year, which can be the year after the stop.
+  switch (p.kVsDrop) {
     case 'after':
       return { kind: 'after', dropYear: p.dropHistory[0], dropLandsOn: p.dropLandsOn }
     case 'first':
     case 'second':
-      return { kind: p.stopVsDrop, dropYear: p.dropHistory[0], meets: p.stopMeets! }
+      return { kind: p.kVsDrop, dropYear: p.dropHistory[0], meets: p.kMeets! }
     case 'before':
-      return { kind: 'before', dropYear: p.dropHistory[0], meets: p.stopMeets!, dropLandsOn: p.dropLandsOn }
+      return { kind: 'before', dropYear: p.dropHistory[0], meets: p.kMeets!, dropLandsOn: p.dropLandsOn }
     case 'past':
       return { kind: 'past', years: input.roughYears.years, windowEndsIn: p.windowEndsIn }
   }
 }
 
-/** The chart starts in a still-working plan's own stop year (U10's B-H5): the lane's own `stopYear` (its answer's, never a
- *  what-if lever's) is the chart's first year, and it is a date, or the window's last year where the style was read and
+/** The chart starts in a still-working plan's own stop year (U10's B-H5), or the year after it where that year has pay in it
+ *  (`firstRetiredYear`): the lane's own `stopYear` (its answer's, never a what-if lever's) gives the chart's first year, and it is a date, or the window's last year where the style was read and
  *  finds none (`RuleLaneMeta.yearFromStyle`), or the stop they typed. A window's last year the style did not pick says itself in the notes. */
 const atOwnDate = (input: RuleChartInput, from: number): boolean => {
   const { meta } = input.rows
@@ -947,7 +948,7 @@ function stillWorkingLead(input: RuleChartInput, from: number, rule: string, pai
   if (!atOwnDate(input, from)) return null
   const { meta } = input.rows
   const stop = stopTimesOf(meta)!
-  if (meta.route === 'typed') return slots.rdRuleStartYear(stop, rule, pair, { kind: 'typed' }, roughLeadOf(input))
+  if (meta.route === 'typed') return slots.rdRuleStartYear(stop, rule, pair, { kind: 'typed' }, roughLeadOf(input), meta.noPayFrom ?? null)
   if (!meta.yearFromStyle) {
     if (input.enteredWhy === null) return null
     return slots.rdRuleStartYear(stop, rule, pair, { kind: 'entered', track: meta.track, why: input.enteredWhy }, roughLeadOf(input))
@@ -970,7 +971,7 @@ function stopYearLines(input: RuleChartInput, from: number, rule: string): strin
   const s = input.settings
   const calculated = s.style === 'guardrails' && s.startingRate === 'calculated'
   return [
-    slots.rdRuleStopSavings(stopTimesOf(input.rows.meta)!, formatDeltaDollar(startTotal(rough)), formatDeltaDollar(startTotal(steady))),
+    slots.rdRuleStopSavings(stopTimesOf(input.rows.meta)!, formatDeltaDollar(startTotal(rough)), formatDeltaDollar(startTotal(steady)), input.rows.meta.noPayFrom ?? null),
     ...(calculated ? [slots.rdRuleStopSavingsCheck(rule, input.self, from)] : []),
   ]
 }

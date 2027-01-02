@@ -243,6 +243,8 @@ export interface StressViewInput {
   readonly styled?: StyledReading | StyledWhatIf
   /** The plan's age in years (`yearsSincePlanBuilt`): a stop year it has passed reads in the past. */
   readonly planClockYears: number
+  /** The year they entered for a first stop that passed before the plan's first year (`BandPlanClockAnchor.passedStop`). */
+  readonly passedStop?: number
   readonly offers: StressOffers
   /** The settings the bars ran (the committed ones, never the tray's pending edits). */
   readonly committed: StressSettings
@@ -442,15 +444,16 @@ export function stressView(input: StressViewInput): StressPageView {
   // what-if sets itself is still true of it.
   const heldYear = input.whatIf?.loading === true && !input.whatIf.setsStop
   if (plan.kind === 'offset' && !heldYear) {
-    const { caption, note } = ringFace(plan, readWith, startCalendarYear, input.planClockYears, input.last)
+    const { caption, note } = ringFace(plan, readWith, startCalendarYear, input.planClockYears, input.last, input.passedStop)
+    const passed = input.passedStop !== undefined && plan.reading.offsetYears === 0
     // A what-if that sets its own stop year stands apart from your plan's date, so nothing here speaks of that date.
     const stop = input.whatIf?.setsStop === true || (styled !== undefined && !onWhatIf) ? null : enteredStopWords(input.enteredStop)
     // Read with the style, the bars stop in the year the answer itself gives.
     if (styled?.kind === 'working') {
-      readsAt.push(styled.stop.basis !== 'window-last' ? slots.stressReadsAt(caption) : styled.state === 'none-with' ? slots.stressReadsAtNoDateWith(caption, styleNameOf(styled.style)) : slots.stressReadsAtNoDate(caption))
+      readsAt.push(styled.stop.basis !== 'window-last' ? slots.stressReadsAt(caption, false, passed) : styled.state === 'none-with' ? slots.stressReadsAtNoDateWith(caption, styleNameOf(styled.style)) : slots.stressReadsAtNoDate(caption))
     } else if (input.whatIf?.setsStop === true) readsAt.push(slots.stressReadsAtLever(caption))
     else if (onWhatIf && input.noDate && stop === null) readsAt.push(slots.stressReadsAtNoDateWhatIf(caption, input.noDateWith ?? null))
-    else readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop, onWhatIf) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption))
+    else readsAt.push(stop !== null ? slots.stressEnteredStop(caption, stop, onWhatIf) : input.noDate ? slots.stressReadsAtNoDate(caption) : slots.stressReadsAt(caption, false, passed))
     if (stop !== null && input.enteredStop?.styleDatedElsewhere === true) readsAt.push(slots.stressNoBarAtDate(stop.rule))
     // The essentials line, and who stops after the year the caption names, as they stand under the ring.
     if (note !== undefined) readsAt.push(note)

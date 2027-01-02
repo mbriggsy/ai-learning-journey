@@ -39,7 +39,7 @@ import { copy, slots, type CopyKey } from '../copy'
 import { formatEnteredDollar } from '../money'
 import { setSourceWords } from '../setWithdrawalWords'
 import { levelAt } from '../futureDollars'
-import { coverBeforeMedicareName, type TableMeta, type TablePerson } from './tableRun'
+import { coverBeforeMedicareName, spendingAsEntered, type TableMeta, type TablePerson } from './tableRun'
 
 /** One printed figure: the field's own value, and how it prints. */
 export interface TableFigure {
@@ -171,9 +171,7 @@ function columnSpecs(meta: TableMeta, rows: readonly LedgerYearRow[]): ColumnSpe
     group: 'out',
     header: copy.workbenchColSpending,
     always: true,
-    // Year 0's spending is the household's own figure on the full pass, and in a working year on either pass (the
-    // engine prints W there, `simulate.ts`'s ledger row); the floor pass's essentials after work are the tool's.
-    lines: [{ label: '', read: (r) => r.spending, sign: '', enteredInYear0: (r) => meta.track === 'full' || r.workingYear !== undefined }],
+    lines: [{ label: '', read: (r) => r.spending, sign: '', enteredInYear0: (r) => spendingAsEntered(meta, r) }],
   })
   specs.push({ id: 'income-tax', group: 'out', header: copy.workbenchColIncomeTax, always: true, lines: [{ label: '', read: (r) => r.taxPaid, sign: '' }] })
   specs.push({

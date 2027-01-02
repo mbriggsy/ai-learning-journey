@@ -155,6 +155,9 @@ describe('whose pay, in which year', () => {
     const h: Household = { people, deposits: [{ pretax: flat(24_000) }, { pretax: flat(11_000) }], premiums: [6_000, 0], laterStop: { personIndex: 0, years: 2, coversBoth: true } }
     const params = buildCandidateParams(inputOf(h), 2, 1)
     expect([0, 2, 4].map((t) => committedIncomeForYear(params, t).ongoingTaxable)).toEqual([189_000, 120_000, 0])
+    // Stops in July and in April: 6 months of 80,000 − 11,000 beside the 120,000, then 3 months of 120,000.
+    const byMonth = buildCandidateParams({ ...inputOf(h), stopYearMonthsByPerson: [3, 6] }, 2, 1)
+    expect([0, 2, 4, 5].map((t) => committedIncomeForYear(byMonth, t).ongoingTaxable)).toEqual([189_000, 154_500, 30_000, 0])
   })
 })
 

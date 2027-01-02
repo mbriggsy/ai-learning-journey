@@ -43,7 +43,7 @@ import { buysToday, futureLines, wordsOn } from '../../futureDollarsWords'
 import { styleName } from '../../spendingStyleName'
 import { formatDeltaDollar } from '../../money'
 import { priceFrameYear } from '@engine/priceIndex'
-import { priceFrameOfMeta, answerOnEssentials, coverBeforeMedicareName, enteredStopWords, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
+import { priceFrameOfMeta, answerOnEssentials, coverBeforeMedicareName, enteredStopWords, lastStopYear, spendingAsEntered, oneTimeItemName, oneTimeWords, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { composeYearTable, inheritedYearNotes, lifespansLine, movedBySet, payCheckNotes, purchaseNote, tableFigure, type SourceKeyEntry, type TableLine } from '../../workbench/yearTableChrome'
 import { composePaired, orderPairedColumns, type PairedColumnId, type PairedFigure } from '../../workbench/railChrome'
 import { netWorthTab, type NetWorthChart, type NetWorthColumn, type NetWorthInput } from './netWorthTab'
@@ -447,9 +447,7 @@ function summarySpecs(meta: TableMeta, rows: readonly LedgerYearRow[], paid: Led
           header: copy.cashFlowsGroupExpenses,
           drill: 'expenses',
           fields: [
-            // Year 0's spending is the household's own figure on the full pass, and in a working year on either pass (the
-            // year table's rule, `yearTableChrome.ts`).
-            { id: 'spending', header: copy.workbenchColSpending, read: (r) => r.spending, after: priced((y) => y.spendingPaid), zeroFromRunOut: true, always: true, entered: (r) => !asPaid(r) && (meta.track === 'full' || r.workingYear !== undefined) },
+            { id: 'spending', header: copy.workbenchColSpending, read: (r) => r.spending, after: priced((y) => y.spendingPaid), zeroFromRunOut: true, always: true, entered: (r) => !asPaid(r) && spendingAsEntered(meta, r) },
             // Gap 4's U10: the part of Spending that is loan payments, the row's own field (written only in a year a loan is
             // charged, so a plan with none never draws the column: the header's empty-column law). Year 0's is the
             // household's own payments, exact as the Spending that holds it.
@@ -1109,7 +1107,7 @@ function ownCoverYear(meta: TableMeta, r: LedgerYearRow): boolean {
  *  each kind (U10's second read, D-W8): the stopped one's own cover before Medicare, then their Medicare. Savings pay both.
  *  No Medicare note where its first year doesn't read that way: a year priced on the Marketplace for the worker too, more than
  *  one worker or none stopped, a year the money runs out, a bill pay covered, or a worker charged Medicare too (U6: a later
- *  job with no cover), whose bill is in the same figure. */
+ *  job with no cover; or the year their own work stops in, partway through it), whose bill is in the same figure. */
 function premiumsWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): readonly { readonly t: number; readonly note: string }[] {
   const noteOn = (r: LedgerYearRow, words: typeof slots.cashFlowsRowMedicareWhileWorking) => {
     const who = whoWorks(meta, r)
@@ -1120,7 +1118,7 @@ function premiumsWhileWorking(meta: TableMeta, rows: readonly LedgerYearRow[]): 
   const working = rows.filter((r) => r.workingYear !== undefined && paysPremiums(r))
   const own = working.find((r) => ownCoverYear(meta, r))
   const medicare = working.find((r) => !ownCoverYear(meta, r))
-  const workerCharged = meta.lastStop?.medicareFrom
+  const workerCharged = meta.lastStop?.medicareFrom ?? lastStopYear(meta)
   const medicareAlone =
     medicare !== undefined && medicare.premiums.acaNet === 0 && medicare.acaIncome === undefined && !(workerCharged !== undefined && meta.startCalendarYear + medicare.t >= workerCharged)
   return [...(own !== undefined ? noteOn(own, slots.cashFlowsRowCoverWhileWorking) : []), ...(medicareAlone ? noteOn(medicare, slots.cashFlowsRowMedicareWhileWorking) : [])]

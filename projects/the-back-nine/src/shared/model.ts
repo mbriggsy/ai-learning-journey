@@ -1394,7 +1394,7 @@ export interface LedgerWorkingYear {
   readonly taxOnOutsideIncome: number
   /** The household's own deposits (the employer's match is not the household's money). */
   readonly ownDeposits: number
-  /** What the working year costs (W, survivor-adjusted). */
+  /** What the working year costs (W, survivor-adjusted), and in a year split at a stop what its worked months leave and spend. */
   readonly workingYearCost: number
   /** The year's loan payments, their own line beside W and never scaled by the survivor share (gap 4's U12, KTD8):
    *  the check's {@link SimulationParams.loanPaymentsReal} at this year. PRESENT only in a year a loan is charged, so a

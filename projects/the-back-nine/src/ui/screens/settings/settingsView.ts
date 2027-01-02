@@ -32,7 +32,7 @@ import { afterCostsPct, ratesLineOf } from '../../ownRatesLine'
 import { owesDeductedAnswer } from '@intake/accountForm'
 import { holdsOwnRates, investingCostOf, marketBeforeCosts, marketFor, withoutMinusZero } from '@intake/ownRates'
 import { homeSaleExclusion, niit, solverAssumedHeirBracket } from '@engine/constants'
-import { spendsFromFirstStop, laterPremiumsMissing } from '@intake/laterStop'
+import { spendsFromFirstStop, laterPremiumsMissing, typedStopsFor } from '@intake/laterStop'
 import { blendedMix } from '@intake/householdMix'
 import { budgetGoverns } from '@budget/budgetModel'
 import { methodologyArmFor, workingCostValueLine } from '@intake/assumptionLines'
@@ -342,8 +342,9 @@ export function settingsRows(
         values: [],
         lines: [copy[leftOverLineKey(leftOverWords(d), workingYearLeftOverWaitingWords(d))]],
         // The door's verb follows the state: unanswered, answer it; answered, change it; waiting on W, the drawer opens
-        // on W's own question first (the W row's words).
-        ...door(true, {
+        // on W's own question first (the W row's words). None with a first stop entered for this year: the drawer draws no working
+        // year then, so it asks nothing of what one leaves.
+        ...door(typedStopsFor(d)?.firstStop !== 0, {
           kind: 'drawer',
           target: { kind: 'working-cost' },
           label:

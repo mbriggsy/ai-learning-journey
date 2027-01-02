@@ -24,7 +24,7 @@
 import { marketCaption } from '../../workbench/marketWords'
 import { ledgerLaterYears, ledgerRowEndTotal, ledgerRowOpeningSavings, ledgerRowWatchedDollars } from '@engine/sequencing'
 import type { BandFanYear, LedgerAfterRunOut, LedgerYearRow } from '@shared/model'
-import { answerOnEssentials, enteredStopWords, firstRetiredYear, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
+import { answerOnEssentials, enteredStopWords, firstRetiredYear, lastStopYear, stopTimesOf, stopsAlike, type TableMeta } from '../../workbench/tableRun'
 import { formatDeltaDollar } from '../../money'
 import { inEachYearsDollars, inTodaysDollars, levelAt, raisedByYear, raisedReady, raisedRun } from '../../futureDollars'
 import { copy, slots, type EnteredStopPlace, type PlanRunsTo, type RoughStopWords, type SpendPair } from '../../copy'
@@ -324,39 +324,57 @@ export interface RoughPlacement {
   readonly dropLandsOn: readonly [number, number]
   /** The calendar year the window's last history year lands on: from the next year on the market is steady. */
   readonly windowEndsIn: number
-  /** The calendar year work stops in (the first retired year; row one on the all-retired route). */
+  /** The history year row `k` meets, or null where it falls after the window, and that row against the drop: what a chart that
+   *  starts there says. The stop year's own two below part from these only where that year still has pay in it. */
+  readonly kMeets: number | null
+  readonly kVsDrop: RoughAgainstDrop
+  /** The calendar year the last of them stops work in (row one on the all-retired route): the first retired year, or the year
+   *  before it where a stop they entered leaves months of pay in it. */
   readonly stopYear: number
   /** That year is the last of two stops: one of them stopped in an earlier year. */
   readonly lastOfTwo: boolean
   /** The history year the stop year meets, or null where it falls after the window (the market there is steady). */
   readonly stopMeets: number | null
   /** The stop year against the drop: before it, its first or second year, or after it (`past` once the window ends). */
-  readonly stopVsDrop: 'before' | 'first' | 'second' | 'after' | 'past'
+  readonly stopVsDrop: RoughAgainstDrop
+  /** The stop they entered was in a year before the plan's first, with nobody still to stop: that first year is no stop of
+   *  theirs. PRESENT only then. */
+  readonly stopPassed?: true
 }
+
+/** A year of the run against the drop: before it, its first or second year, after it, or past the window's end. */
+export type RoughAgainstDrop = 'before' | 'first' | 'second' | 'after' | 'past'
 
 export function roughPlacement(meta: TableMeta, years: RoughYears): RoughPlacement {
   const k = firstRetiredT(meta)
   const start = meta.startCalendarYear
+  const stopYear = Math.max(start, lastStopYear(meta) ?? start)
   const drop = years.dropStart - years.start
-  const meets = k < years.years ? years.start + k : null
+  const meets = (t: number): number | null => (t < years.years ? years.start + t : null)
+  const against = (t: number): RoughAgainstDrop => (meets(t) === null ? 'past' : t < drop ? 'before' : t === drop ? 'first' : t === drop + 1 ? 'second' : 'after')
   return {
     k,
+    kMeets: meets(k),
+    kVsDrop: against(k),
     startLandsOn: start,
     dropHistory: [years.dropStart, years.dropStart + 1],
     dropLandsOn: [start + drop, start + drop + 1],
     windowEndsIn: start + years.years - 1,
-    stopYear: start + k,
+    stopYear,
     lastOfTwo: meta.lastStop !== undefined,
-    stopMeets: meets,
-    stopVsDrop: meets === null ? 'past' : k < drop ? 'before' : k === drop ? 'first' : k === drop + 1 ? 'second' : 'after',
+    stopMeets: meets(stopYear - start),
+    stopVsDrop: against(stopYear - start),
+    ...(meta.stopPassed === true && meta.lastStop === undefined ? { stopPassed: true as const } : {}),
   }
 }
 
 /** One run's stop in the caption's words. */
 const roughStopOf = (p: RoughPlacement): RoughStopWords =>
-  p.stopMeets === null || p.stopVsDrop === 'past'
-    ? { kind: 'past', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, windowEndsIn: p.windowEndsIn }
-    : { kind: 'meets', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, history: p.stopMeets, drop: p.stopVsDrop }
+  p.stopPassed === true
+    ? { kind: 'stopped' }
+    : p.stopMeets === null || p.stopVsDrop === 'past'
+      ? { kind: 'past', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, windowEndsIn: p.windowEndsIn }
+      : { kind: 'meets', stopYear: p.stopYear, lastOfTwo: p.lastOfTwo, history: p.stopMeets, drop: p.stopVsDrop }
 
 /** The rough, strong and crash markets are scores against the run's average year, so his own growth moves them: said in
  *  their captions while either growth figure is his, or while his fund and adviser costs come off it. Empty on every other plan. */
@@ -374,7 +392,8 @@ export function ownGrowthNote(runs: readonly { readonly meta: Pick<TableMeta, 'o
  * The rough market's caption over the runs shown, keyed per run on k = `firstRetiredT(meta)`. Every run retired from
  * row one (k = 0, the all-retired route or a stop this year): `workbenchRoughWhat` word for word, since history's first
  * year IS its retirement's first. Otherwise `workbenchRoughWhatWorking`: where history's first year and its drop land,
- * and each run's stop year against them; one stop where every run stops in one year, each run's named where they differ
+ * and each run's stop year against them (the year it stops, not k, where a stop they entered is partway through it); one stop
+ * where every run stops in one year, each run's named where they differ
  * (with the line on the gap between them). `where`: `tab` on Analysis's own tabs, `page` elsewhere (Cash Flows, its file).
  */
 export function roughCaption(runs: readonly { readonly name: string; readonly meta: TableMeta }[], years: RoughYears, where: 'tab' | 'page'): string {
@@ -382,7 +401,7 @@ export function roughCaption(runs: readonly { readonly name: string; readonly me
   const own = ownGrowthNote(runs)
   if (placed.every((x) => x.p.k === 0)) return `${slots.workbenchRoughWhat(years.start, years.end, years.years)}${own}`
   const first = placed[0]!.p
-  const apart = new Set(placed.map((x) => x.p.k)).size > 1
+  const apart = new Set(placed.map((x) => x.p.stopYear)).size > 1
   return `${slots.workbenchRoughWhatWorking({
     startYear: years.start,
     endYear: years.end,

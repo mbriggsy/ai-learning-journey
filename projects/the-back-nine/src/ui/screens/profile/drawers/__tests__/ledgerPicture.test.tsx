@@ -10,6 +10,7 @@ import { workingYearLedgerForRun } from '@intake/intakeMap'
 import { confirmedWorkingYearCost } from '@intake/workingYearQuote'
 import { formatMoney } from '@intake/moneyFormat'
 import { ledgerPicture, ledgerUnknownLines } from '@intake/workingYearLedgerRows'
+import { expensesView, goalsView } from '../../profileView'
 import { LedgerPicture } from '../WorkingCostDrawer'
 
 /**
@@ -653,5 +654,17 @@ describe('the money picture — the unknown face (U8)', () => {
 
   it('with nothing missing (the engine refused the run), says so plainly', () => {
     expect(ledgerUnknownLines(DEV_SEEDS.date)).toEqual([copy.workingLedgerUnknownLeadFinal, copy.workingLedgerUnknownRefused])
+  })
+
+  it.each([
+    ['one worker who stops this year', DEV_SEEDS.stopsone, [[0, 10]]],
+    ['one worker whose stop has passed', DEV_SEEDS.stopsone, [[-1, 10]]],
+    ['one of two who stops this year, and the other three years on', DEV_SEEDS.stopscouple, [[0, 6], [3, 1]]],
+  ] as const)('%s: nothing is wrong with their answers, so it says the plan has no full working year before that stop', (_who, seed, stops) => {
+    const people = seed.people.map((p, i) => (stops[i] === undefined ? p : { ...p, plannedStop: { year: seed.startCalendarYear + stops[i][0], month: stops[i][1] } }))
+    const d: ScenarioDraft = { ...seed, people: people as unknown as ScenarioDraft['people'] }
+    const said = 'This shows the full working years before the first stop you entered. Your plan has none.'
+    expect(ledgerUnknownLines(d)).toEqual([said])
+    expect(expensesView(d).cards.concat(goalsView(d, false).cards).find((c) => c.id === 'money-picture')!.note).toBe(said)
   })
 })

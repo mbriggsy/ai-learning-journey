@@ -55,9 +55,12 @@ function typedLead(track: Extract<DateTrackOutcome, { kind: 'at-typed-stop' }>, 
   const word = outcomeWord(track.outcomeState, 'as-entered')
   // The engine never hands a typed track with no reading: every state it can carry has its word.
   if (word === null) throw new Error('dateHero: a typed stop with no outcome word')
-  const { offsetYears, quantizedLowerBound } = track.atStop
-  return slots.typedLead(word, dateOddsText(quantizedLowerBound), anchor !== undefined && offsetHasPassed(offsetYears, anchor.yearsSincePlanBuilt) ? anchor.startCalendarYear + offsetYears : null)
+  return slots.typedLead(word, dateOddsText(track.atStop.quantizedLowerBound), anchor === undefined ? null : passedStopYear(track.atStop.offsetYears, anchor))
 }
+
+/** The year of the first stop they entered, where it has passed: before the plan's first year, or since the plan was built. */
+export const passedStopYear = (offsetYears: number, anchor: BandPlanClockAnchor): number | null =>
+  anchor.passedStop ?? (offsetHasPassed(offsetYears, anchor.yearsSincePlanBuilt) ? anchor.startCalendarYear + offsetYears : null)
 
 /** A found date named inside a sentence beside another one the sentence or the line above it names in full, as {@link
  *  heroLead} does: its calendar year alone ("around 2035"), or "today" at offset 0 on any plan clock. */

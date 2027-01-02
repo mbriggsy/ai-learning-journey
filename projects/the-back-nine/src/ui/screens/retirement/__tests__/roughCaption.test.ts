@@ -105,7 +105,7 @@ describe('roughCaption, k = 0: today’s sentence word for word', () => {
 describe('roughCaption, a plan still working (k > 0)', () => {
   it('k = 9 (`date` and `dateguardrails` at 2035): history’s 1966 falls in 2026, the drop on 2033 and 2034, the stop year in 1975 after it', () => {
     const p = roughPlacement(dated(2035), YEARS)
-    expect(p).toEqual({ k: 9, startLandsOn: 2026, dropHistory: [1973, 1974], dropLandsOn: [2033, 2034], windowEndsIn: 2055, stopYear: 2035, lastOfTwo: false, stopMeets: 1975, stopVsDrop: 'after' })
+    expect(p).toEqual({ k: 9, kMeets: 1975, kVsDrop: 'after', startLandsOn: 2026, dropHistory: [1973, 1974], dropLandsOn: [2033, 2034], windowEndsIn: 2055, stopYear: 2035, lastOfTwo: false, stopMeets: 1975, stopVsDrop: 'after' })
     expect(roughCaption([{ name: 'Your plan', meta: dated(2035) }], YEARS, 'tab')).toBe(
       `${HEAD} The 1973–74 stock market drop lands on 2033 and 2034. You stop working in 2035 (history’s 1975), after the drop. ${TAIL}`,
     )

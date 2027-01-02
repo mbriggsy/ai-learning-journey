@@ -1347,6 +1347,8 @@ describe('stops they typed: the answer leads with the odds at that stop', () => 
   it.each([
     [0, 'Off track with your Guardrails: if you stop when you plan to, your money lasts in 2 of 10 futures, as without it. But about 1 more of 100 run out.'],
     [3, 'Off track with your Guardrails: if you stop when you plan to, your money lasts in 6 of 10 futures. Without it, 5 of 10.'],
+    // The one year whose two words part: 71 futures in 100 held with the style, 62 without it.
+    [4, 'Borderline with your Guardrails: if you stop when you plan to, your money lasts in 7 of 10 futures. Without it, 6 of 10.'],
     [9, 'On track with your Guardrails: if you stop when you plan to, your money lasts in 9 of 10 futures, as without it. But about 9 fewer of 100 run out.'],
   ])('with a style, %i years out: the count is the style’s, against the one without it', (stop, lead) => {
     const h = hosts(atTypedStop(STYLED, stop))
@@ -1375,6 +1377,10 @@ describe('stops they typed: the answer leads with the odds at that stop', () => 
     const h = hosts(unread)
     expect(datesIn({ ...h, card: { ...h.card, view: null } })).toEqual([])
     expect(h.ruleDate!.line).toBe('Your odds with Guardrails: not worked out.')
+    // Beside a what-if that drops the style: the cell, and the same words aloud.
+    const beside = probability(unread, { whatIf: { pick: 'new', bundle: [lever(null)], view: landedPair(pairOf(STYLED), 'none') } })
+    expect(beside.metrics.difference).toBe('These differ only in how spending reacts to the markets. Your odds with Guardrails: not worked out.')
+    expect(datesIn(beside.metrics)).toEqual([])
   })
 
   it('opened after that stop: the lead says it has passed', () => {
@@ -1382,5 +1388,36 @@ describe('stops they typed: the answer leads with the odds at that stop', () => 
     const snapshot: MemoryModelSnapshot = { draft: answer.draft, answer, solve: { kind: 'idle' }, spend: { kind: 'idle' }, refiguring: false, runningInWorker: false }
     expect(pinnedLines(snapshot, 2027).lead, 'the year itself is not past').toBe('Off track: if you stop when you plan to, your money lasts in about 3 of 10 futures.')
     expect(pinnedLines(snapshot, 2028).lead).toBe('Off track: the stop you planned for 2027 has passed. With that stop, your money lasts in about 3 of 10 futures.')
+  })
+
+  /** The plan starts in a year after a stop it holds: Alex's was May 2024, and Sam's is `sam`. */
+  const moved = (recorded: ModelAnswer, sam: number): ModelAnswer => {
+    const answer = answered(atTypedStop(recorded, 0))
+    const stops = [{ year: 2024, month: 5 }, { year: sam, month: 1 }]
+    const people = answer.draft.people.map((p, i) => ({ ...p, plannedStop: stops[i] })) as unknown as typeof answer.draft.people
+    return { ...answer, draft: { ...answer.draft, people, laterStop: { personIndex: 1, years: sam - 2026, coversBoth: true } } } as ModelAnswer
+  }
+
+  it('a stop from before the plan’s first year: every host says it has passed, by the year they entered, and none calls the first year their stop', () => {
+    for (const [recorded, lead] of [
+      [UNSTYLED.working, 'Off track: the stop you planned for 2024 has passed. With that stop, your money lasts in about 2 of 10 futures.'],
+      [STYLED, 'Off track with your Guardrails: the stop you planned for 2024 has passed. With that stop, your money lasts in 2 of 10 futures, as without it. But about 1 more of 100 run out.'],
+    ] as const) {
+      const h = hosts(moved(recorded, 2031))
+      expect([h.intro.lead, h.pinned.lead]).toEqual([lead, lead])
+      expect([h.ring.caption, h.ring.note]).toEqual(['if one of you had stopped in 2024', 'Sam will stop in 2031.'])
+      expect(h.reserve.leads.every((l) => l.includes('the stop you planned for 2024 has passed')), 'the room held').toBe(true)
+      // No bar is theirs, and the other bars don't move a stop that has passed.
+      expect(h.odds!.series.flatMap((s) => s.columns.filter((c) => c.isCrown))).toEqual([])
+      expect(JSON.stringify(h.odds)).not.toMatch(/Your stop|the stop you planned|Each bar moves both/)
+      expect(JSON.stringify(h.odds), '[test setup] the first year’s own bar is drawn').toContain('Stopping in 2026')
+    }
+    const facts = probability(moved(STYLED, 2031)).facts!
+    expect(facts.map((g) => g.heading)).toEqual(['Your plan, with Guardrails: about 2 of 10 futures'])
+    expect(JSON.stringify([facts, hosts(moved(STYLED, 2031)).ruleDate])).not.toMatch(/[Ss]topping in/)
+  })
+
+  it('two stops still to come: the chart says each bar moves both', () => {
+    expect(hosts(atTypedStop(UNSTYLED.working, 3)).odds!.notes).toContain('Each bar moves both of your stops by the same number of years.')
   })
 })

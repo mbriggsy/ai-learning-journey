@@ -4,10 +4,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import { buildCandidateParams } from '@engine/dateSearch'
-import { buildDateInput, missingRequiredFacts, workingYearWindowTopParams } from '@intake/intakeMap'
-import { laterJobMissing, laterStopFor, laterStopSaved, stopAgeMissing, stopAgesOwed, typedStopsFor } from '@intake/laterStop'
+import { simulate } from '@engine/simulate'
+import { buildDateInput, missingRequiredFacts, workingYearLedgerForRun, workingYearWindowTopParams } from '@intake/intakeMap'
+import { jobOverFrom, laterJobMissing, laterStopFor, laterStopSaved, runAfterFirstStop, stopAgeMissing, stopAgesOwed, typedStopsFor, worksPastFirstStop } from '@intake/laterStop'
+import { planForOne } from '@intake/planForOne'
+import { applyToStored, savedForOne } from '@intake/applyForOne'
+import { applyBundle } from '@intake/whatIf'
 import { validateDraft } from '@intake/sanity'
-import type { PlannedStop } from '@shared/model'
+import type { BudgetLineItem, EnteredAccount, PlannedStop, WhatIfAccountV24, WhatIfLeverV6 } from '@shared/model'
 import type { ScenarioDraft } from '@store/memoryModel'
 import { DEV_SEEDS } from '../../ui/devSeeds'
 import { everyMissingFact } from '../../ui/missingFactDoors'
@@ -192,6 +196,7 @@ describe('the ages on the run’s input', () => {
     expect(faults(d)).toEqual(passed)
     expect(faults(byMonth([2, 1], [-1, 12])), 'last December').toEqual(passed)
     expect([faults(typed(2, 0)), faults(byMonth([2, 1], [0, 1]))], 'a stop this year is no fault').toEqual([[], []])
+    expect(faults({ ...d, passed: { personIndex: 1, year: d.startCalendarYear, started: false } }), 'nobody asks it of someone who has passed away').toEqual([])
   })
 
   it('the working-year picture ends before the first stop, and there is none with a stop this year', () => {
@@ -208,5 +213,118 @@ describe('the ages on the run’s input', () => {
     if (!moved.ok) throw new Error('expected the move to build')
     expect('plannedStop' in moved.draft.people[1]!).toBe(false)
     expect([stopAgesOwed(moved.draft), typedStopsFor(moved.draft)?.firstStop]).toEqual([false, 6])
+  })
+})
+
+/** T6 and T8 once the first stop has come: the one who works on is on the later job they entered, never back on the main job's pay. */
+describe('the first stop has come, and the run has no later stop to read', () => {
+  const seed = DEV_SEEDS.stopscouple
+  const now = seed.startCalendarYear
+  const SAM_401K: EnteredAccount = { id: 'sam-401k', ownerIndex: 1, kind: '401k', valueToday: 50_000, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 }, annualContribution: 9_000, employerMatchAnnual: 3_000, depositSteps: [{ fromYear: now + 1, annualContribution: 12_000 }] }
+  /** Alex's stop and Sam's, each as years from the plan's first and a month. Sam earns $85,000, then $20,000 a year from Alex's stop. */
+  const stops = (alex: readonly [number, number], sam: readonly [number, number], more: Partial<ScenarioDraft> = {}): ScenarioDraft => ({
+    ...seed,
+    people: seed.people.map((p, i) => ({ ...p, paySteps: [{ fromYear: now + 1, payReal: 99_000 }], plannedStop: { year: now + [alex, sam][i]![0], month: [alex, sam][i]![1] } })) as unknown as ScenarioDraft['people'],
+    enteredAccounts: [...seed.enteredAccounts, SAM_401K],
+    laterStop: { personIndex: 1, years: 1, payReal: 20_000, coversBoth: true },
+    ...more,
+  })
+  /** Alex has passed away, and the marketplace prices have been entered again for one person. */
+  const passedAway = (d: ScenarioDraft): ScenarioDraft => {
+    const marked: ScenarioDraft = { ...d, passed: { personIndex: 0, year: now, started: false } }
+    return savedForOne(marked, marked, 'health')
+  }
+  const runOf = (d: ScenarioDraft, offset = buildDateInput(d)!.typedFirstStop!) => buildCandidateParams(buildDateInput(d)!, offset, 1)
+  const owed = (d: ScenarioDraft) => missingRequiredFacts(d).map((f) => f.labelKey)
+  const costOf = (d: ScenarioDraft) => runOf(d).overlay!.accumulation!.workingYearCostReal
+
+  it('Alex stopped last December and Sam stops this December: Sam’s 11 months are at $20,000 a year, with no deposit', () => {
+    const d = stops([-1, 12], [0, 12])
+    const run = runOf(d)
+    expect(run.people.map((p) => [p.earnedIncomeReal, p.stopYearMonths, p.paySteps])).toEqual([[95_000, undefined, undefined], [20_000, 11, undefined]])
+    expect(run.overlay!.accumulation!.contributionsByPerson).toEqual([{}, {}])
+    expect(planForOne(d), 'the saved plan is every page’s, and the what-ifs’').toBe(d)
+    expect(jobOverFrom(d, 1), 'a change of the main job’s pay this year never comes').toBe(now)
+  })
+
+  it('only there: two stops in one year, a last stop still to come, and both passed keep the plan as it is', () => {
+    for (const d of [stops([0, 6], [0, 12]), stops([-1, 12], [1, 12]), stops([0, 6], [1, 12]), stops([-2, 1], [-1, 12])]) expect(runAfterFirstStop(d)).toBe(d)
+    for (const d of Object.values(DEV_SEEDS)) if (!d.people.some((p) => p.plannedStop !== undefined)) expect([worksPastFirstStop(d), runAfterFirstStop(d)]).toEqual([undefined, d])
+    const sameJob = stops([-1, 12], [0, 12], { laterStop: { personIndex: 1, years: 1, coversBoth: true } })
+    expect(runAfterFirstStop(sameJob)).toBe(sameJob)
+    const alexs = stops([-1, 12], [0, 12], { laterStop: { personIndex: 0, years: 1, payReal: 20_000, coversBoth: true } })
+    expect(runOf(alexs).people[1]!.earnedIncomeReal, 'a smaller job saved for Alex is not Sam’s').toBe(85_000)
+  })
+
+  // A year: $90,000 of Retirement expenses, against $74,000 for a working year.
+  it('Retirement expenses started at the first stop, so the year costs no less than they do', () => {
+    const first = { personIndex: 1, years: 1, payReal: 20_000, coversBoth: true, spendingStarts: 'first-stop' } as const
+    const at = (more: Partial<ScenarioDraft>, laterStop: ScenarioDraft['laterStop'] = first) => costOf(stops([-1, 12], [0, 12], { annualSpendingReal: 90_000, workingYearCost: { kind: 'entered', amountReal: 74_000, entryPeriod: 'year', stateTaxReading: 'unpriced' }, laterStop, ...more }))
+    expect(at({})).toBe(90_000)
+    expect(at({}, { ...first, spendingStarts: 'second-stop' })).toBe(74_000)
+    expect(at({ annualSpendingReal: 60_000 }), 'never less than a working year').toBe(74_000)
+    expect(at({ workingYearCost: { kind: 'entered', amountReal: 74_000, entryPeriod: 'year', stateTaxReading: 'unpriced', premiumsReal: 6_000 } }), 'the health premiums are not in them').toBe(96_000)
+    const { payReal: _pay, ...sameJob } = first
+    expect(at({}, sameJob), 'on the same job too').toBe(90_000)
+    // 3.07% of $20,000.
+    expect(at({ retirementState: 'PA', workingYearCost: { kind: 'entered', amountReal: 74_000, entryPeriod: 'year', stateTaxReading: 'class-based' } })).toBeCloseTo(90_614, 6)
+  })
+
+  it('line by line: a car every 8 years counts an eighth, and a line for that year alone is charged at the stop', () => {
+    const line = (id: string, annualAmountReal: number, more: Partial<BudgetLineItem> = {}): BudgetLineItem => ({ id, label: id, category: 'food', tier: 'essentials', annualAmountReal, startYear: 0, ...more })
+    const budget = [line('living', 60_000), line('travel', 12_000, { tier: 'discretionary', endYear: 9 }), line('car', 40_000, { everyYears: 8 }), line('roof', 30_000, { endYear: 0 }), line('later', 7_000, { startYear: 5 })]
+    const d = stops([-1, 12], [0, 12], { budget, annualSpendingReal: 145_000, health: { ...seed.health, oopMedicalAnnual: 3_000 }, laterStop: { personIndex: 1, years: 1, payReal: 20_000, coversBoth: true, spendingStarts: 'first-stop' } })
+    // 60,000 + 12,000 + 40,000 ÷ 8 + 3,000 of medical costs.
+    expect(costOf(d)).toBe(80_000)
+  })
+
+  it('marking Alex retired once that stop has come never raises the odds: Sam is not back at $85,000', () => {
+    const d = { ...seed, people: seed.people.map((p, i) => ({ ...p, plannedStop: i === 0 ? { year: now, month: 5 } : { year: now + 3, month: 1 } })) as unknown as ScenarioDraft['people'] }
+    const form = personFormFrom(d, 0)
+    const marked = buildPerson(d, 0, form, { ...form, workStatus: 'retired', retirementAge: d.people[0].currentAge! })
+    if (!marked.ok) throw new Error('expected a Save')
+    expect(owed(marked.draft), 'Retirement expenses have started, so a working year’s cost is asked again').toContain('profileWorkingCostName')
+    const answered: ScenarioDraft = { ...marked.draft, workingYearCost: seed.workingYearCost!, health: { ...marked.draft.health, employerPlanCoversRetiredMember: true } }
+    const odds = (plan: ScenarioDraft): number => {
+      const input = buildDateInput(plan)!
+      const res = simulate(buildCandidateParams(input, input.typedFirstStop!, 400), seed.seed!)
+      if (res.indeterminate || res.infeasible) throw new Error('no reading')
+      return res.distribution.survivalFraction
+    }
+    expect(answered.people[1]!.earnedIncomeReal).toBe(20_000)
+    expect(odds(answered)).toBeLessThanOrEqual(odds(d))
+  })
+
+  it('Alex has passed away, in the year of that stop or later: Sam is on the smaller job in the plan for one', () => {
+    const pay = (d: ScenarioDraft) => runOf(passedAway(d)).people.map((p) => p.earnedIncomeReal)
+    expect([pay(stops([-1, 12], [3, 1])), pay(stops([0, 6], [3, 1])), pay(stops([-1, 12], [0, 12]))]).toEqual([[20_000], [20_000], [20_000]])
+    expect(pay(stops([1, 1], [3, 1])), 'Alex’s stop had not come: Sam is still at the main job').toEqual([85_000])
+    expect(runOf(passedAway(stops([0, 6], [3, 1]))).overlay!.accumulation!.contributionsByPerson).toEqual([{}])
+    const plan = planForOne(passedAway(stops([0, 6], [3, 1])))
+    expect(plan.people[0]!.earnedIncomeReal, 'what the what-ifs move is as saved').toBe(85_000)
+    expect('laterStop' in planForOne(passedAway(stops([1, 1], [3, 1])))).toBe(false)
+  })
+
+  it('the working year on screen and the left over are read off that same run', () => {
+    // With Alex gone Sam works until January three years on, so there is a picture: one pay, of $20,000.
+    const ledger = workingYearLedgerForRun(passedAway(stops([0, 6], [3, 1])))
+    if (ledger === 'unknown') throw new Error('expected a picture')
+    expect([ledger.year0.comingIn.pay.dollars, ledger.year0.goingOut.ownDeposits.dollars]).toEqual([20_000, 0])
+    // A whole year of Alex's $95,000 and Sam's $20,000 can't pay $110,000 and its taxes, so nothing is left over to count. At Sam's
+    // $85,000 it could.
+    const saved = (cost: number) => buildDateInput(stops([-1, 12], [0, 12], { workingYearCost: { kind: 'entered', amountReal: cost, entryPeriod: 'year', stateTaxReading: 'unpriced' }, workingYearLeftOver: { kind: 'saved', quotedReal: 5_000 } }))!.workingYearLeftOverSavedReal
+    expect([saved(110_000), saved(74_000)]).toEqual([undefined, 5_000])
+  })
+
+  it('with Alex gone, a what-if and the plan after Apply are one run: spending moves the year’s cost in both, and a deposit in neither', () => {
+    const d = passedAway(stops([0, 6], [3, 1], { laterStop: { personIndex: 1, years: 3, payReal: 20_000, coversBoth: true, spendingStarts: 'first-stop' } }))
+    const account: WhatIfAccountV24 = { id: 'new-ira', ownerIndex: 0, kind: 'roth-ira', valueToday: 0, manualBlend: { kind: 'exact', stockPct: 60, bondPct: 40, cashPct: 0 }, annualContribution: 5_000 }
+    const bundle: readonly WhatIfLeverV6[] = [{ kind: 'spending', op: 'total', annualSpendingReal: 90_000 }, { kind: 'new-account', account }]
+    const [tried, saved] = [applyBundle(planForOne(d), bundle, now), applyToStored(d, bundle, now)]
+    if (!tried.ok || !saved.ok) throw new Error('expected both to apply')
+    const input = buildDateInput(tried.draft)!
+    expect(buildDateInput(saved.draft)).toEqual(input)
+    const run = buildCandidateParams(input, 3, 1).overlay!.accumulation!
+    expect([run.workingYearCostReal, run.contributionsByPerson]).toEqual([90_000, [{}]])
   })
 })

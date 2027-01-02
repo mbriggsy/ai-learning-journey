@@ -20,6 +20,8 @@ export interface CareOddsInput {
   readonly without: StressBarRun | null
   readonly startCalendarYear: number
   readonly planClockYears?: number
+  /** As Stress Test's (`StressInput.passedStop`). */
+  readonly passedStop?: number
   readonly last?: LastStopper
   readonly noDate: boolean
   readonly enteredStop: EnteredStopWords | null
@@ -53,10 +55,10 @@ export function careOddsView(input: CareOddsInput): CareOddsView | null {
   const failed = !waiting && other.height === null
   const lines: string[] = []
   if (plan.kind === 'offset') {
-    const { caption, note } = ringFace(plan, 'as-entered', input.startCalendarYear, input.planClockYears, input.last)
+    const { caption, note } = ringFace(plan, 'as-entered', input.startCalendarYear, input.planClockYears, input.last, input.passedStop)
     // "Both" only once both are drawn: a run in flight or failed leaves one bar.
     const both = other.height !== null
-    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop, false, both) : input.noDate ? slots.stressReadsAtNoDate(caption, both) : slots.stressReadsAt(caption, both))
+    lines.push(input.enteredStop !== null ? slots.stressEnteredStop(caption, input.enteredStop, false, both) : input.noDate ? slots.stressReadsAtNoDate(caption, both) : slots.stressReadsAt(caption, both, input.passedStop !== undefined && plan.reading.offsetYears === 0))
     if (note !== undefined) lines.push(note)
   }
   const loading = input.refiguring || waiting || (without.kind === 'ready' && without.updating)

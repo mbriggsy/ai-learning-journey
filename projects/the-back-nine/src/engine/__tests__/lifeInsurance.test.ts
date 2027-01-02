@@ -56,6 +56,8 @@ describe('the payout one future gets', () => {
     // 64 today and stopping at 67: at work in years 0, 1 and 2, so gone from year 3 still pays, and from year 4 does not.
     const job = policy({ ends: 'work' })
     expect([2, 3, 4].map((d) => pays(job, null, [d, 30], stopsAt(67)) !== undefined)).toEqual([true, true, false])
+    // 5 months of work in the year they stop add nothing: a death in that year pays none, the careful side.
+    expect([2, 3, 4].map((d) => pays(job, null, [d, 30], stopsAt(67, { stopYearMonths: 5 })) !== undefined)).toEqual([true, true, false])
     expect([2, 3, 4].map((d) => pays(job, null, [d, 30], stopsAt(68)) !== undefined)).toEqual([true, true, true])
     expect([2, 3].map((d) => pays(job, null, [d, 30], stopsAt(68, { laterPay: { fromAge: 66, payReal: 20_000 } })) !== undefined)).toEqual([true, false])
   })

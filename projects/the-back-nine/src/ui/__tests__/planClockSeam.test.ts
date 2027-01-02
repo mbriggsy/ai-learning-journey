@@ -172,7 +172,7 @@ describe('U17 §S0.1 — ONE exported arrived predicate, consumed (never re-type
       /answerPlanClock\(snapshot, wallCalendarYear\)/,
     )
     expect(read('../bandAnnotations.ts'), 'the answer’s clock is the one mint, over the answer’s own plan').toMatch(
-      /planClockAnchor\(\(answer\.kind === 'headline' \|\| answer\.kind === 'date' \? answer\.draft : draft\)\.startCalendarYear, wallCalendarYear\)/,
+      /const answered = answer\.kind === 'headline' \|\| answer\.kind === 'date' \? answer\.draft : draft\s[\s\S]{0,120}planClockAnchor\(answered\.startCalendarYear, wallCalendarYear\)/,
     )
     const src = read('../screens/tax/strategiesView.ts')
     expect(src, 'the mint is imported, not re-declared').toMatch(/import \{ answerPlanClock, planClockAnchor \} from '\.\.\/\.\.\/bandAnnotations'/)

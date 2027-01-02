@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { draftStopTimes, firstRetiredYear, stopTimesOf, styleLaneFor, tableRequestsOn, tableRunFor } from '../tableRun'
+import { draftRetiredFrom, draftStopTimes, firstRetiredYear, lastStopYear, stopPassedOf, stopTimesOf, styleLaneFor, tableRequestsOn, tableRunFor, spendingAsEntered } from '../tableRun'
 import { retiredRows } from '../../screens/dashboard/snapshotView'
-import { firstRetiredT, withdrawn } from '../../screens/retirement/analysisRuns'
+import { firstRetiredT, roughPlacement, withdrawn } from '../../screens/retirement/analysisRuns'
 import { cashFlowsView, type CashFlowsInput } from '../../screens/retirement/cashFlowsView'
 import { hostReadingFor } from '../whatIfRun'
 import { simulate, steadyFuture } from '@engine/simulate'
@@ -11,7 +11,7 @@ import { DEV_SEEDS } from '../../devSeeds'
 import { copy } from '../../copy'
 import { STYLED_ENTERED, STYLED_WORKING, UNSTYLED } from '../../__tests__/styledAnswers'
 import type { ModelAnswer, ScenarioDraft } from '@store/memoryModel'
-import type { DateSearchOutcome, LaterStop } from '@shared/model'
+import type { DateSearchOutcome, LaterStop, PlannedStop } from '@shared/model'
 
 /**
  * The table's runs and the meta they carry (workbench plan U7, KTD9): each view asks for its own named future, and
@@ -80,6 +80,93 @@ describe('the first year nobody works, where one of them keeps working past the 
     expect(stopTimesOf(meta)).toEqual({ year: meta.stopYear })
     expect(firstRetiredYear(meta)).toBe(meta.stopYear)
     expect(firstRetiredT(meta)).toBe(3)
+  })
+
+  describe('where the stops are entered', () => {
+    const at = (d: ScenarioDraft, i: number, plannedStop: PlannedStop): ScenarioDraft => ({ ...d, people: d.people.map((p, j) => (j === i ? { ...p, plannedStop } : p)) as unknown as ScenarioDraft['people'] })
+    const COUPLE = DEV_SEEDS.stopscouple
+    const Y = COUPLE.startCalendarYear
+    /** One stop year for both of them, each with its own month. */
+    const together = (a: number, b: number) => at(at(DEV_SEEDS.dip, 0, { year: Y + 3, month: a }), 1, { year: Y + 3, month: b })
+
+    it.each<[string, ScenarioDraft, number, number, number | undefined]>([
+      ['both in December', together(12, 12), 3, 3, 4],
+      ['one in January, the other in June', together(1, 6), 3, 3, 4],
+      ['both in January', together(1, 1), 3, 3, undefined],
+      ['the last one in January', COUPLE, 5, 8, undefined],
+      ['the last one in December', at(COUPLE, 1, { year: Y + 8, month: 12 }), 5, 8, 9],
+      ['the first this July, the last years later', at(COUPLE, 0, { year: Y, month: 7 }), 0, 8, undefined],
+    ])('%s: the first year with no one working is the first row with no pay in it', (_what, d, first, last, after) => {
+      const { meta, rows } = runAt(d, first)
+      const paid = rows.filter((r) => r.workingYear !== undefined).map((r) => r.t)
+      expect([meta.stopYear, lastStopYear(meta), meta.noPayFrom]).toEqual([Y + first, Y + last, after === undefined ? undefined : Y + after])
+      expect('noPayFrom' in meta).toBe(after !== undefined)
+      expect(firstRetiredT(meta)).toBe(Math.max(...paid) + 1)
+      expect(retiredRows(rows, meta)[0]!.t).toBe(firstRetiredT(meta))
+      expect(draftRetiredFrom(d, first), 'the same year off the draft').toBe(firstRetiredYear(meta))
+    })
+
+    it('the rough market’s words keep the year work stops, and a chart’s own start reads the year after', () => {
+      const years = { start: 1966, end: 1995, years: 30, dropStart: 1973 }
+      // A stop in the drop's second year, eight years in: the first year with no one working comes after the drop.
+      const { meta } = runAt(at(COUPLE, 1, { year: Y + 8, month: 12 }), 5)
+      expect(roughPlacement(meta, years)).toMatchObject({ stopYear: Y + 8, stopMeets: 1974, stopVsDrop: 'second', k: 9, kMeets: 1975, kVsDrop: 'after' })
+    })
+
+    it('a line’s last year counts from the stop, and one that ended in it is no step in the style’s years', () => {
+      const line = { id: 'line-test', category: 'travel', label: 'Trips', annualAmountReal: 1_000, tier: 'discretionary', startYear: 0 } as const
+      const ends = (month: number, endYear: number) => {
+        const base = DEV_SEEDS.dateguardrails
+        const styled = { ...base, budget: [...(base.budget ?? []), { ...line, endYear }] } as ScenarioDraft
+        const both = [0, 1].reduce<ScenarioDraft>((d, i) => at(d, i, { year: Y + 3, month }), styled)
+        const run = tableRunFor(dated(both, 3))
+        if (run.kind !== 'run' || run.rule === undefined) throw new Error('[test setup] no rule lane')
+        return run.rule.lineEnds.filter((l) => l.name === 'Trips').map((l) => l.lastYear)
+      }
+      expect([ends(12, 5), ends(1, 5)]).toEqual([[Y + 8], [Y + 8]])
+      // Charged for the stop year alone: the style starts the year after a December stop, and that same year after a January one.
+      expect([ends(12, 0), ends(1, 0)]).toEqual([[], [Y + 3]])
+    })
+
+    it('a stop from before the plan’s first year: the run holds it there, and nobody is said to stop in it', () => {
+      const passed = at(COUPLE, 0, { year: Y - 2, month: 5 })
+      const { meta } = runAt(passed, 0)
+      expect(stopTimesOf(meta)).toEqual({ year: Y, passed: true, last: { who: 'Sam', mid: 'Sam', year: Y + 8 } })
+      expect(draftStopTimes(passed, 0)).toEqual(stopTimesOf(meta))
+      expect('passed' in draftStopTimes(passed, 2), 'another year on the chart is no passed stop').toBe(false)
+      // Sam's own stop in the plan's first year comes after Alex's all the same.
+      const samNow = at(passed, 1, { year: Y, month: 7 })
+      const now = runAt(samNow, 0).meta
+      expect(stopTimesOf(now)).toEqual({ year: Y, passed: true, last: { who: 'Sam', mid: 'Sam', year: Y } })
+      expect(draftStopTimes(samNow, 0)).toEqual(stopTimesOf(now))
+      expect(firstRetiredYear(now)).toBe(Y + 1)
+      const bothPassed = at(passed, 1, { year: Y - 1, month: 7 })
+      expect([stopTimesOf(runAt(bothPassed, 0).meta), stopPassedOf(bothPassed)]).toEqual([{ year: Y, passed: true }, { year: Y - 2 }])
+    })
+
+    it('Cash Flows never gives the other one’s Medicare as its own figure in the year the worker stops: that year charges them both', () => {
+      // Alex, 67, covered at work until they stop; Sam, who has stopped, turns 65 next year.
+      const pair = (stop: PlannedStop) => at({ ...DEV_SEEDS.stopsone, health: { ...DEV_SEEDS.stopsone.health, employerPlanCoversRetiredMember: true }, people: [{ ...DEV_SEEDS.stopsone.people[0], birthYear: Y - 67, currentAge: 67 }, { ...DEV_SEEDS.stopsone.people[1], birthYear: Y - 64, currentAge: 64 }] } as unknown as ScenarioDraft, 0, stop)
+      const SAID = 'your savings pay Sam’s Medicare premiums while Alex still works'
+      expect(cashFlows(pair({ year: Y + 2, month: 7 }), 2)).toContain(SAID)
+      expect(cashFlows(pair({ year: Y + 1, month: 7 }), 1)).not.toContain(SAID)
+    })
+
+    it('the first year’s spending is an estimate where a stop entered falls in it, and the household’s own figure everywhere else', () => {
+      // `runAt` reads each run as a date's; the app's own answer to a plan with stops entered is `typed`.
+      const shown = (d: ScenarioDraft, first: number) => {
+        const { meta, rows } = runAt(d, first)
+        return spendingAsEntered(d.people.some((p) => p.plannedStop !== undefined) ? { ...meta, route: 'typed' } : meta, rows[0]!)
+      }
+      expect(shown(at(COUPLE, 0, { year: Y, month: 7 }), 0), 'July this year').toBe(false)
+      expect(shown(COUPLE, 5), 'years away').toBe(true)
+      expect(shown(DEV_SEEDS.dip, 0), 'no stop entered').toBe(true)
+    })
+  })
+
+  it('no stop entered: neither fact is on the run, not even blank', () => {
+    for (const { meta } of [runAt(DEV_SEEDS.dip, 3), runAt(later, 3), runAt(DEV_SEEDS.dip, 0)]) expect(['noPayFrom', 'stopPassed'].filter((k) => k in meta)).toEqual([])
+    expect(draftStopTimes(later, 0)).toEqual({ year: later.startCalendarYear, last: { who: 'Sam', mid: 'Sam', year: later.startCalendarYear + 4 } })
   })
 
   /** Cash Flows' Summary over a run's own rows, as one string. */

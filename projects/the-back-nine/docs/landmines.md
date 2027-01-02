@@ -411,8 +411,9 @@ even when one exists; the plain `/` route is the Unlock check.
   compile-only arms inside a function that is never called (`workingYearTaxDisclosure.test.ts`, `_compileOnly`).
 - **(b9-4, 11-09) `WorkingYearCostStaleSentence` carries `held` on its unrisen arm too** (`src/intake/workingYearQuote.ts`): any `toEqual`
   on a `rose: false` value needs it.
-- **(b9-5, 11-08) A new dev seed moves more than its own arm's count:** `datesavedrisen` added 3 tests (parametrized seed arms),
-  and two devSeeds sweeps pin the W-seed count by hand (`toBe(15)`). Read the live count from `verify:doc-stats`.
+- **(b9-5, 11-08; b9-sitdown-39, 01-01) A new dev seed moves more than its own arm's count.** For one still working, by hand: the list of seeds that
+  carry W and the two `swept` counts (`devSeeds.test.ts`), `W_KEYED` (`stalenessExposure.test.ts`), and the snapshot and `YEAR_FIELDS`
+  (`devSeedsBuildYear.test.ts`: a new kind of calendar year). Then run every test file with `DEV_SEEDS)` in it: some build a bare run from each seed.
 - **(b9-4, 11-05) The gesture hold now lets go ONE TASK after the click** (`src/intake/gestureHold.ts`). A test that asserts the
   released face right after `fireEvent.click` must first await a zero-delay task (`letGo()` / the async `release()` in
   `gestureHold.test.tsx`); with fake timers, `act(() => vi.advanceTimersByTime(0))`. The six W coordinate-tap arms in

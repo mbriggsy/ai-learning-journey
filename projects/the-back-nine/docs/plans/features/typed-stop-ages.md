@@ -195,8 +195,7 @@ the lead and its rings drawn at 2, 5 and 9 of 10, ten more pages at 5, and nine 
 - With a style, the headline's reading is `working` with `state: 'typed'` and `against` (higher, same, lower, ceiling).
 - **The words are in, for every page that reads the answer's shape:** the lead (and its arm for a stop already past), the essentials line, "as you plan" wherever
   a page names the stop year, "Your stop" on the odds chart. U6 keeps them or betters them; `atTypedStop` (`styledAnswers.ts`) makes a typed answer for its tests.
-- **Still said, and false on a typed plan, for U6:** Snapshot's cash line and its button (`staleCashDate`, `staleCashDoorDate`: the odds pair beside them is the right
-  one). The tray's two are U7's, below.
+- The tray's two false lines are U7's, below.
 - A count of "better than 9 of 10" can stand beside "On track" (0.95 to 0.97): both are true.
 - The Home and Tax pages were not waited for at the final tier in the browser; U6's walk does that.
 
@@ -222,7 +221,15 @@ What the next units need to know:
 - T8's two lines, where both stop in one year over a saved smaller job or early start.
 - Shown by: type, change, clear, each way and switching between them; both in one year and apart again; one worker; each refusal under its box; laptop and phone.
 
-**U6. The pages (1).** Every row of section 2 of `<records>/b9-sitdown-36/reports/map-screens.md`.
+**U6. The pages (1).** **Built: `25a2445f5`.** Every page of two new households, `stopscouple` and `stopsone`, was read at the final answer in a real browser, the
+printed one too, and the couple's at the phone's size. What U7 and the review need to know:
+- `jobOverFrom(d, i)` (`src/intake/laterStop.ts`) is the first year a person's job pays nothing: a change of pay or deposit dated then or later never happens.
+  `changeNeverHappens` and `lastToStop` (`stopWords.ts`) say it, and the last one's month.
+- On a plan with stops entered, the cash line and Settings' style rows use the retired plan's words: both are true there.
+- **Not seen yet in a browser:** a plan with stops entered and a spending style held. Its words have unit tests. Look at it in the walk.
+- **For U7:** `analysisRuns.ts` (`cashFlowsRunStopsDated`, "…, your date.") speaks for a what-if whose last stop moved. No typed plan reaches it until U7 writes stops.
+
+Its rows were section 2 of `<records>/b9-sitdown-36/reports/map-screens.md`; what was left of them is `<records>/b9-sitdown-39/u6-map.md`.
 - New strings beside the old ones, never a reworded one: about 30 test files quote "your date".
 - The lead has an arm for a stop already past. The chart's line from T9. The strip's line on who works longer names the later stop,
   never a count of years (December 2029 and January 2030 would read "1 more year"): "Alex works at the same job until January 2031." It keeps its pay and

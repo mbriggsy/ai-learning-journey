@@ -238,7 +238,14 @@ Its rows were section 2 of `<records>/b9-sitdown-36/reports/map-screens.md`; wha
 - Shown by: two new seeds (a couple with two ages and two stop years; one worker at low odds), each page read once plain, and the rows that change with a
   style or a what-if read with one.
 
-**U7. The what-ifs (0.5; T17).**
+**U7. The what-ifs (0.5; T17).** **Built: `28271fdd7`.** Seen in a real browser on both households, before and after Apply, at the laptop's size and the
+phone's. What the review needs to know:
+- `withStopsMoved` (`src/intake/laterStop.ts`) is T17's one function. `applyBundle` calls it once, after every lever. The stop-year lever still sets the
+  run's offset too, and the two must agree.
+- `whatIfStops.test.ts` compares the run after Apply with the what-if's, input for input, in nine cases.
+- "The same year" leaves the saved `laterStop` in place, unread (T8). `StopsOffer.saved` hands it to the tray's boxes when the years part again.
+- A what-if with its first stop in the plan's first year carries no saved left over, as the plan after Apply can't.
+- **Not seen yet in a browser:** a what-if over a stop already passed, and one on a plan that holds a spending style.
 - Files: `intake/whatIf.ts`, `ui/workbench/whatIfRun.ts`, `ui/workbench/railChrome.ts`, `ui/screens/retirement/trayView.ts`, `ActionItemsTray.tsx`.
 - The tray's words (section 5 of the same map). `trayStopsNote`, `workbenchRailStopNote` and the Apply notes say Apply never saves the year, and B9 finds the date again.
   Both are false on a typed plan. A year picked there keeps each one's own month (by age: the birthday), and the row says so.
